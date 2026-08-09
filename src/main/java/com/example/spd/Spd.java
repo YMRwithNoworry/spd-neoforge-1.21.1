@@ -6,6 +6,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,6 +32,11 @@ public final class Spd {
                     BlockBehaviour.Properties.ofFullCopy(Blocks.EMERALD_ORE)));
     public static final DeferredItem<BlockItem> HATEFUL_EMERALD_ORE_ITEM =
             ITEMS.registerSimpleBlockItem("hateful_emerald_ore", HATEFUL_EMERALD_ORE);
+    public static final DeferredBlock<RedStoneOreBlock> HATEFUL_REDSTONE_ORE = BLOCKS.register(
+            "hateful_redstone_ore",
+            () -> new RedStoneOreBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_ORE)));
+    public static final DeferredItem<BlockItem> HATEFUL_REDSTONE_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_redstone_ore", HATEFUL_REDSTONE_ORE);
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
@@ -43,6 +49,7 @@ public final class Spd {
     private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(HATEFUL_EMERALD_ORE_ITEM);
+            event.accept(HATEFUL_REDSTONE_ORE_ITEM);
         }
     }
 }
