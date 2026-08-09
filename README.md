@@ -1,25 +1,29 @@
+# SPD
 
-Installation information
-=======
+A NeoForge mod project for Minecraft 1.21.1.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+## Requirements
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+- Java 21
+- Minecraft 1.21.1
+- NeoForge 21.1.244
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+## Build
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+On Windows:
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+```shell
+gradlew.bat build
+```
+
+The built mod JAR is written to `build/libs/`.
+
+## Development
+
+Import the Gradle project into IntelliJ IDEA, then use the generated client,
+server, or data run configurations. You can also start the development client
+from a terminal:
+
+```shell
+gradlew.bat runClient
+```
