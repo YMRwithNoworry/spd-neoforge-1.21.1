@@ -5,6 +5,7 @@ import com.example.spd.block.HatefulGrassBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -78,6 +79,8 @@ public final class Spd {
             () -> new HatefulGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GRASS_BLOCK)));
     public static final DeferredItem<BlockItem> HATEFUL_GRASS_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("hateful_grass_block", HATEFUL_GRASS_BLOCK);
+    public static final DeferredItem<Item> LINGERING_TRACE =
+            ITEMS.registerSimpleItem("lingering_trace", new Item.Properties());
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
@@ -98,6 +101,9 @@ public final class Spd {
             event.accept(LINGERING_REGRET_ITEM);
             event.accept(HATEFUL_DIRT_ITEM);
             event.accept(HATEFUL_GRASS_BLOCK_ITEM);
+        }
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(LINGERING_TRACE);
         }
     }
 }
