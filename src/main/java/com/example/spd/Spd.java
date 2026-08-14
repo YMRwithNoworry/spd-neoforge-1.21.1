@@ -62,6 +62,11 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_ORE)));
     public static final DeferredItem<BlockItem> HATEFUL_GOLD_ORE_ITEM =
             ITEMS.registerSimpleBlockItem("hateful_gold_ore", HATEFUL_GOLD_ORE);
+    public static final DeferredBlock<Block> LINGERING_REGRET = BLOCKS.register(
+            "lingering_regret",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+    public static final DeferredItem<BlockItem> LINGERING_REGRET_ITEM =
+            ITEMS.registerSimpleBlockItem("lingering_regret", LINGERING_REGRET);
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
@@ -79,6 +84,7 @@ public final class Spd {
             event.accept(HATEFUL_IRON_ORE_ITEM);
             event.accept(HATEFUL_LAPIS_ORE_ITEM);
             event.accept(HATEFUL_GOLD_ORE_ITEM);
+            event.accept(LINGERING_REGRET_ITEM);
         }
     }
 }
