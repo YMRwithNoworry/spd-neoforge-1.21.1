@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "spd:hateful_emerald_ore",
-    "spd:hateful_redstone_ore"
+    "spd:hateful_redstone_ore",
+    "spd:hateful_diamond_ore",
+    "spd:hateful_gold_ore"
   ]
 }

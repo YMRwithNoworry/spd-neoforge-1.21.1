@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
@@ -37,6 +38,30 @@ public final class Spd {
             () -> new RedStoneOreBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_ORE)));
     public static final DeferredItem<BlockItem> HATEFUL_REDSTONE_ORE_ITEM =
             ITEMS.registerSimpleBlockItem("hateful_redstone_ore", HATEFUL_REDSTONE_ORE);
+    public static final DeferredBlock<DropExperienceBlock> HATEFUL_DIAMOND_ORE = BLOCKS.register(
+            "hateful_diamond_ore",
+            () -> new DropExperienceBlock(
+                    UniformInt.of(3, 7),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.DIAMOND_ORE)));
+    public static final DeferredItem<BlockItem> HATEFUL_DIAMOND_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_diamond_ore", HATEFUL_DIAMOND_ORE);
+    public static final DeferredBlock<Block> HATEFUL_IRON_ORE = BLOCKS.register(
+            "hateful_iron_ore",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)));
+    public static final DeferredItem<BlockItem> HATEFUL_IRON_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_iron_ore", HATEFUL_IRON_ORE);
+    public static final DeferredBlock<DropExperienceBlock> HATEFUL_LAPIS_ORE = BLOCKS.register(
+            "hateful_lapis_ore",
+            () -> new DropExperienceBlock(
+                    UniformInt.of(2, 5),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.LAPIS_ORE)));
+    public static final DeferredItem<BlockItem> HATEFUL_LAPIS_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_lapis_ore", HATEFUL_LAPIS_ORE);
+    public static final DeferredBlock<Block> HATEFUL_GOLD_ORE = BLOCKS.register(
+            "hateful_gold_ore",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_ORE)));
+    public static final DeferredItem<BlockItem> HATEFUL_GOLD_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_gold_ore", HATEFUL_GOLD_ORE);
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
@@ -50,6 +75,10 @@ public final class Spd {
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(HATEFUL_EMERALD_ORE_ITEM);
             event.accept(HATEFUL_REDSTONE_ORE_ITEM);
+            event.accept(HATEFUL_DIAMOND_ORE_ITEM);
+            event.accept(HATEFUL_IRON_ORE_ITEM);
+            event.accept(HATEFUL_LAPIS_ORE_ITEM);
+            event.accept(HATEFUL_GOLD_ORE_ITEM);
         }
     }
 }
