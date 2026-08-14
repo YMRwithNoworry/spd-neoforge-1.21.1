@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "spd:hateful_dirt"
+    "spd:hateful_dirt",
+    "spd:hateful_grass_block"
   ]
 }

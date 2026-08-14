@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "snowy=false": {
+      "model": "spd:block/hateful_grass_block"
+    },
+    "snowy=true": {
+      "model": "spd:block/hateful_grass_block"
+    }
+  }
+}

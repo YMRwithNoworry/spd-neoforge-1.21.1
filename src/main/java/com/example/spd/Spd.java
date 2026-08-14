@@ -1,6 +1,7 @@
 package com.example.spd;
 
 import com.mojang.logging.LogUtils;
+import com.example.spd.block.HatefulGrassBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -72,6 +73,11 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     public static final DeferredItem<BlockItem> HATEFUL_DIRT_ITEM =
             ITEMS.registerSimpleBlockItem("hateful_dirt", HATEFUL_DIRT);
+    public static final DeferredBlock<HatefulGrassBlock> HATEFUL_GRASS_BLOCK = BLOCKS.register(
+            "hateful_grass_block",
+            () -> new HatefulGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GRASS_BLOCK)));
+    public static final DeferredItem<BlockItem> HATEFUL_GRASS_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("hateful_grass_block", HATEFUL_GRASS_BLOCK);
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
@@ -91,6 +97,7 @@ public final class Spd {
             event.accept(HATEFUL_GOLD_ORE_ITEM);
             event.accept(LINGERING_REGRET_ITEM);
             event.accept(HATEFUL_DIRT_ITEM);
+            event.accept(HATEFUL_GRASS_BLOCK_ITEM);
         }
     }
 }
