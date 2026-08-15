@@ -3,6 +3,7 @@ package com.example.spd;
 import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
+import com.example.spd.block.GrudgeQuicksandBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -104,6 +105,11 @@ public final class Spd {
             () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
     public static final DeferredItem<BlockItem> GRUDGE_LEAVES_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_leaves", GRUDGE_LEAVES);
+    public static final DeferredBlock<GrudgeQuicksandBlock> GRUDGE_QUICKSAND = BLOCKS.register(
+            "grudge_quicksand",
+            () -> new GrudgeQuicksandBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)));
+    public static final DeferredItem<BlockItem> GRUDGE_QUICKSAND_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_quicksand", GRUDGE_QUICKSAND);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -124,6 +130,7 @@ public final class Spd {
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
                         output.accept(GRUDGE_LEAVES_ITEM);
+                        output.accept(GRUDGE_QUICKSAND_ITEM);
                     })
                     .build());
 
