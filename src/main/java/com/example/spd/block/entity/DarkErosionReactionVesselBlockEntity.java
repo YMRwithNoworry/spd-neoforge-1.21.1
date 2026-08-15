@@ -1,0 +1,263 @@
+package com.example.spd.block.entity;
+
+import com.example.spd.Spd;
+import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
+import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.SupplierDataSource;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.UI;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ProgressBar;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.inventory.InventorySlots;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager;
+import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
+import com.lowdragmc.lowdraglib2.syncdata.holder.blockentity.ISyncPersistRPCBlockEntity;
+import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
+import dev.vfyjxf.taffy.style.FlexDirection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.ContainerHelper;
+
+import java.util.List;
+
+public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
+        implements Container, ISyncPersistRPCBlockEntity {
+    public static final int INPUT_SLOT = 0;
+    public static final int FUEL_SLOT = 1;
+    public static final int OUTPUT_START = 2;
+    public static final int OUTPUT_SLOTS = 16;
+    public static final int SLOT_COUNT = OUTPUT_START + OUTPUT_SLOTS;
+    public static final int PROCESS_TIME = 200;
+    private static final int COAL_BURN_TIME = 1600;
+
+    private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+
+    private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
+
+    @Persisted
+    @DescSynced
+    private int progress;
+
+    @Persisted
+    private int fuelTime;
+
+    public DarkErosionReactionVesselBlockEntity(BlockPos pos, BlockState state) {
+        super(Spd.DARK_EROSION_REACTION_VESSEL_BE.get(), pos, state);
+    }
+
+    @Override
+    public FieldManagedStorage getSyncStorage() {
+        return syncStorage;
+    }
+
+    public static void serverTick(
+            Level level, BlockPos pos, BlockState state, DarkErosionReactionVesselBlockEntity vessel) {
+        vessel.tickProcessing();
+    }
+
+    private void tickProcessing() {
+        boolean canProcess = canProcess();
+        if (fuelTime <= 0 && canProcess && getItem(FUEL_SLOT).is(Items.COAL)) {
+            fuelTime = COAL_BURN_TIME;
+            getItem(FUEL_SLOT).shrink(1);
+            setChanged();
+        }
+
+        if (canProcess && fuelTime > 0) {
+            progress++;
+            if (progress >= PROCESS_TIME) {
+                completeProcess();
+                progress = 0;
+            }
+        } else if (!canProcess) {
+            progress = 0;
+        }
+
+        if (fuelTime > 0) {
+            fuelTime--;
+        }
+        setChanged();
+    }
+
+    private boolean canProcess() {
+        if (!getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
+            return false;
+        }
+        ItemStack result = Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
+        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+            ItemStack output = getItem(slot);
+            if (output.isEmpty()
+                    || (ItemStack.isSameItemSameComponents(output, result)
+                            && output.getCount() < Math.min(getMaxStackSize(), output.getMaxStackSize()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void completeProcess() {
+        ItemStack result = Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
+        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+            ItemStack output = getItem(slot);
+            if (!output.isEmpty() && ItemStack.isSameItemSameComponents(output, result)) {
+                output.grow(1);
+                getItem(INPUT_SLOT).shrink(1);
+                setChanged();
+                return;
+            }
+        }
+        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+            if (getItem(slot).isEmpty()) {
+                setItem(slot, result);
+                getItem(INPUT_SLOT).shrink(1);
+                setChanged();
+                return;
+            }
+        }
+    }
+
+    public int getProgress() {
+        return progress;
+    }
+
+    public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
+        UIElement root = new UIElement()
+                .layout(layout -> layout.width(220).paddingAll(8).gapAll(5))
+                .style(style -> style.backgroundTexture(Sprites.BORDER_DARK));
+        root.addChild(new Label().setText(Component.translatable("block.spd.dark_erosion_reaction_vessel")));
+
+        UIElement machineRow = new UIElement()
+                .layout(layout -> layout.widthPercent(100).height(78).flexDirection(FlexDirection.ROW).gapAll(8));
+        UIElement inputs = new UIElement()
+                .layout(layout -> layout.width(20).flexDirection(FlexDirection.COLUMN).gapAll(6));
+        inputs.addChildren(
+                new ItemSlot(inputSlot(INPUT_SLOT)),
+                new ItemSlot(inputSlot(FUEL_SLOT)));
+        machineRow.addChild(inputs);
+        ProgressBar progressBar = new ProgressBar()
+                .setRange(0, PROCESS_TIME)
+                .bindDataSource(SupplierDataSource.of(() -> (float) progress));
+        progressBar.layout(layout -> layout.width(48).marginTop(31));
+        machineRow.addChild(progressBar);
+
+        UIElement outputGrid = new UIElement()
+                .layout(layout -> layout.width(78).height(78).flexDirection(FlexDirection.COLUMN).gapAll(2));
+        for (int row = 0; row < 4; row++) {
+            UIElement outputRow = new UIElement()
+                    .layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(2));
+            for (int col = 0; col < 4; col++) {
+                outputRow.addChild(new ItemSlot(outputSlot(OUTPUT_START + row * 4 + col)));
+            }
+            outputGrid.addChild(outputRow);
+        }
+        machineRow.addChild(outputGrid);
+        root.addChild(machineRow);
+        root.addChild(new InventorySlots().layout(layout -> layout.marginTop(2)));
+        return new ModularUI(UI.of(root, List.of(
+                StylesheetManager.INSTANCE.getStylesheetSafe(StylesheetManager.MC))), holder.player);
+    }
+
+    private Slot inputSlot(int slot) {
+        return new Slot(this, slot, 0, 0) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return canPlaceItem(slot, stack);
+            }
+        };
+    }
+
+    private Slot outputSlot(int slot) {
+        return new Slot(this, slot, 0, 0) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
+            }
+        };
+    }
+
+    @Override
+    public int getContainerSize() {
+        return SLOT_COUNT;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return items.stream().allMatch(ItemStack::isEmpty);
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        return items.get(slot);
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        ItemStack result = ContainerHelper.removeItem(items, slot, amount);
+        if (!result.isEmpty()) {
+            setChanged();
+        }
+        return result;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        return ContainerHelper.takeItem(items, slot);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        items.set(slot, stack);
+        stack.limitSize(getMaxStackSize());
+        setChanged();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return level != null
+                && level.getBlockEntity(worldPosition) == this
+                && player.distanceToSqr(
+                                worldPosition.getX() + 0.5,
+                                worldPosition.getY() + 0.5,
+                                worldPosition.getZ() + 0.5)
+                        <= 64.0;
+    }
+
+    @Override
+    public void clearContent() {
+        items.clear();
+        setChanged();
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return slot == INPUT_SLOT
+                ? stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
+                : slot == FUEL_SLOT && stack.is(Items.COAL);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, items, registries);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ContainerHelper.loadAllItems(tag, items, registries);
+    }
+}

@@ -2,8 +2,10 @@ package com.example.spd;
 
 import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
+import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
+import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -37,6 +40,8 @@ public final class Spd {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> HATEFUL_EMERALD_ORE = BLOCKS.register(
             "hateful_emerald_ore",
@@ -139,6 +144,18 @@ public final class Spd {
             ITEMS.registerSimpleItem("dark_eroded_liquid_gold", new Item.Properties());
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
+    public static final DeferredBlock<DarkErosionReactionVesselBlock> DARK_EROSION_REACTION_VESSEL = BLOCKS.register(
+            "dark_erosion_reaction_vessel",
+            () -> new DarkErosionReactionVesselBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLAST_FURNACE)));
+    public static final DeferredItem<BlockItem> DARK_EROSION_REACTION_VESSEL_ITEM =
+            ITEMS.registerSimpleBlockItem("dark_erosion_reaction_vessel", DARK_EROSION_REACTION_VESSEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
+            DARK_EROSION_REACTION_VESSEL_BE = BLOCK_ENTITY_TYPES.register(
+                    "dark_erosion_reaction_vessel",
+                    () -> BlockEntityType.Builder.of(
+                                    DarkErosionReactionVesselBlockEntity::new,
+                                    DARK_EROSION_REACTION_VESSEL.get())
+                            .build(null));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -167,6 +184,7 @@ public final class Spd {
                         output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
                         output.accept(DARK_ERODED_LIQUID_GOLD);
                         output.accept(GRUDGE_BONE_HANDLE);
+                        output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
                     })
                     .build());
 
@@ -174,6 +192,7 @@ public final class Spd {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        BLOCK_ENTITY_TYPES.register(modEventBus);
 
         LOGGER.info("SPD initialized");
     }
