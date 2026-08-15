@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
+import com.example.spd.block.GrudgeEntanglingVineBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
@@ -190,6 +191,11 @@ public final class Spd {
                     properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
+    public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
+            "grudge_entangling_vine",
+            () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
+    public static final DeferredItem<BlockItem> GRUDGE_ENTANGLING_VINE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_entangling_vine", GRUDGE_ENTANGLING_VINE);
     public static final DeferredBlock<GrudgeShrineBricksBlock> GRUDGE_SHRINE_BRICKS = BLOCKS.register(
             "grudge_shrine_bricks",
             () -> new GrudgeShrineBricksBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SANDSTONE)));
@@ -247,6 +253,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SHOVEL);
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
+                        output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
                     })

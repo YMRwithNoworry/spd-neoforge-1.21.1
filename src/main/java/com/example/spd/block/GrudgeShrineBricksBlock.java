@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class GrudgeShrineBricksBlock extends Block {
     public static final int SPREAD_INTERVAL_TICKS = 2 * 60 * 20;
+    private static final float VINE_SPAWN_CHANCE = 0.3F;
 
     public GrudgeShrineBricksBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -22,6 +23,9 @@ public final class GrudgeShrineBricksBlock extends Block {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
             level.scheduleTick(pos, this, SPREAD_INTERVAL_TICKS);
+            if (level.getRandom().nextFloat() < VINE_SPAWN_CHANCE) {
+                trySpawnVine(level, pos);
+            }
         }
     }
 
@@ -45,8 +49,17 @@ public final class GrudgeShrineBricksBlock extends Block {
     private boolean canInfect(ServerLevel level, BlockPos pos, BlockState state) {
         return !state.isAir()
                 && !state.is(Spd.GRUDGE_SHRINE_BRICKS.get())
+                && !state.is(Spd.GRUDGE_ENTANGLING_VINE.get())
                 && state.getFluidState().isEmpty()
                 && !state.hasBlockEntity()
                 && state.getDestroySpeed(level, pos) >= 0.0F;
+    }
+
+    private void trySpawnVine(Level level, BlockPos infectedPos) {
+        BlockPos vinePos = infectedPos.above();
+        BlockState vineState = Spd.GRUDGE_ENTANGLING_VINE.get().defaultBlockState();
+        if (level.isEmptyBlock(vinePos) && vineState.canSurvive(level, vinePos)) {
+            level.setBlockAndUpdate(vinePos, vineState);
+        }
     }
 }
