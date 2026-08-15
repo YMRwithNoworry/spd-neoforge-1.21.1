@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -98,6 +99,11 @@ public final class Spd {
             () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
     public static final DeferredItem<BlockItem> GRUDGE_MARROW_LOG_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_marrow_log", GRUDGE_MARROW_LOG);
+    public static final DeferredBlock<LeavesBlock> GRUDGE_LEAVES = BLOCKS.register(
+            "grudge_leaves",
+            () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
+    public static final DeferredItem<BlockItem> GRUDGE_LEAVES_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_leaves", GRUDGE_LEAVES);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -117,6 +123,7 @@ public final class Spd {
                         output.accept(LINGERING_TRACE);
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
+                        output.accept(GRUDGE_LEAVES_ITEM);
                     })
                     .build());
 
