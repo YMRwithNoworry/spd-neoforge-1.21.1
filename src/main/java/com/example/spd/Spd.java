@@ -120,6 +120,11 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
     public static final DeferredItem<BlockItem> GRUDGE_ABYSSAL_DEEPSLATE_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_abyssal_deepslate", GRUDGE_ABYSSAL_DEEPSLATE);
+    public static final DeferredBlock<Block> GRUDGE_SOIL = BLOCKS.register(
+            "grudge_soil",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
+    public static final DeferredItem<BlockItem> GRUDGE_SOIL_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_soil", GRUDGE_SOIL);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -143,6 +148,7 @@ public final class Spd {
                         output.accept(GRUDGE_QUICKSAND_ITEM);
                         output.accept(GRUDGE_ERODED_ROCK_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
+                        output.accept(GRUDGE_SOIL_ITEM);
                     })
                     .build());
 

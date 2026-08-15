@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "spd:hateful_dirt",
-    "spd:hateful_grass_block"
+    "spd:hateful_grass_block",
+    "spd:grudge_soil"
   ]
 }
