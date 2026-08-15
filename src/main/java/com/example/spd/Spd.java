@@ -6,6 +6,7 @@ import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
+import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -138,6 +139,11 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     public static final DeferredItem<BlockItem> GRUDGE_SOIL_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_soil", GRUDGE_SOIL);
+    public static final DeferredBlock<GrudgeStigmaBlock> GRUDGE_STIGMA = BLOCKS.register(
+            "grudge_stigma",
+            () -> new GrudgeStigmaBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
+    public static final DeferredItem<BlockItem> GRUDGE_STIGMA_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_stigma", GRUDGE_STIGMA);
     public static final DeferredBlock<DropExperienceBlock> SCARLET_GRUDGE_ORE = BLOCKS.register(
             "scarlet_grudge_ore",
             () -> new DropExperienceBlock(
@@ -227,6 +233,7 @@ public final class Spd {
                         output.accept(GRUDGE_ERODED_ROCK_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
+                        output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);
                         output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
                         output.accept(DARK_ERODED_LIQUID_GOLD);
