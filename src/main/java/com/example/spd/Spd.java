@@ -155,6 +155,8 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
+    public static final DeferredItem<Item> GRUDGE_FLEECE =
+            ITEMS.registerSimpleItem("grudge_fleece", new Item.Properties());
     public static final DeferredItem<AxeItem> GRUDGE_FORGED_AXE = ITEMS.registerItem(
             "grudge_forged_axe",
             properties -> new AxeItem(
@@ -231,6 +233,7 @@ public final class Spd {
                         output.accept(GRUDGE_CONDENSATE);
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
+                        output.accept(GRUDGE_FLEECE);
                         output.accept(GRUDGE_FORGED_AXE);
                         output.accept(GRUDGE_FORGED_HOE);
                         output.accept(GRUDGE_FORGED_PICKAXE);
