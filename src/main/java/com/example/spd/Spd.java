@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
+import com.example.spd.item.GrudgeBoneHandleItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -136,6 +137,8 @@ public final class Spd {
             ITEMS.registerSimpleItem("dark_eroded_liquid_gold_raw", new Item.Properties());
     public static final DeferredItem<Item> DARK_ERODED_LIQUID_GOLD =
             ITEMS.registerSimpleItem("dark_eroded_liquid_gold", new Item.Properties());
+    public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
+            ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -163,6 +166,7 @@ public final class Spd {
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);
                         output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
                         output.accept(DARK_ERODED_LIQUID_GOLD);
+                        output.accept(GRUDGE_BONE_HANDLE);
                     })
                     .build());
 
