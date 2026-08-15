@@ -5,9 +5,12 @@ import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeEntanglingVineBlock;
+import com.example.spd.block.GrudgeFineGrassBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
+import com.example.spd.block.GrudgeShortGrassBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
+import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -196,6 +199,21 @@ public final class Spd {
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
     public static final DeferredItem<BlockItem> GRUDGE_ENTANGLING_VINE_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_entangling_vine", GRUDGE_ENTANGLING_VINE);
+    public static final DeferredBlock<GrudgeFineGrassBlock> GRUDGE_FINE_GRASS = BLOCKS.register(
+            "grudge_fine_grass",
+            () -> new GrudgeFineGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS)));
+    public static final DeferredItem<BlockItem> GRUDGE_FINE_GRASS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_fine_grass", GRUDGE_FINE_GRASS);
+    public static final DeferredBlock<GrudgeShortGrassBlock> GRUDGE_SHORT_GRASS = BLOCKS.register(
+            "grudge_short_grass",
+            () -> new GrudgeShortGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS)));
+    public static final DeferredItem<BlockItem> GRUDGE_SHORT_GRASS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_short_grass", GRUDGE_SHORT_GRASS);
+    public static final DeferredBlock<GrudgeThornsBlock> GRUDGE_THORNS = BLOCKS.register(
+            "grudge_thorns",
+            () -> new GrudgeThornsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEAD_BUSH)));
+    public static final DeferredItem<BlockItem> GRUDGE_THORNS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_thorns", GRUDGE_THORNS);
     public static final DeferredBlock<GrudgeShrineBricksBlock> GRUDGE_SHRINE_BRICKS = BLOCKS.register(
             "grudge_shrine_bricks",
             () -> new GrudgeShrineBricksBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SANDSTONE)));
@@ -254,6 +272,9 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
+                        output.accept(GRUDGE_FINE_GRASS_ITEM);
+                        output.accept(GRUDGE_SHORT_GRASS_ITEM);
+                        output.accept(GRUDGE_THORNS_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
                     })
