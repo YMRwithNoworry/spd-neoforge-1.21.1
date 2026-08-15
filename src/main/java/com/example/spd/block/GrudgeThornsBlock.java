@@ -1,6 +1,8 @@
 package com.example.spd.block;
 
 import com.mojang.serialization.MapCodec;
+import com.example.spd.Spd;
+import com.example.spd.effect.GrudgeEffect;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -42,7 +44,9 @@ public final class GrudgeThornsBlock extends BushBlock {
         if (!level.isClientSide
                 && entity instanceof LivingEntity livingEntity
                 && livingEntity.tickCount % DAMAGE_INTERVAL_TICKS == 0) {
-            livingEntity.hurt(level.damageSources().sweetBerryBush(), DAMAGE_AMOUNT);
+            if (livingEntity.hurt(level.damageSources().sweetBerryBush(), DAMAGE_AMOUNT)) {
+                livingEntity.addEffect(new MobEffectInstance(Spd.GRUDGE, GrudgeEffect.DURATION_TICKS));
+            }
             livingEntity.addEffect(new MobEffectInstance(
                     MobEffects.MOVEMENT_SLOWDOWN,
                     SLOWNESS_DURATION_TICKS,

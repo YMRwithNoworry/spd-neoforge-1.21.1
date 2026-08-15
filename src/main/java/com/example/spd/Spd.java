@@ -13,6 +13,8 @@ import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.HysteriaEffect;
+import com.example.spd.effect.GrudgeEffect;
+import com.example.spd.effect.HatredEffect;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -29,7 +31,9 @@ import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.block.Block;
@@ -49,6 +53,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import org.slf4j.Logger;
@@ -211,6 +217,12 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, HysteriaEffect> HYSTERIA = MOB_EFFECTS.register(
             "hysteria",
             HysteriaEffect::new);
+    public static final DeferredHolder<MobEffect, GrudgeEffect> GRUDGE = MOB_EFFECTS.register(
+            "grudge",
+            GrudgeEffect::new);
+    public static final DeferredHolder<MobEffect, HatredEffect> HATRED = MOB_EFFECTS.register(
+            "hatred",
+            HatredEffect::new);
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -316,6 +328,7 @@ public final class Spd {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerSpawnPlacements);
+        NeoForge.EVENT_BUS.addListener(this::onLivingDamage);
 
         LOGGER.info("SPD initialized");
     }
@@ -331,5 +344,17 @@ public final class Spd {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 MoldZombieEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    private void onLivingDamage(LivingDamageEvent.Post event) {
+        if (event.getEntity().level().isClientSide || event.getNewDamage() <= 0.0F) {
+            return;
+        }
+
+        if (event.getSource().getEntity() instanceof LivingEntity attacker
+                && attacker != event.getEntity()
+                && attacker.hasEffect(GRUDGE)) {
+            event.getEntity().addEffect(new MobEffectInstance(HATRED, HatredEffect.DURATION_TICKS));
+        }
     }
 }
