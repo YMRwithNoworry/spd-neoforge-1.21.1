@@ -8,13 +8,19 @@ import com.example.spd.block.GrudgeQuicksandBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
+import com.example.spd.item.GrudgeToolTier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -149,6 +155,31 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
+    public static final DeferredItem<AxeItem> GRUDGE_FORGED_AXE = ITEMS.registerItem(
+            "grudge_forged_axe",
+            properties -> new AxeItem(
+                    GrudgeToolTier.INSTANCE,
+                    properties.attributes(AxeItem.createAttributes(GrudgeToolTier.INSTANCE, 6.0F, -3.1F))));
+    public static final DeferredItem<HoeItem> GRUDGE_FORGED_HOE = ITEMS.registerItem(
+            "grudge_forged_hoe",
+            properties -> new HoeItem(
+                    GrudgeToolTier.INSTANCE,
+                    properties.attributes(HoeItem.createAttributes(GrudgeToolTier.INSTANCE, -2.0F, -1.0F))));
+    public static final DeferredItem<PickaxeItem> GRUDGE_FORGED_PICKAXE = ITEMS.registerItem(
+            "grudge_forged_pickaxe",
+            properties -> new PickaxeItem(
+                    GrudgeToolTier.INSTANCE,
+                    properties.attributes(PickaxeItem.createAttributes(GrudgeToolTier.INSTANCE, 1.0F, -2.8F))));
+    public static final DeferredItem<ShovelItem> GRUDGE_FORGED_SHOVEL = ITEMS.registerItem(
+            "grudge_forged_shovel",
+            properties -> new ShovelItem(
+                    GrudgeToolTier.INSTANCE,
+                    properties.attributes(ShovelItem.createAttributes(GrudgeToolTier.INSTANCE, 1.5F, -3.0F))));
+    public static final DeferredItem<SwordItem> GRUDGE_FORGED_SWORD = ITEMS.registerItem(
+            "grudge_forged_sword",
+            properties -> new SwordItem(
+                    GrudgeToolTier.INSTANCE,
+                    properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
     public static final DeferredBlock<GrudgeShrineBricksBlock> GRUDGE_SHRINE_BRICKS = BLOCKS.register(
@@ -200,6 +231,11 @@ public final class Spd {
                         output.accept(GRUDGE_CONDENSATE);
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
+                        output.accept(GRUDGE_FORGED_AXE);
+                        output.accept(GRUDGE_FORGED_HOE);
+                        output.accept(GRUDGE_FORGED_PICKAXE);
+                        output.accept(GRUDGE_FORGED_SHOVEL);
+                        output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
