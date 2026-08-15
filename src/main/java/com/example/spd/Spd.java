@@ -12,6 +12,7 @@ import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
+import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -34,6 +38,7 @@ import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -41,6 +46,9 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import org.slf4j.Logger;
 
 @Mod(Spd.MOD_ID)
@@ -50,6 +58,8 @@ public final class Spd {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
@@ -194,6 +204,15 @@ public final class Spd {
                     properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
+            "mold_zombie",
+            () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(8)
+                    .build("mold_zombie"));
+    public static final DeferredItem<DeferredSpawnEggItem> MOLD_ZOMBIE_SPAWN_EGG = ITEMS.register(
+            "mold_zombie_spawn_egg",
+            () -> new DeferredSpawnEggItem(MOLD_ZOMBIE, 0x3C4438, 0x8F7354, new Item.Properties()));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -271,6 +290,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SHOVEL);
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
+                        output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -282,10 +302,26 @@ public final class Spd {
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
+        modEventBus.addListener(this::registerEntityAttributes);
+        modEventBus.addListener(this::registerSpawnPlacements);
 
         LOGGER.info("SPD initialized");
+    }
+
+    private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
+    }
+
+    private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(
+                MOLD_ZOMBIE.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                MoldZombieEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 }
