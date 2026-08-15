@@ -96,10 +96,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private boolean canProcess() {
-        if (!getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
+        ItemStack result = getProcessResult();
+        if (result.isEmpty()) {
             return false;
         }
-        ItemStack result = Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             ItemStack output = getItem(slot);
             if (output.isEmpty()
@@ -112,7 +112,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private void completeProcess() {
-        ItemStack result = Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
+        ItemStack result = getProcessResult();
+        if (result.isEmpty()) {
+            return;
+        }
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             ItemStack output = getItem(slot);
             if (!output.isEmpty() && ItemStack.isSameItemSameComponents(output, result)) {
@@ -130,6 +133,16 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
                 return;
             }
         }
+    }
+
+    private ItemStack getProcessResult() {
+        if (getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
+            return Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
+        }
+        if (getItem(INPUT_SLOT).is(Spd.GRUDGE_CONDENSATE.get())) {
+            return Spd.GRUDGE_FORGED_POWDER.get().getDefaultInstance();
+        }
+        return ItemStack.EMPTY;
     }
 
     public int getProgress() {
@@ -259,6 +272,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return slot == INPUT_SLOT
                 ? stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
+                        || stack.is(Spd.GRUDGE_CONDENSATE.get())
                 : slot == FUEL_SLOT && stack.is(Items.COAL);
     }
 
