@@ -1,6 +1,49 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "credit": "Converted from GeckoLib fallback geometry for inventory rendering",
+  "parent": "minecraft:block/block",
+  "gui_light": "front",
+  "render_type": "cutout",
+  "texture_size": [128, 128],
   "textures": {
-    "all": "spd:block/dark_erosion_reaction_vessel"
-  }
+    "texture": "spd:block/dark_erosion_reaction_vessel",
+    "particle": "spd:block/dark_erosion_reaction_vessel"
+  },
+  "elements": [
+    {
+      "from": [2, 8.25, 2],
+      "to": [14, 12.25, 14],
+      "faces": {
+        "north": {"uv": [4, 0, 5.5, 0.5], "texture": "#texture"},
+        "east": {"uv": [2, 0, 3.5, 0.5], "texture": "#texture"},
+        "south": {"uv": [7, 0, 8.5, 0.5], "texture": "#texture"},
+        "west": {"uv": [5.5, 0, 7, 0.5], "texture": "#texture"},
+        "up": {"uv": [4, 0.5, 5.5, 2], "texture": "#texture"},
+        "down": {"uv": [5.5, 0.5, 7, 2], "texture": "#texture"}
+      }
+    },
+    {
+      "from": [0, 0, 0],
+      "to": [16, 8, 16],
+      "faces": {
+        "north": {"uv": [2, 5, 4, 6], "texture": "#texture"},
+        "east": {"uv": [0, 5, 2, 6], "texture": "#texture"},
+        "south": {"uv": [6, 5, 8, 6], "texture": "#texture"},
+        "west": {"uv": [4, 5, 6, 6], "texture": "#texture"},
+        "up": {"uv": [2, 3, 4, 5], "texture": "#texture"},
+        "down": {"uv": [4, 3, 6, 5], "texture": "#texture"}
+      }
+    },
+    {
+      "from": [0, 8, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {"uv": [2, 8, 4, 9], "texture": "#texture"},
+        "east": {"uv": [0, 8, 2, 9], "texture": "#texture"},
+        "south": {"uv": [6, 8, 8, 9], "texture": "#texture"},
+        "west": {"uv": [4, 8, 6, 9], "texture": "#texture"},
+        "up": {"uv": [2, 6, 4, 8], "texture": "#texture"},
+        "down": {"uv": [4, 6, 6, 8], "texture": "#texture"}
+      }
+    }
+  ]
 }

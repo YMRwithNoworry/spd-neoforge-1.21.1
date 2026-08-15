@@ -11,7 +11,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ProgressBar;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.inventory.InventorySlots;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 import com.lowdragmc.lowdraglib2.syncdata.holder.blockentity.ISyncPersistRPCBlockEntity;
@@ -31,11 +30,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
-
-import java.util.List;
+import software.bernie.geckolib.animatable.GeoBlockEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
-        implements Container, ISyncPersistRPCBlockEntity {
+        implements Container, ISyncPersistRPCBlockEntity, GeoBlockEntity {
     public static final int INPUT_SLOT = 0;
     public static final int FUEL_SLOT = 1;
     public static final int OUTPUT_START = 2;
@@ -45,6 +46,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     private static final int COAL_BURN_TIME = 1600;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+    private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
     private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
 
@@ -137,7 +139,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
         UIElement root = new UIElement()
                 .layout(layout -> layout.width(220).paddingAll(8).gapAll(5))
-                .style(style -> style.backgroundTexture(Sprites.BORDER_DARK));
+                .addClass("panel_bg");
         root.addChild(new Label().setText(Component.translatable("block.spd.dark_erosion_reaction_vessel")));
 
         UIElement machineRow = new UIElement()
@@ -151,6 +153,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         ProgressBar progressBar = new ProgressBar()
                 .setRange(0, PROCESS_TIME)
                 .bindDataSource(SupplierDataSource.of(() -> (float) progress));
+        progressBar.label(label -> label.setDisplay(false));
         progressBar.layout(layout -> layout.width(48).marginTop(31));
         machineRow.addChild(progressBar);
 
@@ -167,8 +170,18 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         machineRow.addChild(outputGrid);
         root.addChild(machineRow);
         root.addChild(new InventorySlots().layout(layout -> layout.marginTop(2)));
-        return new ModularUI(UI.of(root, List.of(
-                StylesheetManager.INSTANCE.getStylesheetSafe(StylesheetManager.MC))), holder.player);
+        return new ModularUI(
+                UI.of(root, StylesheetManager.INSTANCE.getStylesheetSafe(StylesheetManager.GDP)),
+                holder.player);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animationCache;
     }
 
     private Slot inputSlot(int slot) {
