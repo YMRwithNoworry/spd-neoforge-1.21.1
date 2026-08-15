@@ -6,11 +6,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -23,6 +27,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class MoldZombieEntity extends Zombie implements GeoEntity {
+    private static final int HYSTERIA_DURATION_TICKS = 5 * 60 * 20;
+    private static final int HYSTERIA_REFRESH_INTERVAL_TICKS = 20;
     private static final TagKey<Block> INFECTIOUS_BLOCKS = BlockTags.create(
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_blocks"));
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("mold_zombie.idle");
@@ -39,6 +45,25 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
         return Zombie.createAttributes();
     }
 
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(
+                this,
+                Player.class,
+                1,
+                true,
+                false,
+                target -> target instanceof Player player
+                        && player.isHolding(Spd.GRUDGE_CONDENSATE.get())));
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return (!(target instanceof Player player) || player.isHolding(Spd.GRUDGE_CONDENSATE.get()))
+                && super.canAttack(target);
+    }
+
     public static boolean checkSpawnRules(
             EntityType<MoldZombieEntity> entityType,
             ServerLevelAccessor level,
@@ -47,6 +72,17 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
             RandomSource random) {
         return level.getBlockState(pos.below()).is(INFECTIOUS_BLOCKS)
                 && Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide
+                && this.tickCount % HYSTERIA_REFRESH_INTERVAL_TICKS == 0
+                && this.onGround()
+                && this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).is(INFECTIOUS_BLOCKS)) {
+            this.addEffect(new MobEffectInstance(Spd.HYSTERIA, HYSTERIA_DURATION_TICKS));
+        }
     }
 
     @Override
