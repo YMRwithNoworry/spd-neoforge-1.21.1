@@ -5,6 +5,7 @@ import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeQuicksandBlock;
+import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import net.minecraft.core.registries.Registries;
@@ -144,6 +145,11 @@ public final class Spd {
             ITEMS.registerSimpleItem("dark_eroded_liquid_gold", new Item.Properties());
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
+    public static final DeferredBlock<GrudgeShrineBricksBlock> GRUDGE_SHRINE_BRICKS = BLOCKS.register(
+            "grudge_shrine_bricks",
+            () -> new GrudgeShrineBricksBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SANDSTONE)));
+    public static final DeferredItem<BlockItem> GRUDGE_SHRINE_BRICKS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_shrine_bricks", GRUDGE_SHRINE_BRICKS);
     public static final DeferredBlock<DarkErosionReactionVesselBlock> DARK_EROSION_REACTION_VESSEL = BLOCKS.register(
             "dark_erosion_reaction_vessel",
             () -> new DarkErosionReactionVesselBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLAST_FURNACE)));
@@ -184,6 +190,7 @@ public final class Spd {
                         output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
                         output.accept(DARK_ERODED_LIQUID_GOLD);
                         output.accept(GRUDGE_BONE_HANDLE);
+                        output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
                     })
                     .build());
