@@ -2,6 +2,7 @@ package com.example.spd;
 
 import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
+import com.example.spd.block.GrudgeFleshJawBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -86,6 +87,11 @@ public final class Spd {
             ITEMS.registerSimpleBlockItem("hateful_grass_block", HATEFUL_GRASS_BLOCK);
     public static final DeferredItem<Item> LINGERING_TRACE =
             ITEMS.registerSimpleItem("lingering_trace", new Item.Properties());
+    public static final DeferredBlock<GrudgeFleshJawBlock> GRUDGE_FLESH_JAW = BLOCKS.register(
+            "grudge_flesh_jaw",
+            () -> new GrudgeFleshJawBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+    public static final DeferredItem<BlockItem> GRUDGE_FLESH_JAW_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_flesh_jaw", GRUDGE_FLESH_JAW);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -103,6 +109,7 @@ public final class Spd {
                         output.accept(HATEFUL_DIRT_ITEM);
                         output.accept(HATEFUL_GRASS_BLOCK_ITEM);
                         output.accept(LINGERING_TRACE);
+                        output.accept(GRUDGE_FLESH_JAW_ITEM);
                     })
                     .build());
 
