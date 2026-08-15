@@ -147,6 +147,8 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_condensate", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_POWDER =
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
+    public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
+            ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
     public static final DeferredBlock<GrudgeShrineBricksBlock> GRUDGE_SHRINE_BRICKS = BLOCKS.register(
@@ -197,6 +199,7 @@ public final class Spd {
                         output.accept(DARK_ERODED_LIQUID_GOLD);
                         output.accept(GRUDGE_CONDENSATE);
                         output.accept(GRUDGE_FORGED_POWDER);
+                        output.accept(GRUDGE_FORGED_INGOT);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
