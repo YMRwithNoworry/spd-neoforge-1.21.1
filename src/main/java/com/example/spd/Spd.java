@@ -152,7 +152,9 @@ public final class Spd {
             ITEMS.registerSimpleBlockItem("grudge_shrine_bricks", GRUDGE_SHRINE_BRICKS);
     public static final DeferredBlock<DarkErosionReactionVesselBlock> DARK_EROSION_REACTION_VESSEL = BLOCKS.register(
             "dark_erosion_reaction_vessel",
-            () -> new DarkErosionReactionVesselBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLAST_FURNACE)));
+            () -> new DarkErosionReactionVesselBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.BLAST_FURNACE)
+                            .lightLevel(state -> 0)));
     public static final DeferredItem<BlockItem> DARK_EROSION_REACTION_VESSEL_ITEM =
             ITEMS.registerSimpleBlockItem("dark_erosion_reaction_vessel", DARK_EROSION_REACTION_VESSEL);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
