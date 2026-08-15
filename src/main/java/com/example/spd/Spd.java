@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -92,6 +93,11 @@ public final class Spd {
             () -> new GrudgeFleshJawBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
     public static final DeferredItem<BlockItem> GRUDGE_FLESH_JAW_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_flesh_jaw", GRUDGE_FLESH_JAW);
+    public static final DeferredBlock<RotatedPillarBlock> GRUDGE_MARROW_LOG = BLOCKS.register(
+            "grudge_marrow_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_LOG_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_log", GRUDGE_MARROW_LOG);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -110,6 +116,7 @@ public final class Spd {
                         output.accept(HATEFUL_GRASS_BLOCK_ITEM);
                         output.accept(LINGERING_TRACE);
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
+                        output.accept(GRUDGE_MARROW_LOG_ITEM);
                     })
                     .build());
 

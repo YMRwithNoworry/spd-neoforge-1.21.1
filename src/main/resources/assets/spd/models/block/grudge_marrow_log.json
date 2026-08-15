@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "spd:block/grudge_marrow_log_top",
+    "side": "spd:block/grudge_marrow_log"
+  }
+}
