@@ -16,5 +16,8 @@
   "block.spd.grudge_quicksand": "怨流沙",
   "block.spd.grudge_eroded_rock": "怨蚀岩",
   "block.spd.grudge_abyssal_deepslate": "怨渊板岩",
-  "block.spd.grudge_soil": "怨壤"
+  "block.spd.grudge_soil": "怨壤",
+  "block.spd.scarlet_grudge_ore": "赤怨矿脉",
+  "item.spd.dark_eroded_liquid_gold_raw": "黯蚀液金粗品",
+  "item.spd.dark_eroded_liquid_gold": "黯蚀液金"
 }

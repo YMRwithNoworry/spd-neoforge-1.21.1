@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "spd:block/scarlet_grudge_ore"
+  }
+}

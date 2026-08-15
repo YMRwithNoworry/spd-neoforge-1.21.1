@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "spd:dark_eroded_liquid_gold_raw"
+  },
+  "result": {
+    "count": 1,
+    "id": "spd:dark_eroded_liquid_gold"
+  },
+  "experience": 1.0,
+  "cookingtime": 100
+}

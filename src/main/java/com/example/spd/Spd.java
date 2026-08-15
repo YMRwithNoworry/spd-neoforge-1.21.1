@@ -125,6 +125,17 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     public static final DeferredItem<BlockItem> GRUDGE_SOIL_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_soil", GRUDGE_SOIL);
+    public static final DeferredBlock<DropExperienceBlock> SCARLET_GRUDGE_ORE = BLOCKS.register(
+            "scarlet_grudge_ore",
+            () -> new DropExperienceBlock(
+                    UniformInt.of(3, 7),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_DIAMOND_ORE)));
+    public static final DeferredItem<BlockItem> SCARLET_GRUDGE_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("scarlet_grudge_ore", SCARLET_GRUDGE_ORE);
+    public static final DeferredItem<Item> DARK_ERODED_LIQUID_GOLD_RAW =
+            ITEMS.registerSimpleItem("dark_eroded_liquid_gold_raw", new Item.Properties());
+    public static final DeferredItem<Item> DARK_ERODED_LIQUID_GOLD =
+            ITEMS.registerSimpleItem("dark_eroded_liquid_gold", new Item.Properties());
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -149,6 +160,9 @@ public final class Spd {
                         output.accept(GRUDGE_ERODED_ROCK_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
+                        output.accept(SCARLET_GRUDGE_ORE_ITEM);
+                        output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
+                        output.accept(DARK_ERODED_LIQUID_GOLD);
                     })
                     .build());
 
