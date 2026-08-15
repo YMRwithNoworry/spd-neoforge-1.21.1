@@ -8,5 +8,6 @@
   "block.spd.lingering_regret": "Lingering Regret",
   "block.spd.hateful_dirt": "Hateful Dirt",
   "block.spd.hateful_grass_block": "Hateful Grass Block",
-  "item.spd.lingering_trace": "Lingering Trace"
+  "item.spd.lingering_trace": "Lingering Trace",
+  "itemGroup.spd": "SPD"
 }

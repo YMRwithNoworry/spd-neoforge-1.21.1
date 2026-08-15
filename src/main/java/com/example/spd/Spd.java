@@ -2,8 +2,11 @@ package com.example.spd;
 
 import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -14,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -27,6 +30,8 @@ public final class Spd {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> HATEFUL_EMERALD_ORE = BLOCKS.register(
             "hateful_emerald_ore",
@@ -81,29 +86,31 @@ public final class Spd {
             ITEMS.registerSimpleBlockItem("hateful_grass_block", HATEFUL_GRASS_BLOCK);
     public static final DeferredItem<Item> LINGERING_TRACE =
             ITEMS.registerSimpleItem("lingering_trace", new Item.Properties());
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
+            "spd_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.spd"))
+                    .icon(() -> HATEFUL_GRASS_BLOCK_ITEM.get().getDefaultInstance())
+                    .withTabsBefore(CreativeModeTabs.NATURAL_BLOCKS)
+                    .displayItems((parameters, output) -> {
+                        output.accept(HATEFUL_EMERALD_ORE_ITEM);
+                        output.accept(HATEFUL_REDSTONE_ORE_ITEM);
+                        output.accept(HATEFUL_DIAMOND_ORE_ITEM);
+                        output.accept(HATEFUL_IRON_ORE_ITEM);
+                        output.accept(HATEFUL_LAPIS_ORE_ITEM);
+                        output.accept(HATEFUL_GOLD_ORE_ITEM);
+                        output.accept(LINGERING_REGRET_ITEM);
+                        output.accept(HATEFUL_DIRT_ITEM);
+                        output.accept(HATEFUL_GRASS_BLOCK_ITEM);
+                        output.accept(LINGERING_TRACE);
+                    })
+                    .build());
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
-        modEventBus.addListener(Spd::addCreativeTabContents);
+        CREATIVE_MODE_TABS.register(modEventBus);
 
         LOGGER.info("SPD initialized");
-    }
-
-    private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-            event.accept(HATEFUL_EMERALD_ORE_ITEM);
-            event.accept(HATEFUL_REDSTONE_ORE_ITEM);
-            event.accept(HATEFUL_DIAMOND_ORE_ITEM);
-            event.accept(HATEFUL_IRON_ORE_ITEM);
-            event.accept(HATEFUL_LAPIS_ORE_ITEM);
-            event.accept(HATEFUL_GOLD_ORE_ITEM);
-            event.accept(LINGERING_REGRET_ITEM);
-            event.accept(HATEFUL_DIRT_ITEM);
-            event.accept(HATEFUL_GRASS_BLOCK_ITEM);
-        }
-        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-            event.accept(LINGERING_TRACE);
-        }
     }
 }

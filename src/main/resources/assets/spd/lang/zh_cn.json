@@ -8,5 +8,6 @@
   "block.spd.lingering_regret": "遗恨",
   "block.spd.hateful_dirt": "抱有恨意的泥土",
   "block.spd.hateful_grass_block": "抱有恨意的草方块",
-  "item.spd.lingering_trace": "留痕"
+  "item.spd.lingering_trace": "留痕",
+  "itemGroup.spd": "SPD"
 }
