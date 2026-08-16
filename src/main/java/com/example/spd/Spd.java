@@ -15,8 +15,10 @@ import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
 import com.example.spd.effect.HatredEffect;
+import com.example.spd.effect.ThirstEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
+import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -231,6 +233,9 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, HatredEffect> HATRED = MOB_EFFECTS.register(
             "hatred",
             HatredEffect::new);
+    public static final DeferredHolder<MobEffect, ThirstEffect> THIRST = MOB_EFFECTS.register(
+            "thirst",
+            ThirstEffect::new);
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -240,6 +245,16 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> MOLD_ZOMBIE_SPAWN_EGG = ITEMS.register(
             "mold_zombie_spawn_egg",
             () -> new DeferredSpawnEggItem(MOLD_ZOMBIE, 0x3C4438, 0x8F7354, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<MoldHuskEntity>> MOLD_HUSK = ENTITY_TYPES.register(
+            "mold_husk",
+            () -> EntityType.Builder.of(MoldHuskEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F)
+                    .eyeHeight(1.74F)
+                    .clientTrackingRange(8)
+                    .build("mold_husk"));
+    public static final DeferredItem<DeferredSpawnEggItem> MOLD_HUSK_SPAWN_EGG = ITEMS.register(
+            "mold_husk_spawn_egg",
+            () -> new DeferredSpawnEggItem(MOLD_HUSK, 0x3A271E, 0x5EC9C7, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<AbyssalDrownedEntity>> ABYSSAL_DROWNED =
             ENTITY_TYPES.register(
                     "abyssal_drowned",
@@ -345,6 +360,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
+                        output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
@@ -372,6 +388,7 @@ public final class Spd {
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
+        event.put(MOLD_HUSK.get(), MoldHuskEntity.createAttributes().build());
         event.put(ABYSSAL_DROWNED.get(), AbyssalDrownedEntity.createAttributes().build());
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
@@ -384,6 +401,12 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 MoldZombieEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                MOLD_HUSK.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                MoldHuskEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 ABYSSAL_DROWNED.get(),

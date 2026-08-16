@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "spd:mold_zombie",
+    "spd:mold_husk",
     "spd:abyssal_drowned"
   ]
 }

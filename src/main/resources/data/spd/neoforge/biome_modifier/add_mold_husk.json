@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#spd:mold_husk_spawns",
+  "spawners": {
+    "type": "spd:mold_husk",
+    "weight": 80,
+    "minCount": 1,
+    "maxCount": 4
+  }
+}
