@@ -44,6 +44,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public static final int SLOT_COUNT = OUTPUT_START + OUTPUT_SLOTS;
     public static final int PROCESS_TIME = 200;
     private static final int COAL_BURN_TIME = 1600;
+    private static final int THORNS_PER_CONDENSATE = 4;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -113,14 +114,17 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     private void completeProcess() {
         ItemStack result = getProcessResult();
-        if (result.isEmpty()) {
+        int requiredInputCount = getRequiredInputCount();
+        if (result.isEmpty() || getItem(INPUT_SLOT).getCount() < requiredInputCount) {
             return;
         }
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             ItemStack output = getItem(slot);
-            if (!output.isEmpty() && ItemStack.isSameItemSameComponents(output, result)) {
-                output.grow(1);
-                getItem(INPUT_SLOT).shrink(1);
+            if (!output.isEmpty()
+                    && ItemStack.isSameItemSameComponents(output, result)
+                    && output.getCount() + result.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize())) {
+                output.grow(result.getCount());
+                getItem(INPUT_SLOT).shrink(requiredInputCount);
                 setChanged();
                 return;
             }
@@ -128,7 +132,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             if (getItem(slot).isEmpty()) {
                 setItem(slot, result);
-                getItem(INPUT_SLOT).shrink(1);
+                getItem(INPUT_SLOT).shrink(requiredInputCount);
                 setChanged();
                 return;
             }
@@ -142,7 +146,15 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (getItem(INPUT_SLOT).is(Spd.GRUDGE_CONDENSATE.get())) {
             return Spd.GRUDGE_FORGED_POWDER.get().getDefaultInstance();
         }
+        if (getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get())
+                && getItem(INPUT_SLOT).getCount() >= THORNS_PER_CONDENSATE) {
+            return Spd.GRUDGE_CONDENSATE.get().getDefaultInstance();
+        }
         return ItemStack.EMPTY;
+    }
+
+    private int getRequiredInputCount() {
+        return getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get()) ? THORNS_PER_CONDENSATE : 1;
     }
 
     public int getProgress() {
@@ -273,6 +285,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         return slot == INPUT_SLOT
                 ? stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
                         || stack.is(Spd.GRUDGE_CONDENSATE.get())
+                        || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
                 : slot == FUEL_SLOT && stack.is(Items.COAL);
     }
 
