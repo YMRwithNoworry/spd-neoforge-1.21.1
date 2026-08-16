@@ -1,0 +1,21 @@
+package com.example.spd.client;
+
+import com.example.spd.Spd;
+import net.minecraft.client.color.item.ItemColor;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+
+@EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class SpdItemColors {
+    private static final ItemColor UNDYED = (stack, tintIndex) -> -1;
+
+    private SpdItemColors() {
+    }
+
+    @SubscribeEvent
+    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(UNDYED, Spd.MOLD_ZOMBIE_SPAWN_EGG.get());
+    }
+}
