@@ -32,6 +32,7 @@ import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -54,9 +55,9 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.slf4j.Logger;
 
 @Mod(Spd.MOD_ID)
@@ -328,7 +329,7 @@ public final class Spd {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerSpawnPlacements);
-        NeoForge.EVENT_BUS.addListener(this::onLivingDamage);
+        NeoForge.EVENT_BUS.addListener(this::onLivingIncomingDamage);
 
         LOGGER.info("SPD initialized");
     }
@@ -346,12 +347,17 @@ public final class Spd {
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
-    private void onLivingDamage(LivingDamageEvent.Post event) {
-        if (event.getEntity().level().isClientSide || event.getNewDamage() <= 0.0F) {
+    private void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity().level().isClientSide || event.getAmount() <= 0.0F) {
             return;
         }
 
-        if (event.getSource().getEntity() instanceof LivingEntity attacker
+        Entity attackerEntity = event.getSource().getEntity();
+        if (!(attackerEntity instanceof LivingEntity)) {
+            attackerEntity = event.getSource().getDirectEntity();
+        }
+
+        if (attackerEntity instanceof LivingEntity attacker
                 && attacker != event.getEntity()
                 && attacker.hasEffect(GRUDGE)) {
             event.getEntity().addEffect(new MobEffectInstance(HATRED, HatredEffect.DURATION_TICKS));
