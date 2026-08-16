@@ -1,6 +1,7 @@
 package com.example.spd.client;
 
 import com.example.spd.Spd;
+import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
@@ -17,6 +18,7 @@ public final class SpdBlockEntityRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
+        event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), AbyssalDrownedRenderer::new);
         event.registerEntityRenderer(
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishRenderer::new);

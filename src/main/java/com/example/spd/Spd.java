@@ -15,6 +15,7 @@ import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
 import com.example.spd.effect.HatredEffect;
+import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
@@ -239,6 +240,17 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> MOLD_ZOMBIE_SPAWN_EGG = ITEMS.register(
             "mold_zombie_spawn_egg",
             () -> new DeferredSpawnEggItem(MOLD_ZOMBIE, 0x3C4438, 0x8F7354, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<AbyssalDrownedEntity>> ABYSSAL_DROWNED =
+            ENTITY_TYPES.register(
+                    "abyssal_drowned",
+                    () -> EntityType.Builder.of(AbyssalDrownedEntity::new, MobCategory.MONSTER)
+                            .sized(0.6F, 1.95F)
+                            .eyeHeight(1.74F)
+                            .clientTrackingRange(8)
+                            .build("abyssal_drowned"));
+    public static final DeferredItem<DeferredSpawnEggItem> ABYSSAL_DROWNED_SPAWN_EGG = ITEMS.register(
+            "abyssal_drowned_spawn_egg",
+            () -> new DeferredSpawnEggItem(ABYSSAL_DROWNED, 0x263C48, 0x6D8F92, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<AbyssalErodedSilverfishEntity>>
             ABYSSAL_ERODED_SILVERFISH = ENTITY_TYPES.register(
                     "abyssal_eroded_silverfish",
@@ -333,6 +345,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
+                        output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
@@ -359,6 +372,7 @@ public final class Spd {
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
+        event.put(ABYSSAL_DROWNED.get(), AbyssalDrownedEntity.createAttributes().build());
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
@@ -370,6 +384,12 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 MoldZombieEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                ABYSSAL_DROWNED.get(),
+                SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                AbyssalDrownedEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 ABYSSAL_ERODED_SILVERFISH.get(),

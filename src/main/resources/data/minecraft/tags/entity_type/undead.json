@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "spd:mold_zombie"
+    "spd:mold_zombie",
+    "spd:abyssal_drowned"
   ]
 }

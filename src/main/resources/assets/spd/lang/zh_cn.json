@@ -34,6 +34,8 @@
   "item.spd.grudge_bone_handle": "怨骨柄",
   "item.spd.mold_zombie_spawn_egg": "怨骸僵尸刷怪蛋",
   "entity.spd.mold_zombie": "怨骸僵尸",
+  "item.spd.abyssal_drowned_spawn_egg": "怨渊溺尸刷怪蛋",
+  "entity.spd.abyssal_drowned": "怨渊溺尸",
   "item.spd.abyssal_eroded_silverfish_spawn_egg": "怨蚀蠹虫刷怪蛋",
   "entity.spd.abyssal_eroded_silverfish": "怨蚀蠹虫",
   "effect.spd.hysteria": "歇斯底里",
