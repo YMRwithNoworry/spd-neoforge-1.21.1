@@ -1,6 +1,7 @@
 package com.example.spd.client;
 
 import com.example.spd.Spd;
+import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import net.neoforged.api.distmarker.Dist;
@@ -16,6 +17,9 @@ public final class SpdBlockEntityRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
+        event.registerEntityRenderer(
+                Spd.ABYSSAL_ERODED_SILVERFISH.get(),
+                AbyssalErodedSilverfishRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

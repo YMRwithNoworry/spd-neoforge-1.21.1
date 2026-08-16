@@ -15,6 +15,7 @@ import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
 import com.example.spd.effect.HatredEffect;
+import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -149,6 +150,11 @@ public final class Spd {
             () -> new GrudgeQuicksandBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)));
     public static final DeferredItem<BlockItem> GRUDGE_QUICKSAND_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_quicksand", GRUDGE_QUICKSAND);
+    public static final DeferredBlock<Block> CYST = BLOCKS.register(
+            "cyst",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+    public static final DeferredItem<BlockItem> CYST_ITEM =
+            ITEMS.registerSimpleBlockItem("cyst", CYST);
     public static final DeferredBlock<Block> GRUDGE_ERODED_ROCK = BLOCKS.register(
             "grudge_eroded_rock",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
@@ -233,6 +239,21 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> MOLD_ZOMBIE_SPAWN_EGG = ITEMS.register(
             "mold_zombie_spawn_egg",
             () -> new DeferredSpawnEggItem(MOLD_ZOMBIE, 0x3C4438, 0x8F7354, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<AbyssalErodedSilverfishEntity>>
+            ABYSSAL_ERODED_SILVERFISH = ENTITY_TYPES.register(
+                    "abyssal_eroded_silverfish",
+                    () -> EntityType.Builder.of(AbyssalErodedSilverfishEntity::new, MobCategory.MONSTER)
+                            .sized(0.4F, 0.3F)
+                            .clientTrackingRange(8)
+                            .updateInterval(3)
+                            .build("abyssal_eroded_silverfish"));
+    public static final DeferredItem<DeferredSpawnEggItem> ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG = ITEMS.register(
+            "abyssal_eroded_silverfish_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ABYSSAL_ERODED_SILVERFISH,
+                    0x241D32,
+                    0x6E385E,
+                    new Item.Properties()));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -293,6 +314,7 @@ public final class Spd {
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
                         output.accept(GRUDGE_LEAVES_ITEM);
                         output.accept(GRUDGE_QUICKSAND_ITEM);
+                        output.accept(CYST_ITEM);
                         output.accept(GRUDGE_ERODED_ROCK_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
@@ -311,6 +333,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
+                        output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -336,6 +359,9 @@ public final class Spd {
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
+        event.put(
+                ABYSSAL_ERODED_SILVERFISH.get(),
+                AbyssalErodedSilverfishEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -344,6 +370,12 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 MoldZombieEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                ABYSSAL_ERODED_SILVERFISH.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                AbyssalErodedSilverfishEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 

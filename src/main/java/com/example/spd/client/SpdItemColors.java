@@ -17,5 +17,6 @@ public final class SpdItemColors {
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(UNDYED, Spd.MOLD_ZOMBIE_SPAWN_EGG.get());
+        event.register(UNDYED, Spd.ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG.get());
     }
 }
