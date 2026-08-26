@@ -29,9 +29,11 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     private static final int STEALTH_DURATION_TICKS = 30;
     private static final int STEALTH_REFRESH_THRESHOLD_TICKS = 10;
     private static final double DRAG_RANGE_SQUARED = 64.0D;
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("\u5f85\u673a");
-    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("\u8d70\u8def");
-    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("\u5954\u8dd1");
+    // Use ASCII animation identifiers so GeckoLib can resolve the resource consistently
+    // across development and packaged clients.
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("mold_drowned.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("mold_drowned.walk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("mold_drowned.run");
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
