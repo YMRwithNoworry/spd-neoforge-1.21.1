@@ -29,11 +29,9 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     private static final int STEALTH_DURATION_TICKS = 30;
     private static final int STEALTH_REFRESH_THRESHOLD_TICKS = 10;
     private static final double DRAG_RANGE_SQUARED = 64.0D;
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("daizhe");
-    private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("gongji");
-    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("paobu");
-    private static final RawAnimation SWIM_CHASE = RawAnimation.begin().thenLoop("\u8ffd\u9010");
-    private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("siwang");
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("\u5f85\u673a");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("\u8d70\u8def");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("\u5954\u8dd1");
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -104,14 +102,10 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state -> {
-            if (this.isDeadOrDying()) {
-                state.setAndContinue(DEATH);
-            } else if (this.swinging) {
-                state.setAndContinue(ATTACK);
-            } else if (this.isInWater() && this.getTarget() != null) {
-                state.setAndContinue(SWIM_CHASE);
-            } else if (state.isMoving()) {
+            if (this.isInWater() && this.getTarget() != null) {
                 state.setAndContinue(RUN);
+            } else if (state.isMoving()) {
+                state.setAndContinue(WALK);
             } else {
                 state.setAndContinue(IDLE);
             }
