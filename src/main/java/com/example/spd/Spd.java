@@ -259,8 +259,9 @@ public final class Spd {
             ENTITY_TYPES.register(
                     "abyssal_drowned",
                     () -> EntityType.Builder.of(AbyssalDrownedEntity::new, MobCategory.MONSTER)
-                            .sized(0.6F, 1.95F)
-                            .eyeHeight(1.74F)
+                            // Match the custom model's approximately 16x35 pixel footprint.
+                            .sized(1.0F, 2.2F)
+                            .eyeHeight(1.9F)
                             .clientTrackingRange(8)
                             .build("abyssal_drowned"));
     public static final DeferredItem<DeferredSpawnEggItem> ABYSSAL_DROWNED_SPAWN_EGG = ITEMS.register(
