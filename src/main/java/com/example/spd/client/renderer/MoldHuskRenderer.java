@@ -12,7 +12,6 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 public final class MoldHuskRenderer extends GeoEntityRenderer<MoldHuskEntity> {
     public MoldHuskRenderer(EntityRendererProvider.Context context) {
         super(context, new MoldHuskModel());
-        this.withScale(0.7F, 0.85F);
         this.shadowRadius = 0.5F;
     }
 
