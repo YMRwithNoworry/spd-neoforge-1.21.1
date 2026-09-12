@@ -49,5 +49,20 @@
   "block.spd.grudge_short_grass": "怨簇矮草",
   "block.spd.grudge_thorns": "怨棘",
   "block.spd.grudge_shrine_bricks": "怨祠砖",
-  "block.spd.dark_erosion_reaction_vessel": "黯蚀反应釜"
+  "block.spd.dark_erosion_reaction_vessel": "黯蚀反应釜",
+  "biome.spd.grudge_grove": "怨林",
+  "biome.spd.abyssal_grudge_sea": "怨渊海",
+  "block.spd.blightgrit": "黯蚀黑砂",
+  "block.spd.grievetangle_kelp": "怨绞藻",
+  "block.spd.grievetangle_kelp_plant": "怨绞藻茎",
+  "block.spd.bloodmarrow_coral_block": "血髓珊瑚块",
+  "block.spd.bloodmarrow_coral": "血髓珊瑚",
+  "block.spd.bloodmarrow_coral_fan": "血髓珊瑚扇",
+  "block.spd.dark_eroded_liquid_gold_block": "黯蚀液金块",
+  "effect.spd.drowning_grudge": "溺怨",
+  "effect.spd.purified": "净水",
+  "item.spd.purifying_water": "净水药水",
+  "item.spd.purifying_water.desc": "清除溺怨，并在 90 秒内免疫溺怨积累",
+  "item.spd.grudge_guardian_spawn_egg": "怨骸守卫者刷怪蛋",
+  "entity.spd.grudge_guardian": "怨骸守卫者"
 }

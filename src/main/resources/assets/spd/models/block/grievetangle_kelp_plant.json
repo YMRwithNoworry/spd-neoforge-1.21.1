@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "spd:block/grievetangle_kelp_plant"
+  }
+}

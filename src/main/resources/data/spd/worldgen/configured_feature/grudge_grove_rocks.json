@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:forest_rock",
+  "config": {
+    "state": {
+      "Name": "spd:grudge_eroded_rock"
+    }
+  }
+}

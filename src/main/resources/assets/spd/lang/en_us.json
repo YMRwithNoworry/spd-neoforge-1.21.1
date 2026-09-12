@@ -49,5 +49,20 @@
   "block.spd.grudge_short_grass": "Grudge Clustered Short Grass",
   "block.spd.grudge_thorns": "Grudge Thorns",
   "block.spd.grudge_shrine_bricks": "Grudge Shrine Bricks",
-  "block.spd.dark_erosion_reaction_vessel": "Dark Erosion Reaction Vessel"
+  "block.spd.dark_erosion_reaction_vessel": "Dark Erosion Reaction Vessel",
+  "biome.spd.grudge_grove": "Grudge Grove",
+  "biome.spd.abyssal_grudge_sea": "Abyssal Grudge Sea",
+  "block.spd.blightgrit": "Blightgrit",
+  "block.spd.grievetangle_kelp": "Grievetangle Kelp",
+  "block.spd.grievetangle_kelp_plant": "Grievetangle Kelp Stem",
+  "block.spd.bloodmarrow_coral_block": "Bloodmarrow Coral Block",
+  "block.spd.bloodmarrow_coral": "Bloodmarrow Coral",
+  "block.spd.bloodmarrow_coral_fan": "Bloodmarrow Coral Fan",
+  "block.spd.dark_eroded_liquid_gold_block": "Dark Eroded Liquid Gold Block",
+  "effect.spd.drowning_grudge": "Drowning Grudge",
+  "effect.spd.purified": "Purified",
+  "item.spd.purifying_water": "Purifying Water",
+  "item.spd.purifying_water.desc": "Clears Drowning Grudge and prevents it from building up for 90 seconds",
+  "item.spd.grudge_guardian_spawn_egg": "Grudge Guardian Spawn Egg",
+  "entity.spd.grudge_guardian": "Grudge Guardian"
 }

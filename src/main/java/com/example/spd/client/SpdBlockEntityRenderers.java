@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
+import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import net.neoforged.api.distmarker.Dist;

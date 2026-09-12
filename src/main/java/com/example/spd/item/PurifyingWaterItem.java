@@ -1,0 +1,58 @@
+package com.example.spd.item;
+
+import com.example.spd.Spd;
+import com.example.spd.effect.PurifiedEffect;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+/**
+ * 净水药水：饮下后立刻清除溺怨，并在 90 秒内免疫溺怨积累。
+ */
+public class PurifyingWaterItem extends Item {
+
+    public PurifyingWaterItem(Item.Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) {
+            player.removeEffect(Spd.DROWNING_GRUDGE);
+            player.addEffect(new MobEffectInstance(
+                    Spd.PURIFIED, PurifiedEffect.DURATION_TICKS, 0, false, true, true));
+            level.playSound(
+                    null,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    SoundEvents.BOTTLE_EMPTY,
+                    SoundSource.PLAYERS,
+                    0.8F,
+                    1.2F);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+                player.addItem(new ItemStack(Items.GLASS_BOTTLE));
+            }
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.spd.purifying_water.desc").withStyle(ChatFormatting.AQUA));
+    }
+}

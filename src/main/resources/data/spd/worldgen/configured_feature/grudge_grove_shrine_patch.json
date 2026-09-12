@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:vegetation_patch",
+  "config": {
+    "depth": 2,
+    "extra_bottom_block_chance": 0,
+    "extra_edge_column_chance": 0.3,
+    "ground_state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "spd:grudge_shrine_bricks"
+      }
+    },
+    "replaceable": "#minecraft:dirt",
+    "surface": "floor",
+    "vegetation_chance": 0.25,
+    "vegetation_feature": {
+      "feature": {
+        "type": "minecraft:simple_block",
+        "config": {
+          "to_place": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "spd:grudge_entangling_vine"
+            }
+          }
+        }
+      },
+      "placement": [
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:matching_blocks",
+            "blocks": "minecraft:air"
+          }
+        }
+      ]
+    },
+    "vertical_range": 5,
+    "xz_radius": {
+      "type": "minecraft:uniform",
+      "min_inclusive": 2,
+      "max_inclusive": 5
+    }
+  }
+}

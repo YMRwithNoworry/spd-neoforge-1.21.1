@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "brewing",
+  "ingredients": [
+    {
+      "item": "minecraft:potion"
+    },
+    {
+      "item": "spd:grudge_fleece"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "spd:purifying_water"
+  }
+}

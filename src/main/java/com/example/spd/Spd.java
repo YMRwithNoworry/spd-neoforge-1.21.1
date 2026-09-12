@@ -2,7 +2,11 @@ package com.example.spd;
 
 import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
+import com.example.spd.block.BlightGritBlock;
+import com.example.spd.block.DarkErodedLiquidGoldBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
+import com.example.spd.block.GrievetangleKelpBlock;
+import com.example.spd.block.GrievetangleKelpPlantBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeEntanglingVineBlock;
 import com.example.spd.block.GrudgeFineGrassBlock;
@@ -12,16 +16,25 @@ import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
+import com.example.spd.effect.DrowningGrudgeEffect;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
 import com.example.spd.effect.HatredEffect;
+import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.MoldHuskEntity;
+import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
+import com.example.spd.item.PurifyingWaterItem;
+import com.example.spd.worldgen.SpdOverworldRegion;
+import com.example.spd.worldgen.SpdSurfaceRules;
+import com.example.spd.worldgen.GrievetangleKelpFeature;
+import com.example.spd.worldgen.QuicksilverVentFeature;
+import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -41,6 +54,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.block.BaseCoralFanBlock;
+import net.minecraft.world.level.block.BaseCoralPlantBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -50,15 +65,21 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
+import terrablender.api.Regions;
+import terrablender.api.SurfaceRuleManager;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -79,6 +100,8 @@ public final class Spd {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    public static final DeferredRegister<Feature<?>> FEATURES =
+            DeferredRegister.create(Registries.FEATURE, MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> HATEFUL_EMERALD_ORE = BLOCKS.register(
             "hateful_emerald_ore",
@@ -236,6 +259,16 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, ThirstEffect> THIRST = MOB_EFFECTS.register(
             "thirst",
             ThirstEffect::new);
+    public static final DeferredHolder<MobEffect, DrowningGrudgeEffect> DROWNING_GRUDGE = MOB_EFFECTS.register(
+            "drowning_grudge",
+            DrowningGrudgeEffect::new);
+    public static final DeferredHolder<MobEffect, PurifiedEffect> PURIFIED = MOB_EFFECTS.register(
+            "purified",
+            PurifiedEffect::new);
+    public static final DeferredItem<PurifyingWaterItem> PURIFYING_WATER = ITEMS.registerItem(
+            "purifying_water",
+            PurifyingWaterItem::new,
+            new Item.Properties().stacksTo(1));
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -267,6 +300,17 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> ABYSSAL_DROWNED_SPAWN_EGG = ITEMS.register(
             "abyssal_drowned_spawn_egg",
             () -> new DeferredSpawnEggItem(ABYSSAL_DROWNED, 0x263C48, 0x6D8F92, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrudgeGuardianEntity>> GRUDGE_GUARDIAN =
+            ENTITY_TYPES.register(
+                    "grudge_guardian",
+                    () -> EntityType.Builder.of(GrudgeGuardianEntity::new, MobCategory.MONSTER)
+                            .sized(1.0F, 2.2F)
+                            .eyeHeight(1.9F)
+                            .clientTrackingRange(8)
+                            .build("grudge_guardian"));
+    public static final DeferredItem<DeferredSpawnEggItem> GRUDGE_GUARDIAN_SPAWN_EGG = ITEMS.register(
+            "grudge_guardian_spawn_egg",
+            () -> new DeferredSpawnEggItem(GRUDGE_GUARDIAN, 0x59402C, 0xA8613F, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<AbyssalErodedSilverfishEntity>>
             ABYSSAL_ERODED_SILVERFISH = ENTITY_TYPES.register(
                     "abyssal_eroded_silverfish",
@@ -314,6 +358,58 @@ public final class Spd {
                             .lightLevel(state -> 0)));
     public static final DeferredItem<BlockItem> DARK_EROSION_REACTION_VESSEL_ITEM =
             ITEMS.registerSimpleBlockItem("dark_erosion_reaction_vessel", DARK_EROSION_REACTION_VESSEL);
+
+    // ------------------------------------------------------------------
+    // 怨渊海（abyssal grudge sea）相关方块
+    // ------------------------------------------------------------------
+    public static final DeferredBlock<BlightGritBlock> BLIGHTGRIT = BLOCKS.register(
+            "blightgrit",
+            () -> new BlightGritBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .speedFactor(0.6F)));
+    public static final DeferredItem<BlockItem> BLIGHTGRIT_ITEM =
+            ITEMS.registerSimpleBlockItem("blightgrit", BLIGHTGRIT);
+    public static final DeferredBlock<GrievetangleKelpBlock> GRIEVETANGLE_KELP = BLOCKS.register(
+            "grievetangle_kelp",
+            () -> new GrievetangleKelpBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.KELP)));
+    public static final DeferredItem<BlockItem> GRIEVETANGLE_KELP_ITEM =
+            ITEMS.registerSimpleBlockItem("grievetangle_kelp", GRIEVETANGLE_KELP);
+    public static final DeferredBlock<GrievetangleKelpPlantBlock> GRIEVETANGLE_KELP_PLANT = BLOCKS.register(
+            "grievetangle_kelp_plant",
+            () -> new GrievetangleKelpPlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.KELP_PLANT)));
+    public static final DeferredItem<BlockItem> GRIEVETANGLE_KELP_PLANT_ITEM =
+            ITEMS.registerSimpleBlockItem("grievetangle_kelp_plant", GRIEVETANGLE_KELP_PLANT);
+    public static final DeferredBlock<Block> BLOODMARROW_CORAL_BLOCK = BLOCKS.register(
+            "bloodmarrow_coral_block",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.TUBE_CORAL_BLOCK)
+                    .lightLevel(state -> 4)));
+    public static final DeferredItem<BlockItem> BLOODMARROW_CORAL_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("bloodmarrow_coral_block", BLOODMARROW_CORAL_BLOCK);
+    public static final DeferredBlock<BaseCoralPlantBlock> BLOODMARROW_CORAL = BLOCKS.register(
+            "bloodmarrow_coral",
+            () -> new BaseCoralPlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TUBE_CORAL)
+                    .lightLevel(state -> 5)));
+    public static final DeferredItem<BlockItem> BLOODMARROW_CORAL_ITEM =
+            ITEMS.registerSimpleBlockItem("bloodmarrow_coral", BLOODMARROW_CORAL);
+    public static final DeferredBlock<BaseCoralFanBlock> BLOODMARROW_CORAL_FAN = BLOCKS.register(
+            "bloodmarrow_coral_fan",
+            () -> new BaseCoralFanBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TUBE_CORAL_FAN)
+                    .lightLevel(state -> 5)));
+    public static final DeferredItem<BlockItem> BLOODMARROW_CORAL_FAN_ITEM =
+            ITEMS.registerSimpleBlockItem("bloodmarrow_coral_fan", BLOODMARROW_CORAL_FAN);
+    public static final DeferredBlock<DarkErodedLiquidGoldBlock> DARK_ERODED_LIQUID_GOLD_BLOCK = BLOCKS.register(
+            "dark_eroded_liquid_gold_block",
+            () -> new DarkErodedLiquidGoldBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MAGMA_BLOCK)
+                    .lightLevel(state -> 12)));
+    public static final DeferredItem<BlockItem> DARK_ERODED_LIQUID_GOLD_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("dark_eroded_liquid_gold_block", DARK_ERODED_LIQUID_GOLD_BLOCK);
+
+    public static final DeferredHolder<Feature<?>, GrievetangleKelpFeature> GRIEVETANGLE_KELP_FEATURE =
+            FEATURES.register("grievetangle_kelp", () -> new GrievetangleKelpFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, QuicksilverVentFeature> QUICKSILVER_VENT_FEATURE =
+            FEATURES.register("quicksilver_vent", () -> new QuicksilverVentFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, SunkenGrievetempleFeature> SUNKEN_GRIEVETEMPLE_FEATURE =
+            FEATURES.register("sunken_grievetemple", () -> new SunkenGrievetempleFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
             DARK_EROSION_REACTION_VESSEL_BE = BLOCK_ENTITY_TYPES.register(
                     "dark_erosion_reaction_vessel",
@@ -363,6 +459,7 @@ public final class Spd {
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
+                        output.accept(GRUDGE_GUARDIAN_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
@@ -370,6 +467,14 @@ public final class Spd {
                         output.accept(GRUDGE_THORNS_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
+                        output.accept(BLIGHTGRIT_ITEM);
+                        output.accept(GRIEVETANGLE_KELP_ITEM);
+                        output.accept(GRIEVETANGLE_KELP_PLANT_ITEM);
+                        output.accept(BLOODMARROW_CORAL_BLOCK_ITEM);
+                        output.accept(BLOODMARROW_CORAL_ITEM);
+                        output.accept(BLOODMARROW_CORAL_FAN_ITEM);
+                        output.accept(DARK_ERODED_LIQUID_GOLD_BLOCK_ITEM);
+                        output.accept(PURIFYING_WATER);
                     })
                     .build());
 
@@ -380,6 +485,8 @@ public final class Spd {
         ITEMS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
+        FEATURES.register(modEventBus);
+        modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerSpawnPlacements);
         NeoForge.EVENT_BUS.addListener(this::onLivingIncomingDamage);
@@ -387,9 +494,23 @@ public final class Spd {
         LOGGER.info("SPD initialized");
     }
 
+    /**
+     * TerraBlender 的群系区域与地表规则需要在本模组的方块都已注册完成后再登记，因此放在 common setup 阶段执行。
+     */
+    private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            Regions.register(new SpdOverworldRegion());
+            SurfaceRuleManager.addSurfaceRules(
+                    SurfaceRuleManager.RuleCategory.OVERWORLD,
+                    MOD_ID,
+                    SpdSurfaceRules.overworldRules());
+        });
+    }
+
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
         event.put(MOLD_HUSK.get(), MoldHuskEntity.createAttributes().build());
+        event.put(GRUDGE_GUARDIAN.get(), GrudgeGuardianEntity.createAttributes().build());
         event.put(ABYSSAL_DROWNED.get(), AbyssalDrownedEntity.createAttributes().build());
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
@@ -414,6 +535,12 @@ public final class Spd {
                 SpawnPlacementTypes.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 AbyssalDrownedEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                GRUDGE_GUARDIAN.get(),
+                SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                GrudgeGuardianEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 ABYSSAL_ERODED_SILVERFISH.get(),
