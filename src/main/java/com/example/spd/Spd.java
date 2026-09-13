@@ -239,6 +239,15 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FLEECE =
             ITEMS.registerSimpleItem("grudge_fleece", new Item.Properties());
+    // 怨骸末影的专属掉落（设计稿第五节）。
+    public static final DeferredItem<Item> GRUDGE_BONE_SHARD =
+            ITEMS.registerSimpleItem("grudge_bone_shard", new Item.Properties());
+    public static final DeferredItem<Item> SCYTHE_BLADE_REMAINS =
+            ITEMS.registerSimpleItem("scythe_blade_remains", new Item.Properties());
+    public static final DeferredItem<Item> SHRIVELLED_WING_MEMBRANE =
+            ITEMS.registerSimpleItem("shrivelled_wing_membrane", new Item.Properties());
+    public static final DeferredItem<Item> HATEFIRE_CORE =
+            ITEMS.registerSimpleItem("hatefire_core", new Item.Properties());
     public static final DeferredItem<AxeItem> GRUDGE_FORGED_AXE = ITEMS.registerItem(
             "grudge_forged_axe",
             properties -> new AxeItem(
@@ -575,6 +584,10 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
                         output.accept(GRUDGE_FLEECE);
+                        output.accept(GRUDGE_BONE_SHARD);
+                        output.accept(SCYTHE_BLADE_REMAINS);
+                        output.accept(SHRIVELLED_WING_MEMBRANE);
+                        output.accept(HATEFIRE_CORE);
                         output.accept(GRUDGE_FORGED_AXE);
                         output.accept(GRUDGE_FORGED_HOE);
                         output.accept(GRUDGE_FORGED_PICKAXE);

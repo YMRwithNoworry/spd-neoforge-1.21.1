@@ -85,5 +85,9 @@
   "item.spd.awakened_grievewraith_spawn_egg": "Awakened Grievewraith Spawn Egg",
   "effect.spd.grudge_gaze": "Grudge Gaze",
   "effect.spd.mind_erosion": "Mind Erosion",
-  "effect.spd.bleed": "Bleeding"
+  "effect.spd.bleed": "Bleeding",
+  "item.spd.grudge_bone_shard": "Grudge Bone Shard",
+  "item.spd.scythe_blade_remains": "Scythe Blade Remains",
+  "item.spd.shrivelled_wing_membrane": "Shrivelled Wing Membrane",
+  "item.spd.hatefire_core": "Hatefire Core"
 }

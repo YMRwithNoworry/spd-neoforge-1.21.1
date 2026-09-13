@@ -85,5 +85,9 @@
   "item.spd.awakened_grievewraith_spawn_egg": "怨骸末影·觉醒态刷怪蛋",
   "effect.spd.grudge_gaze": "怨念侵蚀",
   "effect.spd.mind_erosion": "心智侵蚀",
-  "effect.spd.bleed": "流血"
+  "effect.spd.bleed": "流血",
+  "item.spd.grudge_bone_shard": "怨骸骨片",
+  "item.spd.scythe_blade_remains": "镰刃残骸",
+  "item.spd.shrivelled_wing_membrane": "萎缩翼膜",
+  "item.spd.hatefire_core": "恨火核心"
 }

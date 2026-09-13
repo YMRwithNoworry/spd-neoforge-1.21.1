@@ -129,6 +129,10 @@
 | 怨绒 | `spd:grudge_fleece` | 剪刀修剪抱有恨意的草方块；怨骸僵尸掉落池 | 与任意药水无序合成净水药水 |
 | 怨骨柄 | `spd:grudge_bone_handle` | 两个留痕无序合成；怨骸僵尸掉落池 | 代替木棍制作怨铸工具；物品名称固定显示为橙色 |
 | 净水药水 | `spd:purifying_water` | 任意药水（通常是水瓶）+ 怨绒无序合成 | 饮下后清除溺怨，并免疫溺怨积累 90 秒；返还玻璃瓶 |
+| 怨骸骨片 | `spd:grudge_bone_shard` | 怨骸末影必掉 1～3 | 两个无序合成怨骨柄（代替「两个留痕」的高级路线） |
+| 镰刃残骸 | `spd:scythe_blade_remains` | 怨骸末影 25%、觉醒态 50% | 设计稿预留：合成怨铸锭的辅助催化剂 / 制作专属武器 |
+| 萎缩翼膜 | `spd:shrivelled_wing_membrane` | 怨骸末影 10%、觉醒态 25% | 设计稿预留：制作滑翔类饰品 |
+| 恨火核心 | `spd:hatefire_core` | 怨骸末影 5%、觉醒态 12% | 设计稿预留：制作永久光源 |
 
 ### 工作台配方
 
@@ -311,7 +315,19 @@
 
 **怨骸末影·觉醒态**（`spd:awakened_grievewraith`，Boss）：体型 1.5 倍、生命 150、攻击 12，常驻半径 8 格的「怨恨领域」（领域内玩家无法使用末影珍珠与紫颂果），处决斩升级为**怨恨收割**（格挡可减到 6 点，否则 20 点无视护甲的魔法伤害）。
 
-> **尚未落地的部分**：设计稿里的五种专属掉落（怨骸骨片 / 怨凝粒 / 镰刃残骸 / 萎缩翼膜 / 恨火核心）里，怨骸骨片、镰刃残骸、萎缩翼膜、恨火核心都是模组中还不存在的新物品，等用户提供图标后再加；当前掉落表只接了设计稿里已有的「怨凝粒 60% × 1～2」。自定义音效需要 `.ogg` 素材、也尚未接入（目前复用末影人与骨头的音效）。觉醒态的“翅膀展开 + 持续飞行”因为提供的动画片段只有 `idle`/`walk`/`roar`、没有展翅动画，只实现了体型放大。
+**掉落**（设计稿第五节，`spd:entities/grievewraith`）：
+
+| 掉落物 | 概率 | 数量 |
+| --- | ---: | ---: |
+| 怨骸骨片 `spd:grudge_bone_shard` | 100% | 1～3 |
+| 怨凝粒 `spd:grudge_condensate` | 60% | 1～2 |
+| 镰刃残骸 `spd:scythe_blade_remains` | 25% | 1 |
+| 萎缩翼膜 `spd:shrivelled_wing_membrane` | 10% | 1 |
+| 恨火核心 `spd:hatefire_core` | 5% | 1 |
+
+两个怨骸骨片可无序合成一个怨骨柄（`spd:grudge_bone_handle_from_shards`），即设计稿给「怨骨柄」指定的高级替代配方。觉醒态另有一张掉落表（`spd:entities/awakened_grievewraith`）：同样五项但更丰厚——骨片 2～4 与凝粒 1～3 必掉，镰刃 50%、翼膜 25%、核心 12%。这套 Boss 数值是设计稿没写、由掉落表按“更高价值”外推的。
+
+> **尚未落地的部分**：自定义音效需要 `.ogg` 素材、尚未接入（目前复用末影人与骨头的音效）；觉醒态的“翅膀展开 + 持续飞行”因为提供的动画片段只有 `idle`/`walk`/`roar`、没有展翅动画，只实现了体型放大；设计稿里消耗这些材料的衍生物品（怨骸镰、怨恨滑翔翼、怨渊灯笼）也还没做。
 
 ## 状态效果
 
@@ -672,6 +688,8 @@ spd:grudge_fleece                spd:grudge_bone_handle
 spd:grudge_forged_axe            spd:grudge_forged_hoe
 spd:grudge_forged_pickaxe        spd:grudge_forged_shovel
 spd:grudge_forged_sword          spd:purifying_water
+spd:grudge_bone_shard            spd:scythe_blade_remains
+spd:shrivelled_wing_membrane     spd:hatefire_core
 ```
 
 ### 状态效果 ID

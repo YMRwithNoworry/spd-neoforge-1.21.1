@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "spd:grudge_bone_shard"
+    },
+    {
+      "item": "spd:grudge_bone_shard"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "spd:grudge_bone_handle"
+  }
+}
