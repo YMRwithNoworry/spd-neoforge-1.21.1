@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -35,7 +34,7 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
     private static final double GROW_PER_TICK_PROBABILITY = 0.14;
 
     public GrievetangleKelpBlock(BlockBehaviour.Properties properties) {
-        super(properties, Direction.UP, SHAPE, true, GROW_PER_TICK_PROBABILITY);
+        super(properties, Direction.UP, SHAPE, false, GROW_PER_TICK_PROBABILITY);
     }
 
     @Override
@@ -80,10 +79,5 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
         return fluidState.is(FluidTags.WATER) && fluidState.getAmount() == 8
                 ? super.getStateForPlacement(context)
                 : null;
-    }
-
-    @Override
-    protected FluidState getFluidState(BlockState state) {
-        return Fluids.WATER.getSource(false);
     }
 }

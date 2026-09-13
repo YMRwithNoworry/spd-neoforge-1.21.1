@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.Shapes;
 
 /**
@@ -29,7 +28,7 @@ public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements
             simpleCodec(GrievetangleKelpPlantBlock::new);
 
     public GrievetangleKelpPlantBlock(BlockBehaviour.Properties properties) {
-        super(properties, Direction.UP, Shapes.block(), true);
+        super(properties, Direction.UP, Shapes.block(), false);
     }
 
     @Override
@@ -45,11 +44,6 @@ public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements
     @Override
     protected boolean canAttachTo(BlockState state) {
         return !state.is(Spd.DARK_ERODED_LIQUID_GOLD_BLOCK.get());
-    }
-
-    @Override
-    protected FluidState getFluidState(BlockState state) {
-        return Fluids.WATER.getSource(false);
     }
 
     @Override
