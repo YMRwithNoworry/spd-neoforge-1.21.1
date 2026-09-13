@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
+import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -121,8 +122,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final int BLINK_COOLDOWN_TICKS = 10;
     private static final double BLINK_SHOCKWAVE_RADIUS = 3.0D;
 
-    /** 凝视：2 秒开始侵蚀，5 秒处决。 */
-    private static final int GAZE_EROSION_TICKS = 2 * 20;
+    /**
+     * 凝视：锁定到该 tick 数时<b>同时</b>触发「怨念侵蚀」（屏幕血红扭曲）与处决闪现。
+     *
+     * <p>按用户要求把侵蚀门槛从设计稿的 2 秒改到 5 秒，处决仍是 5 秒，因此两者同时发生；
+     * 原先“先扭曲警告、5 秒后处决”的两段节奏不再存在。</p>
+     */
+    private static final int GAZE_EROSION_TICKS = 5 * 20;
     private static final int GAZE_EXECUTE_TICKS = 5 * 20;
 
     /** 拾骨：最多 3 层。 */
@@ -321,6 +327,18 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     public void playWraithSound(net.minecraft.sounds.SoundEvent event, float volume, float pitch) {
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(), event, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    /** 待机音效：骨骼摩擦 + 液金滴落（用户提供的 4 段自定义音频之一）。 */
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return SpdSounds.GRIEVEWRAITH_IDLE.get();
+    }
+
+    /** 死亡音效：骨架崩解 + 释然叹息。 */
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return SpdSounds.GRIEVEWRAITH_DEATH.get();
     }
 
     public void setDiving(boolean diving) {
@@ -556,6 +574,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 return;
             }
             this.wraith.gazeTicks++;
+            if (this.wraith.gazeTicks == 1) {
+                // 锁定开始就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒锁定并在处决后余韵），
+                // 提示玩家“它盯上你了”；断线/格挡会清零计时，重新锁定时会重放。
+                this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_GAZE.get(), 1.0F, 1.0F);
+            }
             if (this.wraith.gazeTicks == GAZE_EROSION_TICKS
                     || (this.wraith.gazeTicks > GAZE_EROSION_TICKS
                             && this.wraith.gazeTicks % GrudgeGazeEffect.REFRESH_TICKS == 0)) {
@@ -619,7 +642,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 server.sendParticles(ParticleTypes.SQUID_INK,
                         this.wraith.getX(), this.wraith.getY() + 1.0D, this.wraith.getZ(),
                         20, 1.0D, 1.0D, 1.0D, 0.05D);
-                this.wraith.playWraithSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.5F);
+                this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_BLINK.get(), 1.0F, 0.5F);
             }
             this.wraith.blinkReadyTick = this.wraith.tickCount + BLINK_COOLDOWN_TICKS;
         }

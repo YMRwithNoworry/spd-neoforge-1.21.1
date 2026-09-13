@@ -89,5 +89,9 @@
   "item.spd.grudge_bone_shard": "Grudge Bone Shard",
   "item.spd.scythe_blade_remains": "Scythe Blade Remains",
   "item.spd.shrivelled_wing_membrane": "Shrivelled Wing Membrane",
-  "item.spd.hatefire_core": "Hatefire Core"
+  "item.spd.hatefire_core": "Hatefire Core",
+  "subtitles.spd.grievewraith.idle": "Grievewraith bones scrape",
+  "subtitles.spd.grievewraith.gaze": "Grievewraith locks onto you",
+  "subtitles.spd.grievewraith.blink": "Grievewraith tears the air",
+  "subtitles.spd.grievewraith.death": "Grievewraith collapses"
 }

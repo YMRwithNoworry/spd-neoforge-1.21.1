@@ -89,5 +89,9 @@
   "item.spd.grudge_bone_shard": "怨骸骨片",
   "item.spd.scythe_blade_remains": "镰刃残骸",
   "item.spd.shrivelled_wing_membrane": "萎缩翼膜",
-  "item.spd.hatefire_core": "恨火核心"
+  "item.spd.hatefire_core": "恨火核心",
+  "subtitles.spd.grievewraith.idle": "怨骸末影摩擦着骨骼",
+  "subtitles.spd.grievewraith.gaze": "怨骸末影锁定了你",
+  "subtitles.spd.grievewraith.blink": "怨骸末影撕裂了空气",
+  "subtitles.spd.grievewraith.death": "怨骸末影崩解了"
 }

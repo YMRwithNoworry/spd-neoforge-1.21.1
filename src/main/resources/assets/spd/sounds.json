@@ -1,0 +1,38 @@
+{
+  "entity.grievewraith.idle": {
+    "subtitle": "subtitles.spd.grievewraith.idle",
+    "sounds": [
+      {
+        "name": "spd:entity/grievewraith/idle",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.grievewraith.gaze": {
+    "subtitle": "subtitles.spd.grievewraith.gaze",
+    "sounds": [
+      {
+        "name": "spd:entity/grievewraith/gaze",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.grievewraith.blink": {
+    "subtitle": "subtitles.spd.grievewraith.blink",
+    "sounds": [
+      {
+        "name": "spd:entity/grievewraith/blink",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.grievewraith.death": {
+    "subtitle": "subtitles.spd.grievewraith.death",
+    "sounds": [
+      {
+        "name": "spd:entity/grievewraith/death",
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

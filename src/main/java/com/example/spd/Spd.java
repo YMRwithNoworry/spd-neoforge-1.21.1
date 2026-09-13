@@ -49,6 +49,7 @@ import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
 import com.example.spd.worldgen.GrievetangleKelpFeature;
 import com.example.spd.worldgen.GrievewraithNestFeature;
 import com.example.spd.worldgen.HateveinSeaPickleFeature;
+import com.example.spd.sound.SpdSounds;
 import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import net.minecraft.core.registries.Registries;
@@ -631,6 +632,7 @@ public final class Spd {
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         FEATURES.register(modEventBus);
+        SpdSounds.register(modEventBus);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerSpawnPlacements);
