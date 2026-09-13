@@ -45,10 +45,12 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public static final int SLOT_COUNT = OUTPUT_START + OUTPUT_SLOTS;
     public static final int PROCESS_TIME = 200;
     private static final int COAL_BURN_TIME = 1600;
-    private static final int THORNS_PER_CONDENSATE = 4;
+
+    /** 怨棘 → 怨凝粒的配比；对外可见，供配方查看器（EMI）复用同一份数据。 */
+    public static final int THORNS_PER_CONDENSATE = 4;
 
     /** 黯金沉泥的产矿概率：30% 出 1 个模组矿石，70% 什么都不出（PLAN §5.3 改动点 1）。 */
-    private static final float ORE_OUTPUT_CHANCE = 0.3F;
+    public static final float ORE_OUTPUT_CHANCE = 0.3F;
 
     /** 黯金沉泥的产矿表：赤怨矿脉 + 六种恨意矿 = 7 种，等概率（数组长度即种类数）。 */
     private static final Item[] ORE_OUTPUTS = {
@@ -60,6 +62,15 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
             Spd.HATEFUL_LAPIS_ORE_ITEM.get(),
             Spd.HATEFUL_GOLD_ORE_ITEM.get(),
     };
+
+    /**
+     * 黯金沉泥可能产出的矿石清单（等概率）。
+     *
+     * <p>返回不可变副本，配方查看器的 EMI 页面直接复用这里，避免出现第二份会漂移的硬编码列表。</p>
+     */
+    public static java.util.List<Item> oreOutputs() {
+        return java.util.List.of(ORE_OUTPUTS);
+    }
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);

@@ -72,5 +72,11 @@
   "entity.spd.grudge_remains_crawler": "怨骸爬噬者",
   "item.spd.grudge_remains_crawler_spawn_egg": "怨骸爬噬者刷怪蛋",
   "effect.spd.grudge_injection": "怨念注入",
-  "entity.spd.grudge_flesh_chunk": "血肉碎块"
+  "entity.spd.grudge_flesh_chunk": "血肉碎块",
+  "emi.category.spd.reaction_vessel": "怨蚀反应釜",
+  "emi.spd.reaction_vessel.time": "加工时间：%s 秒",
+  "emi.spd.reaction_vessel.fuel": "燃料：煤炭（1 个可燃烧 80 秒）",
+  "emi.spd.reaction_vessel.chance": "有 %s 的概率产出下列矿石中的 1 种",
+  "emi.spd.reaction_vessel.nothing": "否则不产出任何物品",
+  "emi.spd.reaction_vessel.each": "单种矿石概率：%s"
 }

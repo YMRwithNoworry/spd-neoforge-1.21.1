@@ -72,5 +72,11 @@
   "entity.spd.grudge_remains_crawler": "Grudge Remains Crawler",
   "item.spd.grudge_remains_crawler_spawn_egg": "Grudge Remains Crawler Spawn Egg",
   "effect.spd.grudge_injection": "Grudge Injection",
-  "entity.spd.grudge_flesh_chunk": "Grudge Flesh Chunk"
+  "entity.spd.grudge_flesh_chunk": "Grudge Flesh Chunk",
+  "emi.category.spd.reaction_vessel": "Dark Erosion Reaction Vessel",
+  "emi.spd.reaction_vessel.time": "Process time: %s s",
+  "emi.spd.reaction_vessel.fuel": "Fuel: coal (one burns for 80 s)",
+  "emi.spd.reaction_vessel.chance": "%s chance to yield one of the ores below",
+  "emi.spd.reaction_vessel.nothing": "Otherwise nothing is produced",
+  "emi.spd.reaction_vessel.each": "Chance per ore: %s"
 }

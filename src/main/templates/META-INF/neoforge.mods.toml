@@ -109,6 +109,14 @@ A NeoForge mod for Minecraft 1.21.1.
     ordering="AFTER"
     side="BOTH"
 
+# EMI 是可选的客户端配方查看器：装了才会有反应釜的 EMI 配方页，没装也不影响模组运行。
+[[dependencies.${mod_id}]]
+    modId="emi"
+    type="optional"
+    versionRange="[${emi_version},)"
+    ordering="AFTER"
+    side="CLIENT"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

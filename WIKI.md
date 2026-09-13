@@ -100,6 +100,10 @@
 - 玩家距离反应釜超过 8 格后，容器不再有效。
 - 黯金沉泥的加工不保证产出：30% 概率产出 1 个模组矿石（赤怨矿脉或六种恨意矿，7 选 1 等概率），70% 无产出；无论是否产出，输入照常消耗，时间照常计。
 - 当前没有工作台合成配方，只能通过创造模式或命令取得。
+- **EMI 适配**：反应釜的加工表硬编码在方块实体里（没有登记成原版 `RecipeType`），EMI 默认看不到它，因此模组写了一个 EMI 插件（`com.example.spd.compat.emi.SpdEmiPlugin`，用 `@EmiEntrypoint` 注册）把上表登记为独立类别——分类 ID `spd:reaction_vessel`、显示名语言键 `emi.category.spd.reaction_vessel`、工作台方块即反应釜（对着它按 R/U 可直接查配方）。黯金沉泥那一条会把 7 种可能产出排成网格，并在每个产出格上标注单种概率与「70% 无产出」。
+- 往功能槽里放物品不需要额外适配：LDLib2 自己的 EMI 插件已为所有 ModularUI 界面注册了通用拖放处理器。
+- EMI 是**可选**依赖（`compileOnly` + 开发期 `localRuntime`，`neoforge.mods.toml` 里声明为 `optional`/`CLIENT`）：没装 EMI 时插件的类不会被加载，模组照常运行。
+- `data/spd/recipe/` 下的 10 个合成 / 高炉配方都是原版配方类型，EMI 会自动读取，无需任何适配代码。
 
 反应釜加工表：
 
@@ -697,6 +701,9 @@ spd:infectious_materials
 ## 技术说明
 
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
+- 配方查看器适配只针对反应釜：其加工表硬编码在 `DarkErosionReactionVesselBlockEntity` 中，没有原版 `RecipeType`，所以由 `com.example.spd.compat.emi` 下的 `@EmiEntrypoint` 插件手动登记 EMI 类别与配方（数据源直接复用方块实体的公开常量与 `oreOutputs()`，避免第二份硬编码漂移）。EMI 为 `compileOnly` + 开发期 `localRuntime`，并在 `neoforge.mods.toml` 里声明为 `optional` / `CLIENT`。
+- **EMI Loot 适配**：真实的战利品表（36 个方块表 + `spd:entities/mold_zombie`）EMI Loot 会自动读取，无需任何额外数据；只有**代码里硬塞的掉落**需要补 spoof 表。目前这类只有一处——用剪刀修剪抱有恨意的草方块掉落怨绒，因此补了 `data/spd/direct_drops/blocks/hateful_grass_block.json`（EMI Loot 会把该表并进同 id 的真实表，并打上“直接掉落”标记）。
+- 为了让 EMI Loot 的「生物掉落」页能列出“确实不掉落物品”的生物，给怨骸爬噬者与怨蚀蠹虫补了**空战利品表**（`data/spd/loot_table/entities/{grudge_remains_crawler,abyssal_eroded_silverfish}.json`）：EMI Loot 对没有真实表的生物类型直接跳过、完全不可见，只有存在真实表（哪怕是空的）才会显示为“无掉落”。空表与“没有表”在游戏里行为一致，因此这两条是纯展示层补充。
 - 黯蚀反应釜、怨骸僵尸、怨烬尸壳、怨渊溺尸、怨蚀蠹虫和怨骸爬噬者使用 GeckoLib 模型及动画。
 - 噬怨肉颚和干渴各有一套客户端全屏后处理着色器，同一时间只加载优先级最高的一套。
 - 怨骸僵尸、怨烬尸壳和怨渊溺尸已加入原版 `undead` 与 `zombies` 实体标签。
