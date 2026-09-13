@@ -229,9 +229,15 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         setVariant(defaultLandVariant());
     }
 
-    /** 陆地感染群系的默认变种（觉醒态等子类可覆写）。 */
+    /**
+     * 陆地感染群系的默认变种。
+     *
+     * <p>按用户要求返回 {@link #VARIANT_DEFAULT}：<b>普通个体一律使用原始贴图，不做任何改色</b>。
+     * 之前这里返回的是 {@code VARIANT_VINERIDDEN}（藤怨），于是怨林里正常刷出来的怨骸末影
+     * 也顶着绿色的改色贴图。</p>
+     */
     protected int defaultLandVariant() {
-        return VARIANT_VINERIDDEN;
+        return VARIANT_DEFAULT;
     }
 
     public int getBoneStacks() {

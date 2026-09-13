@@ -52,8 +52,14 @@ public final class GrievewraithEyeFx {
      */
     private static final String PARTICLE_CORE_MOD_ID = "particle_core";
 
-    /** 平时（未锁定）的缩放：只剩一点余烬。 */
-    private static final float IDLE_SCALE = 0.55F;
+    /**
+     * 平时（未锁定）的缩放。
+     *
+     * <p>原来取 0.55：粒子本身只有 0.07～0.11 格，缩到一半之后在正常视距下几乎看不见，
+     * 也会被误认为“特效有时候不显示”。现在改成 0.85，保证未锁定状态也始终看得见，
+     * 同时仍明显弱于锁定时烧起来的 {@link #GAZE_SCALE}。</p>
+     */
+    private static final float IDLE_SCALE = 0.85F;
     /** 凝视锁定时的缩放：恨火烧起来。 */
     private static final float GAZE_SCALE = 1.0F;
 
@@ -96,6 +102,13 @@ public final class GrievewraithEyeFx {
             return;
         }
         EyePair pair = ACTIVE.get(wraith);
+        // pair 存在但运行时已经结束（特效自然播完、被粒子引擎丢弃、或随区块/世界重载失效）时，
+        // 必须重新起一份 —— 否则那对执行器会永远停在“已结束”状态，红光就此再也不出现。
+        // 这正是「有时候不显示」的来源：第一次能亮，之后某些情况下静默失效且没有恢复。
+        if (pair != null && !pair.isAlive()) {
+            ACTIVE.remove(wraith);
+            pair = null;
+        }
         if (pair == null) {
             pair = EyePair.start(wraith);
             if (pair == null) {
@@ -217,6 +230,19 @@ public final class GrievewraithEyeFx {
         void stop() {
             destroy(left);
             destroy(right);
+        }
+
+        /** 两只眼睛的运行时都还活着才算有效；任一失效就整体重来。 */
+        boolean isAlive() {
+            return isRunning(left) && isRunning(right);
+        }
+
+        private static boolean isRunning(@Nullable EntityEffectExecutor executor) {
+            if (executor == null) {
+                return false;
+            }
+            var runtime = executor.getRuntime();
+            return runtime != null && runtime.isValid() && !runtime.isFinished();
         }
 
         private static void destroy(@Nullable EntityEffectExecutor executor) {
