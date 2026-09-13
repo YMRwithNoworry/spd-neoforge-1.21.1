@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,6 +46,12 @@ public final class GrievewraithEyeFx {
     private static final ResourceLocation FLARE_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "hatefire_eyes_flare");
 
+    /**
+     * 与 Photon2 不兼容的性能模组：它的 Particle mixin 直接读 {@code Particle.level} 字段，
+     * 而 Photon2 把 level 存在自己的 {@code realLevel} 里、从不写 vanilla 那个字段，于是 NPE。
+     */
+    private static final String PARTICLE_CORE_MOD_ID = "particle_core";
+
     /** 平时（未锁定）的缩放：只剩一点余烬。 */
     private static final float IDLE_SCALE = 0.55F;
     /** 凝视锁定时的缩放：恨火烧起来。 */
@@ -60,6 +67,18 @@ public final class GrievewraithEyeFx {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        if (ModList.get().isLoaded(PARTICLE_CORE_MOD_ID)) {
+            // 检测到已知不兼容：装了 particle_core 时**直接不启用特效**，让它安静地不生效，
+            // 而不是每次怨骸末影锁定玩家就把客户端崩掉。玩家移除 particle_core 后特效会自动恢复。
+            Spd.LOGGER.warn(
+                    "检测到 {}，它与 Photon2 不兼容，怨骸末影的红眼特效已自动禁用。"
+                            + "原因：Photon2 的发射器（FXObject）覆写了 setLevel/getLevel，把 level 存在自己的 "
+                            + "realLevel 字段里，vanilla 的 Particle.level 因此始终是 null；而 particle_core 的 "
+                            + "Particle mixin 会直接读那个字段，于是在粒子引擎 tick 时抛 NullPointerException"
+                            + "（崩溃点 particle_core_getCachedState）。移除 particle_core，或等两边各自修复后即可恢复。",
+                    PARTICLE_CORE_MOD_ID);
+            return;
+        }
         EyeFxDispatcher.setHandler(GrievewraithEyeFx::tick);
         // 退出世界时清空记录（Photon2 自己会清理它那边的执行器缓存）。
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unloadEvent) -> ACTIVE.clear());
