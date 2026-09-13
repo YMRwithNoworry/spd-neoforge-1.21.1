@@ -177,8 +177,16 @@ public final class GrievewraithEyeFx {
             float bodyScale = wraith.getScale();
             float spacing = (float) (GrievewraithEntity.EYE_HALF_SPACING * bodyScale);
             float forward = (float) (GrievewraithEntity.EYE_FORWARD * bodyScale);
-            // getEyePosition() 用的是 eyeHeight 属性（2.4），而模型的眼睛在 3.25 格处，这里补差值。
-            float lift = (float) ((GrievewraithEntity.EYE_HEIGHT - wraith.getEyeHeight()) * bodyScale);
+            /*
+             * 这里**不能**写成 (EYE_HEIGHT - getEyeHeight()) * bodyScale。
+             * 锚点 entity.getEyePosition() 取的 getEyeHeight() 已经随实体缩放放大过了
+             * （觉醒态是 2.4 × 1.5 = 3.6），而模型眼睛的**绝对**高度才是 3.25 × bodyScale。
+             * 把“差值”再乘一次体型，普通形态凑巧是对的（(3.25 − 2.4) × 1 = 0.85），
+             * 但觉醒态会算成 (3.25 − 3.6) × 1.5 = −0.525，红光被压到胸口以下 ——
+             * 表现就是精英体的红眼跟普通个体在同一个位置。
+             * 所以只有 3.25 这一项乘缩放，减掉的必须是锚点的**实际**高度。
+             */
+            float lift = (float) (GrievewraithEntity.EYE_HEIGHT * bodyScale - wraith.getEyeHeight());
             apply(l, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
             apply(r, 1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
         }
