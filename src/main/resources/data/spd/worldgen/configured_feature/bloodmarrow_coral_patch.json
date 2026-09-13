@@ -40,7 +40,7 @@
         }
       ]
     },
-    "tries": 64,
+    "tries": 24,
     "xz_spread": 7,
     "y_spread": 3
   }

@@ -417,7 +417,7 @@ spd:grudge_abyssal_deepslate
 | 饱含恨意的青金石矿石 | `spd:hateful_lapis_ore` | 地下 2 簇，大小 6，Y −32～32 |
 | 饱含恨意的钻石矿石 | `spd:hateful_diamond_ore` | 地下 2 簇，大小 4，Y −48～16 |
 | 饱含恨意的绿宝石矿石 | `spd:hateful_emerald_ore` | 地下 6 簇，大小 3，Y −16～64 |
-| 抱有恨意的泥土 | `spd:hateful_dirt_ore` | 取代原版 `minecraft:ore_dirt`：地下 7 簇，大小 33，Y 0～160（参数与原版一致，只换产物） |
+| 抱有恨意的泥土 | `spd:hateful_dirt_ore` | 取代原版 `minecraft:ore_dirt`：地下 7 簇，大小 12，Y 0～160（放置参数照抄原版，仅把团块尺寸从 33 收到 12 以降低生成开销） |
 
 上述矿石的 `discard_chance_on_air_exposure` 均为 0，即暴露在空气中也不会消失。怨林是“遗恨 → 留痕”与“赤怨矿脉 → 黯蚀液金”两条主线的唯一自然来源。
 
@@ -471,11 +471,11 @@ spd:grudge_abyssal_deepslate
 | 内容 | 特征 ID | 生成方式 |
 | --- | --- | --- |
 | 怨绞藻森林 | `spd:grievetangle_kelp_forest` | 每区块 25 次尝试，海床上生成 2～13 节的怨绞藻 |
-| 血髓珊瑚 | `spd:bloodmarrow_coral_patch` | 每区块 16 次尝试，水下成簇生长 |
-| 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 每区块 10 次尝试 |
+| 血髓珊瑚 | `spd:bloodmarrow_coral_patch` | 每区块 16 次尝试、每次 24 轮，水下成簇生长 |
+| 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 每区块 10 次尝试、每次 12 轮 |
 | 血髓珊瑚块 | `spd:bloodmarrow_coral_blocks` | 每区块 8 簇，直接嵌进黯蚀黑砂海床 |
 | 怨流沙斑块 | `spd:grudge_quicksand_patch` | 每区块 4 次，替换海床表层 |
-| 怨渊板岩矿脉 | `spd:grudge_abyssal_deepslate_blob` | 地下 8 簇、大小 33，Y −64～16，替换深板岩（深板岩层现已整体为怨渊板岩，因此该特征不再产生可见变化） |
+| 怨渊板岩矿脉 | `spd:grudge_abyssal_deepslate_blob` | 地下 8 簇、大小 12，Y −64～16，替换深板岩（深板岩层现已整体为怨渊板岩，因此该特征不再产生可见变化） |
 | 液金涌泉 | `spd:quicksilver_vents` | 每区块 1 次尝试、1/14 概率 |
 | 沉没的怨祠 | `spd:sunken_grievetemple` | 每区块 1 次尝试、1/40 概率 |
 | 怨渊海岩层 | `spd:grudge_abyssal_rock_blob`、`spd:grudge_abyssal_rock_seabed` | 地下 4 簇、大小 24，Y −60～30，替换石头与深板岩层；海床另有 1 簇、大小 16 的平铺岩层，直接嵌进黯蚀黑砂 |
@@ -585,7 +585,7 @@ spd:grudge_abyssal_deepslate
 - 基岩层不受影响：`minecraft:bedrock_floor` 曲线范围内模组规则不返回方块状态，交还原版规则处理。
 - 水、空气、矿物等方块不受影响——地表规则只作用于噪声默认方块（主世界即石头）。
 - 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成。
-- **泥土不生成**：原版 `minecraft:ore_dirt` 的目标谓词是 `#minecraft:base_stone_overworld`，而感染群系的岩石已被加入该标签，所以原本会在地下刷出真正的泥土团簇。两个感染群系的特征表已把 `minecraft:ore_dirt` 换成 `spd:hateful_dirt_ore`（`minecraft:ore`，size 33、count 7、Y 0～160，与原版参数完全一致，只把产物从 `minecraft:dirt` 换成 `spd:hateful_dirt`），因此感染群系里出现的泥土一律是**抱有恨意的泥土**。怨林树木自带的垫土同样使用 `spd:hateful_dirt`（见 `spd:grudge_grove_tree`）。
+- **泥土不生成**：原版 `minecraft:ore_dirt` 的目标谓词是 `#minecraft:base_stone_overworld`，而感染群系的岩石已被加入该标签，所以原本会在地下刷出真正的泥土团簇。两个感染群系的特征表已把 `minecraft:ore_dirt` 换成 `spd:hateful_dirt_ore`（`minecraft:ore`，size 12、count 7、Y 0～160，放置参数照抄原版，只把产物从 `minecraft:dirt` 换成 `spd:hateful_dirt`，并把团块尺寸从 33 收到 12），因此感染群系里出现的泥土一律是**抱有恨意的泥土**。怨林树木自带的垫土同样使用 `spd:hateful_dirt`（见 `spd:grudge_grove_tree`）。
 - 怨蚀蠹虫的侵蚀目标改由 `spd:erodible_blocks` 标签给出（原版石头、怨蚀岩、怨渊板岩），因此它在感染群系地下仍能把岩石侵蚀成孕怨蚀岩。
 
 ## 世界生成与刷怪现状
