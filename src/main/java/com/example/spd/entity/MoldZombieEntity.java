@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -56,6 +57,9 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
                 false,
                 target -> target instanceof Player player
                         && player.isHolding(Spd.GRUDGE_CONDENSATE.get())));
+        // 默认敌视一切非本模组生物（优先级 4：低于上面的玩家目标与原版的村民/铁傀儡目标，
+        // 高于原版的乌龟目标，不改变任何既有目标的相对次序）。
+        this.targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import com.example.spd.fx.EyeFxDispatcher;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
@@ -250,6 +251,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 60));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        // 默认敌视一切非本模组生物（优先级 3，排在玩家之后；只占 TARGET 旗标，
+        // 不碰目标选择器之外的任何优先级，GazeGoal 与 MeleeAttackGoal(4) 的既有次序完全不变）。
+        this.targetSelector.addGoal(3, new SpdPreyTargetGoal(this));
     }
 
     @Override

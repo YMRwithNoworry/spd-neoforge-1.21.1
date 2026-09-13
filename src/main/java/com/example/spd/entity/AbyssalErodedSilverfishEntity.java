@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +81,8 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
         this.goalSelector.addGoal(5, new RandomStrollGoal(this, 1.0D, 10));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // 默认敌视一切非本模组生物（优先级 3，排在玩家之后）。
+        this.targetSelector.addGoal(3, new SpdPreyTargetGoal(this));
     }
 
     @Override

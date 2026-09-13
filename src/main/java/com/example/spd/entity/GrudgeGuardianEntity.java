@@ -2,6 +2,7 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.effect.DrowningGrudgeEffect;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -49,6 +50,13 @@ public final class GrudgeGuardianEntity extends Drowned implements GeoEntity {
                 .add(Attributes.ATTACK_DAMAGE, 5.0D)
                 .add(Attributes.ARMOR, 6.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.6D);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        // 默认敌视一切非本模组生物（优先级 4：低于原版的玩家/村民/铁傀儡/美西螈目标，高于乌龟目标）。
+        this.targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
     }
 
     @Override

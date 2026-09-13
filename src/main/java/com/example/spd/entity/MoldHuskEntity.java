@@ -2,6 +2,7 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.effect.ThirstEffect;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -52,6 +53,13 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
     @Override
     protected boolean isSunSensitive() {
         return false;
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        // 默认敌视一切非本模组生物（优先级 4：低于原版的玩家/村民/铁傀儡目标，高于乌龟目标）。
+        this.targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
     }
 
     @Override
