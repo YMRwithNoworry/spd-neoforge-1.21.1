@@ -41,6 +41,10 @@ public final class GrievewraithEyeFx {
     private static final ResourceLocation FX_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "hatefire_eyes");
 
+    /** 点燃瞬间的一次性爆燃特效（非循环，播完由 Photon2 自己退场）。 */
+    private static final ResourceLocation FLARE_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "hatefire_eyes_flare");
+
     /** 平时（未锁定）的缩放：只剩一点余烬。 */
     private static final float IDLE_SCALE = 0.55F;
     /** 凝视锁定时的缩放：恨火烧起来。 */
@@ -80,7 +84,13 @@ public final class GrievewraithEyeFx {
             }
             ACTIVE.put(wraith, pair);
         }
-        pair.update(wraith, wraith.isGazing() ? GAZE_SCALE : IDLE_SCALE);
+        boolean gazing = wraith.isGazing();
+        if (gazing && !pair.wasGazing) {
+            // 刚刚锁定：眼中的恨火“腾”地烧起来。
+            pair.flare(wraith);
+        }
+        pair.wasGazing = gazing;
+        pair.update(wraith, gazing ? GAZE_SCALE : IDLE_SCALE);
     }
 
     /** 一只怨骸末影的两只眼睛。 */
@@ -117,7 +127,27 @@ public final class GrievewraithEyeFx {
             return executor;
         }
 
+        /** 上一 tick 是否处于凝视锁定，用于捕捉“点燃”的那一瞬间。 */
+        private boolean wasGazing;
+
         void update(GrievewraithEntity wraith, float scale) {
+            applyPair(wraith, left, right, scale);
+        }
+
+        /**
+         * 点燃瞬间的爆燃：两只眼睛各放一次一次性特效，播完自动退场（{@code looping:0b}）。
+         * 这一次“突然烧起来”是压迫感的关键，配合同时响起的凝视音效。
+         */
+        void flare(GrievewraithEntity wraith) {
+            FX fx = FXHelper.getFX(FLARE_ID);
+            if (fx == null) {
+                return;
+            }
+            applyPair(wraith, create(fx, wraith), create(fx, wraith), GAZE_SCALE);
+        }
+
+        private static void applyPair(
+                GrievewraithEntity wraith, EntityEffectExecutor l, EntityEffectExecutor r, float scale) {
             // 实体朝向：视线方向就是模型正面（模型建在 −Z 侧，渲染时的 180° 旋转已经抵消）。
             double yaw = Math.toRadians(wraith.getYRot());
             double forwardX = -Math.sin(yaw);
@@ -130,8 +160,8 @@ public final class GrievewraithEyeFx {
             float forward = (float) (GrievewraithEntity.EYE_FORWARD * bodyScale);
             // getEyePosition() 用的是 eyeHeight 属性（2.4），而模型的眼睛在 3.25 格处，这里补差值。
             float lift = (float) ((GrievewraithEntity.EYE_HEIGHT - wraith.getEyeHeight()) * bodyScale);
-            apply(left, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
-            apply(right, 1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
+            apply(l, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
+            apply(r, 1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
         }
 
         private static void apply(
