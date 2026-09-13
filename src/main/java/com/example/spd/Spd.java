@@ -371,7 +371,8 @@ public final class Spd {
             GRUDGE_REMAINS_CRAWLER = ENTITY_TYPES.register(
                     "grudge_remains_crawler",
                     () -> EntityType.Builder.of(GrudgeRemainsCrawlerEntity::new, MobCategory.MONSTER)
-                            .sized(0.6F, 0.4F)
+                            // Match the custom model's approximately 24x13 pixel footprint.
+                            .sized(1.5F, 0.8F)
                             .clientTrackingRange(8)
                             .updateInterval(3)
                             .build("grudge_remains_crawler"));
