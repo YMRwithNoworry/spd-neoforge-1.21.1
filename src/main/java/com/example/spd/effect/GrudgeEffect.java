@@ -22,9 +22,16 @@ public final class GrudgeEffect extends MobEffect {
         super(MobEffectCategory.HARMFUL, 0x571B24);
     }
 
+    /**
+     * 每 {@link #TARGET_SEARCH_INTERVAL_TICKS} tick 结算一次，而不是每 tick。
+     *
+     * <p>效果体内部的索敌、寻路、攻击本来就以 {@link #TARGET_SEARCH_INTERVAL_TICKS} 为节拍，
+     * 原来无条件返回 {@code true} 相当于白跑 10 倍的回调；而这个效果现在会被深度压力气体与
+     * 群体融合脉冲成批施加给附近生物，回调次数会随生物数量线性放大。</p>
+     */
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return true;
+        return duration % TARGET_SEARCH_INTERVAL_TICKS == 0;
     }
 
     @Override
@@ -57,7 +64,9 @@ public final class GrudgeEffect extends MobEffect {
 
         mob.setAggressive(true);
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
-        if (mob.tickCount % TARGET_SEARCH_INTERVAL_TICKS == 0) {
+        // 只在当前路径走完时才重新寻路：每次 moveTo 都会跑一遍 A*（几十到几百微秒），
+        // 而被怨恨驱使的个体往往成批出现，每 10 tick 无条件重算一遍是白烧 CPU。
+        if (mob.tickCount % TARGET_SEARCH_INTERVAL_TICKS == 0 && mob.getNavigation().isDone()) {
             mob.getNavigation().moveTo(target, 1.15D);
         }
 

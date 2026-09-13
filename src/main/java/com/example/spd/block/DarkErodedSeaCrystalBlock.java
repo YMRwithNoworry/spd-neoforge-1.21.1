@@ -40,4 +40,20 @@ public class DarkErodedSeaCrystalBlock extends Block {
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         SpdDepthPressure.run(level, pos, state);
     }
+
+    /**
+     * 兜底补排深度压力自检：世界生成写下的方块不经过 {@code onPlace}，被扰动时在这里补排一次
+     * （{@link SpdDepthPressure#schedule} 在崩解高度以下会自行跳过，因此不会造成常驻 tick）。
+     */
+    @Override
+    protected void neighborChanged(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Block block,
+            BlockPos fromPos,
+            boolean isMoving) {
+        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+        SpdDepthPressure.schedule(level, pos, this);
+    }
 }

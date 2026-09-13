@@ -65,9 +65,9 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
 
         if (level.isEmptyBlock(above)) {
             level.setBlockAndUpdate(above, defaultBlockState());
-        } else {
-            level.scheduleTick(pos, this, GROWTH_INTERVAL_TICKS);
         }
+        // 上方被占用时不再无条件续排下一轮：updateShape（上面这格一旦被清空就会触发）
+        // 会重新排程，所以“等空间空出来再长”的行为保留，但每根藤不再挂一个永不释放的方块刻。
     }
 
     @Override

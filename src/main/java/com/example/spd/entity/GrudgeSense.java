@@ -36,6 +36,11 @@ public final class GrudgeSense {
 
     private static final String KEY_VALUE = "spd_grudge_value";
     private static final String KEY_LAST_TICK = "spd_grudge_last_tick";
+    private static final String KEY_INFECTIOUS_CACHE = "spd_infectious_cache";
+    private static final String KEY_INFECTIOUS_TICK = "spd_infectious_tick";
+
+    /** 背包感染材料扫描结果的缓存时长（tick）。 */
+    private static final long INFECTIOUS_CACHE_TICKS = 20L;
 
     /** 感染材料标签：携带即被锁定。 */
     private static final TagKey<Item> INFECTIOUS_MATERIALS = TagKey.create(
@@ -81,8 +86,25 @@ public final class GrudgeSense {
 
     /**
      * 玩家背包（含副手与快捷栏）里是否带着感染材料。
+     *
+     * <p>这个判定会被怨骸爬噬者的两个目标/避让 AI <b>每 tick 各问一次</b>，而一次全背包扫描是
+     * 37 个槽位。因此把结果按 {@link #INFECTIOUS_CACHE_TICKS} tick 缓存在玩家持久化数据里，
+     * 把背包扫描次数降到 1/20；代价只是拾取/丢下感染材料后最多 20 tick 才被察觉。</p>
      */
     public static boolean carriesInfectiousMaterials(Player player) {
+        CompoundTag data = player.getPersistentData();
+        long now = player.level().getGameTime();
+        if (data.contains(KEY_INFECTIOUS_TICK)
+                && now - data.getLong(KEY_INFECTIOUS_TICK) < INFECTIOUS_CACHE_TICKS) {
+            return data.getBoolean(KEY_INFECTIOUS_CACHE);
+        }
+        boolean found = scanForInfectiousMaterials(player);
+        data.putBoolean(KEY_INFECTIOUS_CACHE, found);
+        data.putLong(KEY_INFECTIOUS_TICK, now);
+        return found;
+    }
+
+    private static boolean scanForInfectiousMaterials(Player player) {
         for (ItemStack stack : player.getInventory().items) {
             if (isInfectious(stack)) {
                 return true;

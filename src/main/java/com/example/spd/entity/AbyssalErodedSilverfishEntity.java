@@ -41,6 +41,16 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     private static final int EROSION_RADIUS = 2;
     private static final int CYST_BLAST_RADIUS = 8;
     private static final int MAX_SWARM_SIZE = 64;
+    /**
+     * 两次爆囊之间的最短间隔（tick）。
+     *
+     * <p>{@link #detonateNearbyCysts()} 要扫 (2×8+1)³ = <b>4913</b> 格方块状态，是整个世界最贵的
+     * 单次操作之一。原先每次受击都会扫一遍，而怨恨效果会让一群蠹虫在同一 tick 里互相打成一团
+     * （受击事件成批触发），再加上每次爆囊还会增殖 1～2 只新蠹虫，很容易把 TPS 直接压下去。
+     * 加 1 秒冷却后，单只蠹虫的爆囊频率被钉死在 1 次/秒；被扫到的孕怨蚀岩本来就已经被移除，
+     * 所以重复扫描也扫不出新东西，实际表现几乎不变。</p>
+     */
+    private static final int DETONATE_COOLDOWN_TICKS = 20;
     private static final TagKey<Block> INFECTIOUS_BLOCKS = BlockTags.create(
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_blocks"));
     /** 可被侵蚀成孕怨蚀岩的方块：原版石头，以及感染群系的怨蚀岩与怨渊板岩。 */
@@ -50,6 +60,9 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("si wang");
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+
+    /** 上一次爆囊时的 {@code tickCount}，用冷却把 4913 格的扫描限流到 1 次/秒。 */
+    private int lastDetonateTick = -DETONATE_COOLDOWN_TICKS;
 
     public AbyssalErodedSilverfishEntity(EntityType<? extends Silverfish> entityType, Level level) {
         super(entityType, level);
@@ -82,7 +95,9 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide) {
+        if (hurt && !this.level().isClientSide
+                && this.tickCount - this.lastDetonateTick >= DETONATE_COOLDOWN_TICKS) {
+            this.lastDetonateTick = this.tickCount;
             detonateNearbyCysts();
         }
         return hurt;

@@ -53,6 +53,9 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
     /** 怨祠探测的向下深度（从海床基准起 0～4 格）。 */
     private static final int SHRINE_SEARCH_DEPTH = 4;
 
+    /** 怨祠探测的取样步长（格）。怨祠砖成片分布，隔一格取样即可稳定命中，成本降到约 1/4。 */
+    private static final int SHRINE_PROBE_STRIDE = 2;
+
     /** 整柱都是水/空气（找不到海床）时的哨兵值。 */
     private static final int NO_SEAFLOOR = Integer.MIN_VALUE;
 
@@ -173,12 +176,17 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
     /**
      * 在 base 的径向 8～14、向下 0～4 内探测 {@code spd:grudge_shrine_bricks}。
      *
+     * <p>按 {@link #SHRINE_PROBE_STRIDE} 格取样：完整扫描要读 π(14²−8²)≈415 列 × 5 层 ≈
+     * <b>2075</b> 次 {@code getBlockState}，而本特征每个区块会尝试 {@code count=5} 次，等于每区块
+     * 上万次纯探测读取。怨祠砖是成片的结构方块，隔一格取样仍能稳定命中，成本却降到约 1/4。
+     * 这里本来就只是“附近有没有怨祠”的启发式判断，只决定要不要额外铺一圈淤泥。</p>
+     *
      * @return 探测到任意一块怨祠砖返回 {@code true}
      */
     private static boolean hasShrineNearby(WorldGenLevel level, int baseX, int baseY, int baseZ) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -SHRINE_RING_MAX_RADIUS; dx <= SHRINE_RING_MAX_RADIUS; dx++) {
-            for (int dz = -SHRINE_RING_MAX_RADIUS; dz <= SHRINE_RING_MAX_RADIUS; dz++) {
+        for (int dx = -SHRINE_RING_MAX_RADIUS; dx <= SHRINE_RING_MAX_RADIUS; dx += SHRINE_PROBE_STRIDE) {
+            for (int dz = -SHRINE_RING_MAX_RADIUS; dz <= SHRINE_RING_MAX_RADIUS; dz += SHRINE_PROBE_STRIDE) {
                 double distance = Math.sqrt((double) (dx * dx + dz * dz));
                 if (distance < SHRINE_RING_MIN_RADIUS - 0.4D || distance > SHRINE_RING_MAX_RADIUS + 0.4D) {
                     continue;

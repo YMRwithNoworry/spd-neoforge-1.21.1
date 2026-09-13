@@ -29,6 +29,14 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     private static final int STEALTH_DURATION_TICKS = 30;
     private static final int STEALTH_REFRESH_THRESHOLD_TICKS = 10;
     private static final double DRAG_RANGE_SQUARED = 64.0D;
+    /**
+     * 污染水检测的间隔（tick）。
+     *
+     * <p>检测本身要扫 5×4×5 共 100 格的方块状态：之前每 tick 都扫一次，水里刷出的每一只怨渊溺尸
+     * 都要吃掉 100 次 {@code getBlockState}／tick，是主世界 TPS 的主要拖累之一。隐身效果时长
+     * 60 tick、刷新阈值 10 tick，因此每 20 tick 采样一次完全够用，行为不变。</p>
+     */
+    private static final int POLLUTED_WATER_CHECK_INTERVAL_TICKS = 20;
     // Use ASCII animation identifiers so GeckoLib can resolve the resource consistently
     // across development and packaged clients.
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("mold_drowned.idle");
@@ -36,6 +44,10 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("mold_drowned.run");
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+
+    /** 最近一次污染水采样的结果；两次采样之间复用，避免每 tick 扫 100 格。 */
+    private boolean pollutedWater;
+    private int pollutedWaterCheckTimer;
 
     public AbyssalDrownedEntity(EntityType<? extends Drowned> entityType, Level level) {
         super(entityType, level);
@@ -54,7 +66,16 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide && this.isInWater() && isPollutedWater()) {
+        if (this.level().isClientSide) {
+            return;
+        }
+        if (this.pollutedWaterCheckTimer > 0) {
+            this.pollutedWaterCheckTimer--;
+        } else {
+            this.pollutedWaterCheckTimer = POLLUTED_WATER_CHECK_INTERVAL_TICKS;
+            this.pollutedWater = this.isInWater() && isPollutedWater();
+        }
+        if (this.isInWater() && this.pollutedWater) {
             MobEffectInstance invisibility = this.getEffect(MobEffects.INVISIBILITY);
             if (invisibility == null || invisibility.getDuration() < STEALTH_REFRESH_THRESHOLD_TICKS) {
                 this.addEffect(new MobEffectInstance(

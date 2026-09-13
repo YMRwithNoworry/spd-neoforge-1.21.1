@@ -77,7 +77,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     // ---------- 进食 ----------
 
     private static final int CARRION_SEARCH_HORIZONTAL = 8;
-    private static final int CARRION_SEARCH_VERTICAL = 2;
+    /** 垂直搜索范围：爬噬者贴着地面走，怨渍块埋在脚下一格以上就挖不到，因此只需要 ±1。 */
+    private static final int CARRION_SEARCH_VERTICAL = 1;
     private static final float DEVOUR_HEAL = BASE_HEALTH / 2.0F;
 
     // ---------- 融合 ----------
@@ -179,7 +180,9 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                 5,
                 new DevourCarrionGoal(
                         this, 1.0D, CARRION_SEARCH_HORIZONTAL, CARRION_SEARCH_VERTICAL));
-        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 10));
+        // 60 tick（原版 RandomStrollGoal 默认 120）：漫游只是填充行为，进食由 DevourCarrionGoal
+        // 独立驱动；间隔太小会让每只爬噬者每几 tick 就跑一次 getPos + A* 寻路。
+        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 60));
         // 玩家平静时缓慢远离（比追击慢得多，所以只是"保持距离"而不是逃跑）
         this.goalSelector.addGoal(
                 7,
@@ -334,6 +337,10 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         AABB area = this.getBoundingBox().inflate(FUSION_PULSE_RADIUS);
         for (LivingEntity living : this.level()
                 .getEntitiesOfClass(LivingEntity.class, area, candidate -> candidate != this && candidate.isAlive())) {
+            // 已经带着怨恨的个体不必再分配一次实例（注意不能把同一个实例共享给多个实体）。
+            if (living.hasEffect(Spd.GRUDGE)) {
+                continue;
+            }
             living.addEffect(new MobEffectInstance(
                     Spd.GRUDGE, FUSION_PULSE_GRUDGE_TICKS, 0, false, true, true));
         }

@@ -29,13 +29,30 @@ public final class GrudgeShrineBricksBlock extends Block {
         }
     }
 
+    /**
+     * 扩散一轮：感染相邻六个方块，<b>只有真的感染到了才续排下一轮</b>。
+     *
+     * <p>原先无条件 {@code scheduleTick}，导致每一块怨祠砖（包括被感染的）都永久占着一个方块刻
+     * 槽位；而扩散本身是无上界的——被感染的方块会在下一轮继续感染它的邻居，于是砖块数量与
+     * “永久刻数量”一起无限增长，还会每 2 分钟成片触发 {@code setBlock(UPDATE_ALL)} 级联
+     * （光照 + 6 次邻居更新），造成周期性卡顿。</p>
+     *
+     * <p>改成“感染到东西才续排”之后：一旦某块砖周围已经全是砖/空气/流体，它就彻底静默，
+     * 永久刻数量从“与砖块体积同阶”降到“与砖块表面积同阶”。被围住而暂时查不出目标的砖块
+     * 也仍然会在邻居变化（{@code onPlace}）时重新排程，因此视觉上的扩散行为不变。</p>
+     */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        spreadToNeighbors(level, pos);
-        level.scheduleTick(pos, this, SPREAD_INTERVAL_TICKS);
+        if (spreadToNeighbors(level, pos)) {
+            level.scheduleTick(pos, this, SPREAD_INTERVAL_TICKS);
+        }
     }
 
-    private void spreadToNeighbors(ServerLevel level, BlockPos sourcePos) {
+    /**
+     * @return 本轮是否感染了至少一个方块
+     */
+    private boolean spreadToNeighbors(ServerLevel level, BlockPos sourcePos) {
+        boolean infected = false;
         for (Direction direction : Direction.values()) {
             BlockPos targetPos = sourcePos.relative(direction);
             BlockState targetState = level.getBlockState(targetPos);
@@ -43,7 +60,9 @@ public final class GrudgeShrineBricksBlock extends Block {
                 continue;
             }
             level.setBlock(targetPos, Spd.GRUDGE_SHRINE_BRICKS.get().defaultBlockState(), Block.UPDATE_ALL);
+            infected = true;
         }
+        return infected;
     }
 
     private boolean canInfect(ServerLevel level, BlockPos pos, BlockState state) {

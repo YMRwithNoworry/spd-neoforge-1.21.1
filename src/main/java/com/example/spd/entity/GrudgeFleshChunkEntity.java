@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -203,14 +202,22 @@ public final class GrudgeFleshChunkEntity extends Entity {
                 || block == Blocks.CLAY;
     }
 
+    /**
+     * 附近是否有带着净水效果的玩家。
+     *
+     * <p>用 {@code getNearestPlayer} 遍历在线玩家列表，而不是 {@code getEntitiesOfClass} 的空间查询：
+     * 后者每 tick 都要构造 AABB 并走实体分区索引，而这个碎块可能同时存在很多个。</p>
+     */
     private boolean isPurified() {
-        AABB area = this.getBoundingBox().inflate(PURIFY_RADIUS);
-        for (Player player : this.level().getEntitiesOfClass(Player.class, area)) {
-            if (player.hasEffect(Spd.PURIFIED)) {
-                return true;
-            }
-        }
-        return false;
+        return this.level()
+                        .getNearestPlayer(
+                                this.getX(),
+                                this.getY(),
+                                this.getZ(),
+                                PURIFY_RADIUS,
+                                candidate -> candidate instanceof Player player
+                                        && player.hasEffect(Spd.PURIFIED))
+                != null;
     }
 
     /**

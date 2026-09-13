@@ -19,8 +19,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public class DevourCarrionGoal extends Goal {
 
-    /** 两次搜索之间的间隔（tick）。 */
-    private static final int SEARCH_INTERVAL_TICKS = 20;
+    /**
+     * 两次搜索之间的间隔（tick）。
+     *
+     * <p>一次搜索要遍历 {@code (2r+1)³} 个方块位置（半径 8、垂直 ±1 时是 13×3×13 = 507 格），
+     * 还要做一次物品实体查询。间隔从 20 提到 40 之后，单只爬噬者的搜索开销减半；再叠加下面
+     * 按实体 id 做的相位错开，避免同一片区域的爬噬者挤在同一 tick 一起扫。</p>
+     */
+    private static final int SEARCH_INTERVAL_TICKS = 40;
 
     /** 进入该距离（平方，1.5 格）即视为够得着，可以吞噬。 */
     private static final double DEVOUR_DISTANCE_SQR = 2.25D;
@@ -39,8 +45,6 @@ public class DevourCarrionGoal extends Goal {
     @Nullable
     private ItemEntity targetItem;
 
-    private int searchCooldown;
-
     public DevourCarrionGoal(
             GrudgeRemainsCrawlerEntity crawler, double speedModifier, int horizontalRange, int verticalRange) {
         this.crawler = crawler;
@@ -56,11 +60,11 @@ public class DevourCarrionGoal extends Goal {
         if (this.crawler.getTarget() != null) {
             return false;
         }
-        if (this.searchCooldown > 0) {
-            this.searchCooldown--;
+        // 相位错开：目标选择器本身已经按 (tickCount + id) 的奇偶每 2 tick 轮询一次，
+        // 这里再用同一个组合对 SEARCH_INTERVAL_TICKS 取模，让每只爬噬者落在不同的 tick 上。
+        if ((this.crawler.tickCount + this.crawler.getId()) % SEARCH_INTERVAL_TICKS != 0) {
             return false;
         }
-        this.searchCooldown = SEARCH_INTERVAL_TICKS;
         return findTarget();
     }
 
