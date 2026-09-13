@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -34,7 +35,8 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
     private static final double GROW_PER_TICK_PROBABILITY = 0.14;
 
     public GrievetangleKelpBlock(BlockBehaviour.Properties properties) {
-        super(properties, Direction.UP, SHAPE, false, GROW_PER_TICK_PROBABILITY);
+        // 与原版海带一致：scheduleFluidTicks = true，水流更新才会作用到藻体所在的这一格。
+        super(properties, Direction.UP, SHAPE, true, GROW_PER_TICK_PROBABILITY);
     }
 
     @Override
@@ -65,6 +67,17 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
         return false;
+    }
+
+    /**
+     * 藻体所在的这一格永久含水（与原版海带一致）。
+     *
+     * <p>不覆写时父类返回 {@code Fluids.EMPTY}，游戏内这一格就是“干”的：水体在该处断开、
+     * 实体也不会被判定为在水里。海带类方块靠这个流体状态而不是 {@code WATERLOGGED} 属性含水。</p>
+     */
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return Fluids.WATER.getSource(false);
     }
 
     @Override

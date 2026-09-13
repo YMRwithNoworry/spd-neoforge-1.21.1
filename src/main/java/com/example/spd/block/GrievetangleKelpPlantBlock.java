@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.Shapes;
 
 /**
@@ -28,7 +29,8 @@ public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements
             simpleCodec(GrievetangleKelpPlantBlock::new);
 
     public GrievetangleKelpPlantBlock(BlockBehaviour.Properties properties) {
-        super(properties, Direction.UP, Shapes.block(), false);
+        // 与原版海带茎一致：scheduleFluidTicks = true，水流更新才会作用到藻体所在的这一格。
+        super(properties, Direction.UP, Shapes.block(), true);
     }
 
     @Override
@@ -54,5 +56,16 @@ public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
         return false;
+    }
+
+    /**
+     * 藻茎所在的这一格永久含水（与原版海带茎一致）。
+     *
+     * <p>不覆写时父类返回 {@code Fluids.EMPTY}，游戏内这一格就是“干”的：水体在该处断开、
+     * 实体也不会被判定为在水里。海带类方块靠这个流体状态而不是 {@code WATERLOGGED} 属性含水。</p>
+     */
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return Fluids.WATER.getSource(false);
     }
 }

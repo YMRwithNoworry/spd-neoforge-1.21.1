@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/coral_fan",
+  "render_type": "minecraft:cutout",
   "textures": {
     "fan": "spd:block/bloodmarrow_coral_fan"
   }
