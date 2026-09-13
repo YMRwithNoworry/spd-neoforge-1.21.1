@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -135,6 +137,29 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     /** 拾骨：最多 3 层。 */
     private static final int MAX_BONE_STACKS = 3;
     private static final float BONE_HEAL = 6.0F;
+
+    /**
+     * 原版 {@code Mob.getAttackBoundingBox} 用固定常量 {@code DEFAULT_ATTACK_REACH}（= √2.04 − 0.6 ≈ 0.83）
+     * 膨胀碰撞箱，等价于“中心到中心约 1.43 格”的攻击距离。设计稿要求怨骸末影的镰刀有 3.5 格，
+     * 所以 {@link #getAttackBoundingBox()} 改用 {@code ENTITY_INTERACTION_RANGE} 属性，
+     * 并按原版同样的换算扣掉双方半宽之和（0.3 + 0.3）。
+     */
+    private static final double HALF_WIDTH_SUM = 0.6D;
+
+    /**
+     * 眼睛在模型空间中的位置，由模型几何量得（不是猜的）：
+     * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位，即眼睛约在原点上方 3.25 格、身前 0.66 格处。
+     */
+    private static final double EYE_HEIGHT = 3.25D;
+    private static final double EYE_FORWARD = 0.66D;
+    private static final double EYE_SPACING = 0.16D;
+    /** 眼窝里那两团“恨火”的颜色（暗红）。 */
+    private static final Vector3f HATEFIRE_COLOR = new Vector3f(0.85F, 0.08F, 0.10F);
+    private static final float GAZE_GLOW_SCALE = 1.2F;
+    private static final float IDLE_GLOW_SCALE = 0.7F;
+
+    /** 是否正在凝视锁定（只需服务端：眼睛的“恨火”用服务端粒子表现）。 */
+    private boolean gazing;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -235,6 +260,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (this.roarTicks > 0) {
             this.roarTicks--;
         }
+        spawnEyeGlow();
         // 怨恨厌恶光明：白天暴露在阳光下持续掉血。
         if (this.tickCount % SUNLIGHT_CHECK_INTERVAL == 0 && isInDirectSunlight()) {
             this.hurt(this.damageSources().magic(), SUNLIGHT_DAMAGE);
@@ -332,6 +358,60 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     public void playWraithSound(net.minecraft.sounds.SoundEvent event, float volume, float pitch) {
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(), event, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    public boolean isGazing() {
+        return this.gazing;
+    }
+
+    /**
+     * 在两只眼睛的位置喷出暗红的“恨火”粒子：凝视锁定时又亮又密，平时只是缓慢的余烬。
+     *
+     * <p>位置是按模型几何算的（见 {@link #EYE_HEIGHT} 等常量），沿实体朝向旋转；左右对称所以垂直方向的
+     * 符号不影响结果。</p>
+     */
+    private void spawnEyeGlow() {
+        if (!(this.level() instanceof ServerLevel server)) {
+            return;
+        }
+        int interval = this.gazing ? 3 : 10;
+        if (this.tickCount % interval != 0) {
+            return;
+        }
+        DustParticleOptions dust =
+                new DustParticleOptions(HATEFIRE_COLOR, this.gazing ? GAZE_GLOW_SCALE : IDLE_GLOW_SCALE);
+        double yaw = this.getYRot() * (Math.PI / 180.0D);
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        double rightX = Math.cos(yaw);
+        double rightZ = Math.sin(yaw);
+        double baseX = this.getX() + forwardX * EYE_FORWARD;
+        double baseY = this.getY() + EYE_HEIGHT;
+        double baseZ = this.getZ() + forwardZ * EYE_FORWARD;
+        for (int side = -1; side <= 1; side += 2) {
+            server.sendParticles(
+                    dust,
+                    baseX + rightX * EYE_SPACING * side,
+                    baseY,
+                    baseZ + rightZ * EYE_SPACING * side,
+                    1,
+                    0.0D,
+                    0.0D,
+                    0.0D,
+                    0.0D);
+        }
+    }
+
+    /**
+     * 攻击判定箱：改用 {@code ENTITY_INTERACTION_RANGE} 属性膨胀，让设计稿的 3.5 格攻击距离真正生效
+     * （原版固定常量只有约 1.43 格，见 {@link #HALF_WIDTH_SUM} 的说明）。
+     */
+    @Override
+    protected AABB getAttackBoundingBox() {
+        double reach = Math.max(
+                0.0D, this.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE)
+                        - HALF_WIDTH_SUM);
+        return this.getBoundingBox().inflate(reach, 0.0D, reach);
     }
 
     /** 待机音效：骨骼摩擦 + 液金滴落（用户提供的 4 段自定义音频之一）。 */
@@ -547,7 +627,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
         private GazeGoal(GrievewraithEntity wraith) {
             this.wraith = wraith;
-            this.setFlags(EnumSet.of(Flag.LOOK));
+            // 故意不声明 Goal.Flag.LOOK。声明了就会把 MeleeAttackGoal（需要 MOVE + LOOK）永久挡在门外：
+            // 凝视只要有目标就一直满足 canUse，LOOK 旗标被它长期占用，而 GoalSelector 只允许优先级更高的
+            // 目标抢占旗标（见 GoalSelector#tick 的 goalCanBeReplacedForAllFlags），MeleeAttackGoal 的
+            // 优先级是 4、比凝视的 2 低，于是永远无法启动——表现就是怨骸末影只会闪现/处决，从不近战。
+            // 凝视是并行的被动行为，直接调 getLookControl().setLookAt 就够，不需要独占旗标。
         }
 
         @Override
@@ -571,6 +655,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void stop() {
             this.wraith.gazeTicks = 0;
+            this.wraith.gazing = false;
         }
 
         @Override
@@ -584,9 +669,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             boolean visible = this.wraith.getSensing().hasLineOfSight(target);
             if (blocked || !visible) {
                 this.wraith.gazeTicks = 0;
+                // 锁定被打断：眼中的“恨火”随之暗下去。
+                this.wraith.gazing = false;
                 return;
             }
             this.wraith.gazeTicks++;
+            // 锁定进行中：眼睛发亮（恨火粒子更密更亮）。
+            this.wraith.gazing = true;
             if (this.wraith.gazeTicks == 1) {
                 // 锁定开始就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒锁定并在处决后余韵），
                 // 提示玩家“它盯上你了”；断线/格挡会清零计时，重新锁定时会重放。
