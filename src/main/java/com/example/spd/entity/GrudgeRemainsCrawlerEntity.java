@@ -92,12 +92,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     // ---------- 战斗 ----------
 
-    private static final float SPLATTER_CHANCE = 0.35F;
-    private static final int SPLATTER_MIN = 1;
-    private static final int SPLATTER_MAX = 2;
-    private static final int DEATH_CHUNK_MIN = 2;
-    private static final int DEATH_CHUNK_MAX = 4;
-    private static final double CHUNK_SPREAD = 0.22D;
+    // 原本这里还有「血肉碎块」喷发相关的常量（受击溅射概率/数量、死亡崩解数量、抛射散度）。
+    // 该机制已按用户要求整体移除，常量一并删掉，避免留下会误导人的死代码。
     private static final int BITE_INJECTION_TICKS = GrudgeInjectionEffect.DURATION_TICKS;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
@@ -358,39 +354,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         return hurt;
     }
 
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt
-                && !this.level().isClientSide
-                && this.random.nextFloat() < SPLATTER_CHANCE) {
-            spawnFleshChunks(SPLATTER_MIN + this.random.nextInt(SPLATTER_MAX - SPLATTER_MIN + 1));
-        }
-        return hurt;
-    }
-
-    @Override
-    public void die(DamageSource source) {
-        if (!this.level().isClientSide) {
-            spawnFleshChunks(DEATH_CHUNK_MIN + this.random.nextInt(DEATH_CHUNK_MAX - DEATH_CHUNK_MIN + 1));
-        }
-        super.die(source);
-    }
-
-    private void spawnFleshChunks(int count) {
-        for (int i = 0; i < count; i++) {
-            GrudgeFleshChunkEntity chunk = Spd.GRUDGE_FLESH_CHUNK.get().create(this.level());
-            if (chunk == null) {
-                continue;
-            }
-            chunk.moveTo(this.getX(), this.getY() + 0.3D, this.getZ(), this.random.nextFloat() * 360.0F, 0.0F);
-            chunk.setDeltaMovement(
-                    (this.random.nextDouble() - 0.5D) * CHUNK_SPREAD * 2.0D,
-                    0.18D + this.random.nextDouble() * CHUNK_SPREAD,
-                    (this.random.nextDouble() - 0.5D) * CHUNK_SPREAD * 2.0D);
-            this.level().addFreshEntity(chunk);
-        }
-    }
+    /*
+     * 这里原本有两个「血肉碎块」喷发点：受击时按概率溅射 1～2 个、死亡时崩解 2～4 个，
+     * 碎块落地 5 秒后会重新聚合成一只一阶爬噬者——也就是「打死它反而多出一只」的循环。
+     * 按用户要求，这条循环已整体移除：爬噬者不再喷出任何碎块，因此也不会再生。
+     */
 
     // ---------- 存档 ----------
 

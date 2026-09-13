@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * <ol>
  *   <li>被甩出后受重力影响，落地即静止，外观渲染成一小块 {@code spd:grudge_stigma}（临时怨渍块）；</li>
  *   <li>落地后每 {@link #POLLUTE_INTERVAL_TICKS} tick 试着把脚下地形污染成怨渍块；</li>
- *   <li>落地满 {@link #AGGREGATE_DELAY_TICKS} tick 仍未被清理 → 重新聚合成一只一阶怨骸爬噬者；</li>
+ *   <li>（已移除）落地满一定 tick 仍未被清理 → 重新聚合成一只一阶怨骸爬噬者；</li>
  *   <li>清除方式只有两种：被火焰/岩浆烧掉，或玩家带着 {@code spd:purified}（净水）效果靠近。
  *       普通攻击打不散它。</li>
  * </ol>
@@ -38,7 +38,7 @@ public final class GrudgeFleshChunkEntity extends Entity {
     private static final String NBT_LANDED = "SpdLandedTicks";
 
     /** 落地后多久重新聚合（5 秒）。 */
-    private static final int AGGREGATE_DELAY_TICKS = 5 * 20;
+    // 原本这里还有一个 AGGREGATE_DELAY_TICKS（落地 5 秒后聚合的延时）；再生路径已删除，常量一并去掉。
 
     /** 污染地形与冒粒子的间隔。 */
     private static final int POLLUTE_INTERVAL_TICKS = 20;
@@ -125,9 +125,9 @@ public final class GrudgeFleshChunkEntity extends Entity {
         if (this.landedTicks % POLLUTE_INTERVAL_TICKS == 0) {
             polluteGround();
         }
-        if (this.landedTicks >= AGGREGATE_DELAY_TICKS) {
-            aggregate();
-        }
+        // 原本这里满 AGGREGATE_DELAY_TICKS（5 秒）后会 aggregate() 重新聚合成一只一阶爬噬者。
+        // 按用户要求「爬噬者不再死后爆碎块再生个体」，这条再生路径已移除；碎块只剩下
+        // 落地污染地形与（火/岩浆/净水）可清除的表现。
     }
 
     /**
@@ -220,50 +220,11 @@ public final class GrudgeFleshChunkEntity extends Entity {
                 != null;
     }
 
-    /**
-     * 重新聚合成一只一阶怨骸爬噬者。
+    /*
+     * 原本这里有一个 aggregate()：重新聚合成一只一阶怨骸爬噬者，并播放一套 SCULK 粒子与音效。
+     * 按用户要求「爬噬者不再死后爆碎块再生个体」，这条再生路径已整体删除（含调用点与相关常量），
+     * 碎块现在只剩下「落地污染地形」和「被火 / 岩浆 / 净水清除」两个表现。
      */
-    private void aggregate() {
-        GrudgeRemainsCrawlerEntity crawler = Spd.GRUDGE_REMAINS_CRAWLER.get().create(this.level());
-        if (crawler != null) {
-            crawler.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
-            crawler.setTier(1);
-            this.level().addFreshEntity(crawler);
-        }
-        if (this.level() instanceof ServerLevel server) {
-            server.sendParticles(
-                    ParticleTypes.ASH,
-                    this.getX(),
-                    this.getY() + 0.2D,
-                    this.getZ(),
-                    24,
-                    0.35D,
-                    0.3D,
-                    0.35D,
-                    0.03D);
-            server.sendParticles(
-                    ParticleTypes.SCULK_SOUL,
-                    this.getX(),
-                    this.getY() + 0.2D,
-                    this.getZ(),
-                    12,
-                    0.3D,
-                    0.3D,
-                    0.3D,
-                    0.02D);
-        }
-        this.level()
-                .playSound(
-                        null,
-                        this.getX(),
-                        this.getY(),
-                        this.getZ(),
-                        SoundEvents.SCULK_BLOCK_SPREAD,
-                        SoundSource.HOSTILE,
-                        1.0F,
-                        0.8F);
-        this.discard();
-    }
 
     /**
      * 永久销毁碎块：{@code purified} 为 true 表示是净水清掉的（换一套粒子与音效）。
