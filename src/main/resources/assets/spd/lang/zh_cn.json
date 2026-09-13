@@ -68,5 +68,9 @@
   "block.spd.grudge_abyssal_rock": "怨渊海岩",
   "block.spd.dark_eroded_sea_crystal": "黯蚀海晶石",
   "block.spd.dark_gold_silt": "黯金沉泥",
-  "block.spd.hatevein_sea_pickle": "恨脉海刺"
+  "block.spd.hatevein_sea_pickle": "恨脉海刺",
+  "entity.spd.grudge_remains_crawler": "怨骸爬噬者",
+  "item.spd.grudge_remains_crawler_spawn_egg": "怨骸爬噬者刷怪蛋",
+  "effect.spd.grudge_injection": "怨念注入",
+  "entity.spd.grudge_flesh_chunk": "血肉碎块"
 }

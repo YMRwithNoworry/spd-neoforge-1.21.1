@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "spd:grudge_fleece",
+    "spd:grudge_condensate",
+    "spd:grudge_forged_powder",
+    "spd:grudge_bone_handle",
+    "spd:cyst",
+    "spd:blightgrit",
+    "spd:grudge_stigma",
+    "spd:grudge_soil",
+    "spd:grudge_eroded_rock",
+    "spd:grudge_abyssal_deepslate",
+    "spd:dark_eroded_liquid_gold_raw"
+  ]
+}

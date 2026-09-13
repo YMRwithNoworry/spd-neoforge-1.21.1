@@ -68,5 +68,9 @@
   "block.spd.grudge_abyssal_rock": "Grudge Abyssal Rock",
   "block.spd.dark_eroded_sea_crystal": "Dark Eroded Sea Crystal",
   "block.spd.dark_gold_silt": "Dark Gold Silt",
-  "block.spd.hatevein_sea_pickle": "Hatevein Sea-Pickle"
+  "block.spd.hatevein_sea_pickle": "Hatevein Sea-Pickle",
+  "entity.spd.grudge_remains_crawler": "Grudge Remains Crawler",
+  "item.spd.grudge_remains_crawler_spawn_egg": "Grudge Remains Crawler Spawn Egg",
+  "effect.spd.grudge_injection": "Grudge Injection",
+  "entity.spd.grudge_flesh_chunk": "Grudge Flesh Chunk"
 }

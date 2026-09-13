@@ -4,7 +4,9 @@ import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
+import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
+import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import net.neoforged.api.distmarker.Dist;
@@ -25,6 +27,12 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishRenderer::new);
+        event.registerEntityRenderer(
+                Spd.GRUDGE_REMAINS_CRAWLER.get(),
+                GrudgeRemainsCrawlerRenderer::new);
+        event.registerEntityRenderer(
+                Spd.GRUDGE_FLESH_CHUNK.get(),
+                GrudgeFleshChunkRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

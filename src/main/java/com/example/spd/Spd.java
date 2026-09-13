@@ -23,6 +23,7 @@ import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.DrowningGrudgeEffect;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
+import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.effect.HatredEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
@@ -30,6 +31,9 @@ import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
+import com.example.spd.entity.GrudgeFleshChunkEntity;
+import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
+import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -58,6 +62,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.block.BaseCoralFanBlock;
@@ -273,6 +278,9 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, PurifiedEffect> PURIFIED = MOB_EFFECTS.register(
             "purified",
             PurifiedEffect::new);
+    public static final DeferredHolder<MobEffect, GrudgeInjectionEffect> GRUDGE_INJECTION = MOB_EFFECTS.register(
+            "grudge_injection",
+            GrudgeInjectionEffect::new);
     public static final DeferredItem<PurifyingWaterItem> PURIFYING_WATER = ITEMS.registerItem(
             "purifying_water",
             PurifyingWaterItem::new,
@@ -334,6 +342,25 @@ public final class Spd {
                     0x241D32,
                     0x6E385E,
                     new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrudgeRemainsCrawlerEntity>>
+            GRUDGE_REMAINS_CRAWLER = ENTITY_TYPES.register(
+                    "grudge_remains_crawler",
+                    () -> EntityType.Builder.of(GrudgeRemainsCrawlerEntity::new, MobCategory.MONSTER)
+                            .sized(0.6F, 0.4F)
+                            .clientTrackingRange(8)
+                            .updateInterval(3)
+                            .build("grudge_remains_crawler"));
+    public static final DeferredItem<DeferredSpawnEggItem> GRUDGE_REMAINS_CRAWLER_SPAWN_EGG = ITEMS.register(
+            "grudge_remains_crawler_spawn_egg",
+            () -> new DeferredSpawnEggItem(GRUDGE_REMAINS_CRAWLER, 0x6B0F1A, 0xC24A2E, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFleshChunkEntity>> GRUDGE_FLESH_CHUNK =
+            ENTITY_TYPES.register(
+                    "grudge_flesh_chunk",
+                    () -> EntityType.Builder.of(GrudgeFleshChunkEntity::new, MobCategory.MISC)
+                            .sized(0.35F, 0.35F)
+                            .clientTrackingRange(6)
+                            .updateInterval(4)
+                            .build("grudge_flesh_chunk"));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -519,6 +546,7 @@ public final class Spd {
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(GRUDGE_GUARDIAN_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
+                        output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -577,6 +605,7 @@ public final class Spd {
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
+        event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -610,6 +639,12 @@ public final class Spd {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 AbyssalErodedSilverfishEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                GRUDGE_REMAINS_CRAWLER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                GrudgeRemainsCrawlerEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     private void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
@@ -626,6 +661,13 @@ public final class Spd {
                 && attacker != event.getEntity()
                 && attacker.hasEffect(GRUDGE)) {
             event.getEntity().addEffect(new MobEffectInstance(HATRED, HatredEffect.DURATION_TICKS));
+        }
+
+        // 玩家攻击感染生物 → 累积“怨恨值”，怨骸爬噬者据此锁定目标（PLAN §仇恨感知）。
+        if (attackerEntity instanceof Player player
+                && attackerEntity != event.getEntity()
+                && GrudgeSense.isInfectedMob(event.getEntity())) {
+            GrudgeSense.addGrudge(player, GrudgeSense.GRUDGE_PER_HIT);
         }
     }
 }
