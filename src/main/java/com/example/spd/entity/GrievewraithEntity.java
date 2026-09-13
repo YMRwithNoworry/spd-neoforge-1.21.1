@@ -36,7 +36,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -46,6 +45,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -58,10 +58,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * 怨骸末影：被液态金属与怨恨吞掉的末影人。
  *
- * <p>核心机制是把原版「不要看它」反转成「不要让它看你」：</p>
+ * <p>核心机制是「<b>对视</b>」：它先把自己挪到玩家的视线正前方，逼玩家看见它；玩家一旦真的看住它
+ * 并持续 5 秒，它才动手。它默认<b>不</b>因为「看见玩家」就敌视玩家。</p>
  * <ul>
- *   <li>{@link GazeGoal 怨恨凝视}：持续锁定目标 2 秒后开始累积「怨念侵蚀」，5 秒后瞬移到目标背后
- *       发动处决斩（{@link MindErosionEffect 心智侵蚀}）。格挡、断视线或反击都会打断锁定。</li>
+ *   <li>{@link GazeGoal 怨恨对视}（优先级 2，<b>无旗标</b>）：判定「玩家是否正在看它」，对视期间
+ *       逐级累积「怨念侵蚀」（{@link GrudgeGazeEffect}，屏幕血红扭曲 + 掉血）并同步
+ *       {@code DATA_GAZING}（客户端红眼点燃）；满 5 秒时把玩家设为目标并
+ *       {@link #performExecute}。</li>
+ *   <li>{@link SeekGazeGoal 对视走位}（优先级 3，只占 MOVE）：沿玩家视线正前方找落脚点并走过去，
+ *       让玩家「一抬头就看见它」；找不到 / 走不到就退化成直线追击。</li>
  *   <li>{@link BlinkGoal 怨恨闪现}：12 格内的瞬移，优先落在目标背后或侧方；原地留下怨渍块，
  *       落点放出一圈击退冲击波。</li>
  *   <li>三阶段近战轮换在 {@link #doHurtTarget} 里实现：镰刃横斩（8 点 + 流血）与怨恨突刺
@@ -69,6 +74,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>{@link DiveGoal 怨恨俯冲}：从高处滑翔突进，落地造成范围伤害并生成怨渍块。</li>
  *   <li>{@link CollectRemainsGoal 怨恨拾骨}：捡拾怨凝粒 / 怨绒 / 骨头，最多叠 3 层，每层 +2 攻击或 +6 生命。</li>
  * </ul>
+ *
+ * <p>目标：玩家只有在①对视满 5 秒被处决，或②主动攻击它（{@link #hurt} 立刻还手）时才会成为它的目标；
+ * 非本模组生物仍由 {@link SpdPreyTargetGoal} 负责。</p>
  *
  * <p>变种由同步的 {@code variant} 值区分（0 默认 / 1 溺怨 / 2 烬怨 / 3 藤怨），只有贴图与少量行为不同；
  * 贴图选择在 {@code GrievewraithRenderer} 里完成。觉醒态（Boss）是 {@link AwakenedGrievewraithEntity}。</p>
@@ -126,13 +134,51 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final double BLINK_SHOCKWAVE_RADIUS = 3.0D;
 
     /**
-     * 凝视：锁定到该 tick 数时<b>同时</b>触发「怨念侵蚀」（屏幕血红扭曲）与处决闪现。
+     * 对视判定：玩家视线与「玩家眼 → 怨骸眼」方向的点积下限（≈ 41° 半角锥）。
      *
-     * <p>按用户要求把侵蚀门槛从设计稿的 2 秒改到 5 秒，处决仍是 5 秒，因此两者同时发生；
-     * 原先“先扭曲警告、5 秒后处决”的两段节奏不再存在。</p>
+     * <p>原版末影人用的是 {@code dot > 1 - 0.025 / 距离} 这种随距离收紧的窄锥，这里不能照搬：
+     * 怨骸末影<b>模型的眼睛在脚底上方 3.25 格</b>（见 {@link #EYE_HEIGHT}），站在 2～4 格外时
+     * 「眼对眼」的方向要把视角抬高 30°～50°，窄锥会变成「必须抬头望天」才算对视。
+     * 所以改成与距离无关的固定余弦并放宽到 41°：手感是「大致看着它」就能建立对视，
+     * 真正的门槛是接下来 5 秒不能移开视线。调大 = 更严格（1.0 表示必须精确对准眼睛）。</p>
      */
-    private static final int GAZE_EROSION_TICKS = 5 * 20;
+    private static final double PLAYER_GAZE_CONE_COS = 0.75D;
+
+    /** 对视建立多少 tick 后开始累积「怨念侵蚀」（屏幕血红扭曲 + 每秒掉血）。 */
+    private static final int GAZE_EROSION_START_TICKS = 20;
+
+    /** 怨念侵蚀每多少 tick 提升一级（对视期间等级一路爬到 {@link GrudgeGazeEffect#MAX_AMPLIFIER}）。 */
+    private static final int GAZE_EROSION_STEP_TICKS = 20;
+
+    /**
+     * 对视满该 tick 数即发动处决（{@link #performExecute}）。
+     *
+     * <p>用户要求把触发条件从「怨骸末影盯住目标 5 秒」翻转成「<b>玩家</b>盯住怨骸末影 5 秒」，
+     * 所以这个计数现在累计的是玩家看它的时长；侵蚀不再像过去那样「5 秒时才第一次挂上」，
+     * 而是从 {@link #GAZE_EROSION_START_TICKS} 起逐级累积。</p>
+     */
     private static final int GAZE_EXECUTE_TICKS = 5 * 20;
+
+    /** 候选玩家的重扫间隔（tick）：两个对视行为目标共用同一份缓存，避免每 tick 查实体。 */
+    private static final int GAZE_CANDIDATE_SCAN_TICKS = 10;
+
+    // ---------- 走位：把自己挪进玩家视野 ----------
+
+    /** 目标落点在玩家视线正前方多远（格）。 */
+    private static final double VIEW_SPOT_DISTANCE = 4.0D;
+
+    /** 玩家正对着墙时沿视线往回退的下限（格）：退到墙前也算「进了它的视野」。 */
+    private static final double VIEW_SPOT_MIN_DISTANCE = 1.5D;
+
+    /** 每次回退的步长（格）。 */
+    private static final double VIEW_SPOT_BACKSTEP = 0.75D;
+
+    /** 落点的纵向搜索范围：从视线点往上找，再一路往下找「脚下有地、身体两格空」的格子。 */
+    private static final int VIEW_SPOT_SCAN_UP = 2;
+    private static final int VIEW_SPOT_SCAN_DOWN = 4;
+
+    /** 走位时的移动速度修正（与 MeleeAttackGoal 的 1.3 相近）。 */
+    private static final double VIEW_SPOT_SPEED = 1.25D;
 
     /** 拾骨：最多 3 层。 */
     private static final int MAX_BONE_STACKS = 3;
@@ -176,8 +222,16 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
-    /** 凝视锁定累计 tick。 */
+    /** 对视累计 tick（玩家持续看着它的时长；断视线 / 被反击立即清零）。 */
     private int gazeTicks;
+
+    /** 当前对视的候选玩家（见 {@link #gazeCandidate()}）；两个对视行为目标共用。 */
+    @Nullable
+    private Player gazeCandidate;
+
+    /** 上次真正查询候选玩家的 tick（初值让第一次查询立刻发生，而不是等 10 tick）。 */
+    private int gazeCandidateScanTick = -GAZE_CANDIDATE_SCAN_TICKS;
+
     /** 已嵌入骨架的残骸层数。 */
     private int boneStacks;
     /** 下一次可以闪现的 tick。 */
@@ -252,16 +306,20 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
+        // 对视：判定 + 侵蚀 + 处决。**故意不声明任何 Goal.Flag**，见 GazeGoal 的注释。
         this.goalSelector.addGoal(2, new GazeGoal(this));
+        // 对视走位：只在「没有目标」时运行，因此不会压住 MeleeAttackGoal(4)，见 SeekGazeGoal 的注释。
+        this.goalSelector.addGoal(3, new SeekGazeGoal(this));
         this.goalSelector.addGoal(3, new BlinkGoal(this));
         this.goalSelector.addGoal(3, new DiveGoal(this));
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.3D, false));
         this.goalSelector.addGoal(5, new CollectRemainsGoal(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 60));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
-        // 默认敌视一切非本模组生物（优先级 3，排在玩家之后；只占 TARGET 旗标，
-        // 不碰目标选择器之外的任何优先级，GazeGoal 与 MeleeAttackGoal(4) 的既有次序完全不变）。
+        // 这里**不再**有 NearestAttackableTargetGoal<Player>：怨骸末影默认对玩家中立，
+        // 玩家只有在①对视满 5 秒（GazeGoal 在那一刻 setTarget）或②主动攻击它（hurt 立刻还手）
+        // 时才会成为目标；被攻击后的追踪由 HurtByTargetGoal 按原版 TargetGoal 的距离规则收尾。
+        // 非本模组生物仍然敌对（优先级 3，只占 TARGET 旗标，不碰 GazeGoal / MeleeAttackGoal(4) 的次序）。
         this.targetSelector.addGoal(3, new SpdPreyTargetGoal(this));
     }
 
@@ -278,6 +336,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (this.roarTicks > 0) {
             this.roarTicks--;
         }
+        // 对视 / 挨打拿到的玩家目标，原版没有目标 AI 帮忙维护：跑远了就失去兴趣（见方法注释）。
+        disengageLostPlayerTarget();
         // 怨恨厌恶光明：白天暴露在阳光下持续掉血。
         if (this.tickCount % SUNLIGHT_CHECK_INTERVAL == 0 && isInDirectSunlight()) {
             this.hurt(this.damageSources().magic(), SUNLIGHT_DAMAGE);
@@ -383,6 +443,122 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     private void setGazing(boolean value) {
         this.entityData.set(DATA_GAZING, value);
+    }
+
+    // ---------- 对视：候选玩家与「玩家是否在看我」 ----------
+
+    /**
+     * 当前「对视」的候选玩家：{@link #FOLLOW_RANGE} 内、怨骸末影看得见、且不是创造 / 旁观模式的最近玩家。
+     *
+     * <p>结果缓存 {@value #GAZE_CANDIDATE_SCAN_TICKS} tick 由 {@link GazeGoal} 与 {@link SeekGazeGoal}
+     * 共用：两边都要这份数据，而实体查询本身没必要每 tick 做一次。玩家一躲到墙后
+     * （怨骸末影看不见它）候选立刻失效，两个目标随之结束，行为交还给原版的那套。</p>
+     */
+    @Nullable
+    private Player gazeCandidate() {
+        if (this.tickCount - this.gazeCandidateScanTick >= GAZE_CANDIDATE_SCAN_TICKS) {
+            this.gazeCandidateScanTick = this.tickCount;
+            Player nearest = this.level().getNearestPlayer(this, FOLLOW_RANGE);
+            this.gazeCandidate = nearest != null && isValidGazeCandidate(nearest) ? nearest : null;
+        }
+        if (this.gazeCandidate != null && !isValidGazeCandidate(this.gazeCandidate)) {
+            this.gazeCandidate = null;
+        }
+        return this.gazeCandidate;
+    }
+
+    /** 候选玩家是否仍然有效：活着、没被移除、同维度、还在 FOLLOW_RANGE 内、且怨骸末影看得见它。 */
+    private boolean isValidGazeCandidate(Player player) {
+        return player.isAlive()
+                && !player.isRemoved()
+                && player.level() == this.level()
+                && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE
+                && this.getSensing().hasLineOfSight(player);
+    }
+
+    /**
+     * 玩家是否正在「看着」怨骸末影（对视的一半）。
+     *
+     * <p>按「距离 → 视线锥 → 双向视线」的顺序做最省钱的判定：距离用
+     * {@link #FOLLOW_RANGE} 限界，视线锥用 {@link #PLAYER_GAZE_CONE_COS}（方向取
+     * 「玩家眼 → 怨骸眼」，与原版末影人判定同源），最后才做两次射线检测 ——
+     * 两个方向都要通：玩家看得见它（否则只是隔着墙对着方向），它也看得见玩家
+     * （它是知道有人在看它才开始「对瞪」的）。</p>
+     */
+    private boolean isPlayerLookingAtMe(Player player) {
+        if (this.distanceToSqr(player) > FOLLOW_RANGE * FOLLOW_RANGE) {
+            return false;
+        }
+        Vec3 toMyEyes = this.getEyePosition().subtract(player.getEyePosition());
+        if (toMyEyes.lengthSqr() > 1.0E-4D
+                && player.getLookAngle().dot(toMyEyes.normalize()) < PLAYER_GAZE_CONE_COS) {
+            return false;
+        }
+        return player.hasLineOfSight(this) && this.getSensing().hasLineOfSight(player);
+    }
+
+    /**
+     * 对视成为目标之后的收尾。
+     *
+     * <p>原版 {@code TargetGoal#canContinueToUse} 会在目标跑出 FOLLOW_RANGE 时放弃并
+     * {@code setTarget(null)}，而这里的目标是 {@link GazeGoal} 直接设上去的，没有那条规则 ——
+     * 不补的话玩家一旦被对视盯上就被永生追杀。所以自己补一次：玩家跑出 FOLLOW_RANGE、死亡、
+     * 进创造 / 旁观或换维度就失去兴趣，回到「寻找对视」状态；玩家下次再靠近会重新开始对视。</p>
+     *
+     * <p>玩家主动打过它就<b>不</b>在这里清：那种目标由 {@code HurtByTargetGoal}（继承原版
+     * {@code TargetGoal} 的距离规则）负责维护与收尾，这里插手只会两边互相打架。</p>
+     */
+    private void disengageLostPlayerTarget() {
+        if (!(this.getTarget() instanceof Player player)) {
+            return;
+        }
+        if (this.getLastHurtByMob() == player) {
+            return;
+        }
+        if (this.canAttack(player) && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE) {
+            return;
+        }
+        this.setTarget(null);
+        this.gazeTicks = 0;
+        this.setGazing(false);
+    }
+
+    /**
+     * 在玩家视线正前方找一个「站得住」的落点。
+     *
+     * <p>从玩家眼睛沿视线取 {@value #VIEW_SPOT_DISTANCE} 格处的点，再从它所在的那一格往上 / 往下找
+     * 第一个「脚下有碰撞体、本格与上一格都空」的格子 —— 水平视线取整后正好落在玩家脚边的格子附近，
+     * 所以向下扫就能落到地面上，不会把落点算在脚底板里。玩家正对着墙时那个点在墙体内，
+     * 就沿视线往回退 {@value #VIEW_SPOT_BACKSTEP} 格重试，退到 {@value #VIEW_SPOT_MIN_DISTANCE} 格为止
+     * （于是贴着墙站也算「进了视野」，而不是原地打转）。</p>
+     *
+     * <p>一次调用最多约 5 × 7 × 3 ≈ 100 次方块查询，而调用方每
+     * {@code SeekGazeGoal#SPOT_RECOMPUTE_INTERVAL} tick 才调一次，因此不会每 tick 扫方块。</p>
+     */
+    @Nullable
+    private BlockPos findViewSpot(Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        for (double distance = VIEW_SPOT_DISTANCE;
+                distance >= VIEW_SPOT_MIN_DISTANCE;
+                distance -= VIEW_SPOT_BACKSTEP) {
+            BlockPos base = BlockPos.containing(eye.add(look.scale(distance)));
+            for (int dy = VIEW_SPOT_SCAN_UP; dy >= -VIEW_SPOT_SCAN_DOWN; dy--) {
+                BlockPos candidate = base.offset(0, dy, 0);
+                if (isStandingSpot(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 该格能不能站：脚下有碰撞形状，本格与上一格都是空的（用碰撞形状判定，台阶 / 半砖也算地面）。 */
+    private boolean isStandingSpot(BlockPos pos) {
+        Level level = this.level();
+        return !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
     }
 
     /**
@@ -519,8 +695,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (attacker instanceof Player player && player.hasEffect(Spd.PURIFIED)) {
             adjusted *= PURIFIED_DAMAGE_MULTIPLIER;
         }
-        // 反击会打断凝视锁定。
+        // 挨打打断对视（红眼随之熄灭）。
         this.gazeTicks = 0;
+        this.setGazing(false);
+        // 反击：谁打我我就立刻打回去，不用等 5 秒对视。canAttack 会挡掉创造 / 旁观 / 死亡目标。
+        if (attacker instanceof LivingEntity living && living != this && living.isAlive() && this.canAttack(living)) {
+            this.setTarget(living);
+        }
         return super.hurt(source, adjusted);
     }
 
@@ -603,38 +784,42 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     // ==================================================================
 
     /**
-     * 怨恨凝视：主动锁定目标，2 秒后开始侵蚀，5 秒后处决。
+     * 怨恨对视：判定「玩家是否正在看它」，并把对视维持成 5 秒的倒计时。
      *
-     * <p>打断方式：目标用盾牌格挡、失去视线、或怨骸末影受到伤害（见 {@link #hurt}）。</p>
+     * <p><b>本目标刻意不声明任何 {@code Goal.Flag}</b>（这是承重设计）：不声明旗标，它就不会经
+     * {@code GoalSelector} 的 lockedFlags 抢走 MOVE / LOOK。早先在这里声明 LOOK 曾把优先级 4 的
+     * {@code MeleeAttackGoal} 永久挡在门外（它需要 MOVE + LOOK，而当时的凝视只要目标非空就一直
+     * 满足 canUse，属于「低优先级的旗标被高优先级目标长期占住」），表现就是怨骸末影只会闪现 /
+     * 处决、从不近战。对视这里只是「看 + 计时 + 施加侵蚀」，直接调 {@code getLookControl()}
+     * 就够；真正需要 MOVE 旗标的走位交给优先级 3 的 {@link SeekGazeGoal}。</p>
+     *
+     * <p>节奏：玩家开始看它的第 1 tick 放凝视音效并把 {@code DATA_GAZING} 置真（客户端红眼
+     * 因此点燃，false→true 的那一瞬还会爆燃一次）；第 {@value #GAZE_EROSION_START_TICKS} tick 起
+     * 挂上「怨念侵蚀」并逐级加深；满 {@value #GAZE_EXECUTE_TICKS} tick（5 秒）时把玩家设为目标
+     * 并 {@link GrievewraithEntity#performExecute}。视线一断就清零、红眼熄回余烬。</p>
      */
     private static final class GazeGoal extends Goal {
         private final GrievewraithEntity wraith;
 
         private GazeGoal(GrievewraithEntity wraith) {
             this.wraith = wraith;
-            // 故意不声明 Goal.Flag.LOOK。声明了就会把 MeleeAttackGoal（需要 MOVE + LOOK）永久挡在门外：
-            // 凝视只要有目标就一直满足 canUse，LOOK 旗标被它长期占用，而 GoalSelector 只允许优先级更高的
-            // 目标抢占旗标（见 GoalSelector#tick 的 goalCanBeReplacedForAllFlags），MeleeAttackGoal 的
-            // 优先级是 4、比凝视的 2 低，于是永远无法启动——表现就是怨骸末影只会闪现/处决，从不近战。
-            // 凝视是并行的被动行为，直接调 getLookControl().setLookAt 就够，不需要独占旗标。
+            // 故意不调用 setFlags：理由见类注释。
         }
 
+        /**
+         * 只在「还没有目标」时进行对视。
+         *
+         * <p>这条判断同时是 <b>MeleeAttackGoal(4) 不会被饿死</b>的保证：一旦有了目标（猎物、
+         * 打过它的玩家、或对视达成后的玩家），本目标立刻退出，不占任何旗标。</p>
+         */
         @Override
         public boolean canUse() {
-            LivingEntity target = this.wraith.getTarget();
-            return target != null
-                    && target.isAlive()
-                    && this.wraith.distanceToSqr(target) <= FOLLOW_RANGE * FOLLOW_RANGE;
+            return this.wraith.getTarget() == null && this.wraith.gazeCandidate() != null;
         }
 
         @Override
         public boolean canContinueToUse() {
             return canUse();
-        }
-
-        @Override
-        public void start() {
-            this.wraith.gazeTicks = 0;
         }
 
         @Override
@@ -645,39 +830,172 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
         @Override
         public void tick() {
-            LivingEntity target = this.wraith.getTarget();
-            if (target == null) {
+            Player player = this.wraith.gazeCandidate();
+            if (player == null) {
                 return;
             }
-            this.wraith.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            boolean blocked = target.isBlocking();
-            boolean visible = this.wraith.getSensing().hasLineOfSight(target);
-            if (blocked || !visible) {
+            // 对视是双向的：它也一直盯着玩家。
+            this.wraith.getLookControl().setLookAt(player, 30.0F, 30.0F);
+            if (!this.wraith.isPlayerLookingAtMe(player)) {
+                // 玩家还没看过来、或者移开了视线：计时清零，红眼熄回余烬。
                 this.wraith.gazeTicks = 0;
-                // 锁定被打断：眼中的“恨火”随之熄灭。
                 this.wraith.setGazing(false);
                 return;
             }
             this.wraith.gazeTicks++;
-            // 锁定进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
+            // 对视进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
             this.wraith.setGazing(true);
             if (this.wraith.gazeTicks == 1) {
-                // 锁定开始就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒锁定并在处决后余韵），
-                // 提示玩家“它盯上你了”；断线/格挡会清零计时，重新锁定时会重放。
+                // 刚对上眼就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒对视并在处决后余韵）；
+                // 移开视线会清零计时，重新对上眼时重放。
                 this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_GAZE.get(), 1.0F, 1.0F);
             }
-            if (this.wraith.gazeTicks == GAZE_EROSION_TICKS
-                    || (this.wraith.gazeTicks > GAZE_EROSION_TICKS
-                            && this.wraith.gazeTicks % GrudgeGazeEffect.REFRESH_TICKS == 0)) {
-                int amplifier = Math.min(
-                        GrudgeGazeEffect.MAX_AMPLIFIER,
-                        (this.wraith.gazeTicks - GAZE_EROSION_TICKS) / GAZE_EROSION_TICKS);
-                target.addEffect(new MobEffectInstance(
-                        Spd.GRUDGE_GAZE, GrudgeGazeEffect.REFRESH_TICKS, amplifier, false, true, true));
-            }
+            applyErosion(player);
             if (this.wraith.gazeTicks >= GAZE_EXECUTE_TICKS) {
+                // 5 秒对视达成：这一刻才把玩家变成目标，并立刻兑现处决 / 怨恨收割。
                 this.wraith.gazeTicks = 0;
-                this.wraith.performExecute(target);
+                this.wraith.setGazing(false);
+                this.wraith.setTarget(player);
+                this.wraith.performExecute(player);
+            }
+        }
+
+        /** 对视期间持续加深「怨念侵蚀」：驱动屏幕血红扭曲与每秒掉血。 */
+        private void applyErosion(Player player) {
+            int elapsed = this.wraith.gazeTicks - GAZE_EROSION_START_TICKS;
+            if (elapsed < 0 || elapsed % GAZE_EROSION_STEP_TICKS != 0) {
+                return;
+            }
+            int amplifier = Math.min(GrudgeGazeEffect.MAX_AMPLIFIER, elapsed / GAZE_EROSION_STEP_TICKS);
+            player.addEffect(new MobEffectInstance(
+                    Spd.GRUDGE_GAZE, GrudgeGazeEffect.REFRESH_TICKS, amplifier, false, true, true));
+        }
+    }
+
+    /**
+     * 对视走位：走到玩家视线正前方去，让玩家「一抬头就自然看见它」。
+     *
+     * <p><b>为什么它可以持有 MOVE 旗标</b>（上一版正是栽在旗标上，这里逐条说明）：</p>
+     * <ul>
+     *   <li>它只在 {@code getTarget() == null} 时运行，而 {@code MeleeAttackGoal}(4)、
+     *       {@code BlinkGoal}(3)、{@code DiveGoal}(3) <b>全部以「有目标」为前提</b>，
+     *       所以它运行期间这三位根本不可能在跑 —— 不存在「优先级 3 的 MOVE 压死优先级 4 的近战」。</li>
+     *   <li>它只占 MOVE，不占 LOOK：朝向由 {@link GazeGoal} 用 {@code getLookControl()} 直接写。</li>
+     *   <li>一旦有了目标（对视达成 / 挨打 / 猎物 AI 选中别的生物），下一 tick 的清理阶段就会
+     *       结束它并释放 MOVE，而 {@code GoalSelector} 的清理阶段排在更新阶段之前，
+     *       所以 {@code MeleeAttackGoal} 能在同一 tick 立刻接管。</li>
+     *   <li>对视已经建立时它<b>继续运行但站定不动</b>：MOVE 旗标一直被占着，
+     *       {@code RandomStrollGoal}(6) 就没法在「对瞪」的时候把怨骸末影领走。</li>
+     * </ul>
+     *
+     * <p>找不到落点或路走不通（玩家对着墙、落点在断路对面）时：先按
+     * {@value #SPOT_RECOMPUTE_INTERVAL} tick 的节奏重算，连续 {@value #SPOT_GIVEUP_ATTEMPTS} 次失败
+     * 后进入 {@value #SPOT_GIVEUP_TICKS} tick 的「放弃精确走位」冷却 —— 冷却期间退化成直线扑向玩家
+     * （正常的追击），冷却结束再重新尝试走位。</p>
+     */
+    private static final class SeekGazeGoal extends Goal {
+        /** 隔多少 tick 重算一次落点（也是扫方块的节奏，避免每 tick 扫描）。 */
+        private static final int SPOT_RECOMPUTE_INTERVAL = 10;
+        /** 距离落点多近算「已经站进它的视野」。 */
+        private static final double SPOT_REACHED_SQR = 2.25D;
+        /** 连续失败多少次就放弃精确走位。 */
+        private static final int SPOT_GIVEUP_ATTEMPTS = 8;
+        /** 放弃精确走位、改为直线扑向玩家的时长（tick）。 */
+        private static final int SPOT_GIVEUP_TICKS = 100;
+
+        private final GrievewraithEntity wraith;
+
+        /** 当前盯着的落点。 */
+        @Nullable
+        private BlockPos spot;
+
+        /** 上次重算落点的 tick。 */
+        private int lastSpotTick;
+
+        /** 连续「算不出落点 / 走不到落点」的次数。 */
+        private int spotFailures;
+
+        /** >0 表示正在放弃精确走位的冷却中。 */
+        private int giveUpTicks;
+
+        private SeekGazeGoal(GrievewraithEntity wraith) {
+            this.wraith = wraith;
+            this.setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            // 有目标就让位给近战 / 闪现 / 俯冲（这是不饿死 MeleeAttackGoal(4) 的关键）。
+            return this.wraith.getTarget() == null && this.wraith.gazeCandidate() != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void stop() {
+            this.spot = null;
+            this.spotFailures = 0;
+            this.giveUpTicks = 0;
+            this.wraith.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            Player player = this.wraith.gazeCandidate();
+            if (player == null) {
+                return;
+            }
+            if (this.wraith.isGazing()) {
+                // 对视已经建立：站定对瞪（继续占着 MOVE，别让游荡行为把它带走）。
+                this.wraith.getNavigation().stop();
+                return;
+            }
+            seek(player);
+        }
+
+        private void seek(Player player) {
+            if (this.giveUpTicks > 0) {
+                // 放弃精确走位的冷却期：退化成普通的直线追击（仍然是它在主动贴上去，只是不挑位置）。
+                this.giveUpTicks--;
+                if (this.wraith.getNavigation().isDone()) {
+                    this.wraith.getNavigation().moveTo(player, VIEW_SPOT_SPEED);
+                }
+                return;
+            }
+            // 没到重算时间就什么都不做：要么还在走向落点，要么已经站在落点上等玩家抬头。
+            if (this.wraith.tickCount - this.lastSpotTick < SPOT_RECOMPUTE_INTERVAL) {
+                return;
+            }
+            this.lastSpotTick = this.wraith.tickCount;
+            BlockPos fresh = this.wraith.findViewSpot(player);
+            if (fresh == null) {
+                this.spot = null;
+                countFailure();
+                return;
+            }
+            this.spot = fresh;
+            if (this.wraith.position().distanceToSqr(Vec3.atBottomCenterOf(fresh)) <= SPOT_REACHED_SQR) {
+                // 已经站进玩家视野：原地等它抬头即可。
+                this.spotFailures = 0;
+                return;
+            }
+            if (this.wraith.getNavigation()
+                    .moveTo(fresh.getX() + 0.5D, fresh.getY(), fresh.getZ() + 0.5D, VIEW_SPOT_SPEED)) {
+                this.spotFailures = 0;
+                return;
+            }
+            countFailure();
+        }
+
+        private void countFailure() {
+            if (++this.spotFailures >= SPOT_GIVEUP_ATTEMPTS) {
+                this.spotFailures = 0;
+                this.spot = null;
+                this.giveUpTicks = SPOT_GIVEUP_TICKS;
+                this.wraith.getNavigation().stop();
             }
         }
     }
