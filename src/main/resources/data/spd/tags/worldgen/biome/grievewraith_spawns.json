@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "spd:grudge_grove",
+    "spd:abyssal_grudge_sea",
+    "minecraft:desert",
+    "#minecraft:is_badlands"
+  ]
+}

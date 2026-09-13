@@ -20,20 +20,25 @@ import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
+import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.DrowningGrudgeEffect;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
+import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.effect.HatredEffect;
+import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
+import com.example.spd.entity.AwakenedGrievewraithEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeSense;
+import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -42,6 +47,7 @@ import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
 import com.example.spd.worldgen.GrievetangleKelpFeature;
+import com.example.spd.worldgen.GrievewraithNestFeature;
 import com.example.spd.worldgen.HateveinSeaPickleFeature;
 import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
@@ -281,6 +287,15 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, GrudgeInjectionEffect> GRUDGE_INJECTION = MOB_EFFECTS.register(
             "grudge_injection",
             GrudgeInjectionEffect::new);
+    public static final DeferredHolder<MobEffect, GrudgeGazeEffect> GRUDGE_GAZE = MOB_EFFECTS.register(
+            "grudge_gaze",
+            GrudgeGazeEffect::new);
+    public static final DeferredHolder<MobEffect, MindErosionEffect> MIND_EROSION = MOB_EFFECTS.register(
+            "mind_erosion",
+            MindErosionEffect::new);
+    public static final DeferredHolder<MobEffect, BleedEffect> BLEED = MOB_EFFECTS.register(
+            "bleed",
+            BleedEffect::new);
     public static final DeferredItem<PurifyingWaterItem> PURIFYING_WATER = ITEMS.registerItem(
             "purifying_water",
             PurifyingWaterItem::new,
@@ -361,6 +376,28 @@ public final class Spd {
                             .clientTrackingRange(6)
                             .updateInterval(4)
                             .build("grudge_flesh_chunk"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrievewraithEntity>> GRIEVEWRAITH =
+            ENTITY_TYPES.register(
+                    "grievewraith",
+                    () -> EntityType.Builder.of(GrievewraithEntity::new, MobCategory.MONSTER)
+                            .sized(0.6F, 2.7F)
+                            .eyeHeight(2.4F)
+                            .clientTrackingRange(10)
+                            .build("grievewraith"));
+    public static final DeferredItem<DeferredSpawnEggItem> GRIEVEWRAITH_SPAWN_EGG = ITEMS.register(
+            "grievewraith_spawn_egg",
+            () -> new DeferredSpawnEggItem(GRIEVEWRAITH, 0x3A0A0C, 0x8E1F17, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<AwakenedGrievewraithEntity>>
+            AWAKENED_GRIEVEWRAITH = ENTITY_TYPES.register(
+                    "awakened_grievewraith",
+                    () -> EntityType.Builder.of(AwakenedGrievewraithEntity::new, MobCategory.MONSTER)
+                            .sized(0.9F, 4.05F)
+                            .eyeHeight(3.6F)
+                            .clientTrackingRange(10)
+                            .build("awakened_grievewraith"));
+    public static final DeferredItem<DeferredSpawnEggItem> AWAKENED_GRIEVEWRAITH_SPAWN_EGG = ITEMS.register(
+            "awakened_grievewraith_spawn_egg",
+            () -> new DeferredSpawnEggItem(AWAKENED_GRIEVEWRAITH, 0x1A0507, 0xC0281F, new Item.Properties()));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -485,6 +522,9 @@ public final class Spd {
     public static final DeferredHolder<Feature<?>, HateveinSeaPickleFeature> HATEVEIN_SEA_PICKLE_FEATURE =
             FEATURES.register("hatevein_sea_pickle",
                     () -> new HateveinSeaPickleFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, GrievewraithNestFeature> GRIEVEWRAITH_NEST_FEATURE =
+            FEATURES.register("grievewraith_nest",
+                    () -> new GrievewraithNestFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, DarkGoldSiltLayerFeature> DARK_GOLD_SILT_LAYER_FEATURE =
             FEATURES.register("dark_gold_silt_layer",
                     () -> new DarkGoldSiltLayerFeature(NoneFeatureConfiguration.CODEC));
@@ -547,6 +587,8 @@ public final class Spd {
                         output.accept(GRUDGE_GUARDIAN_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
+                        output.accept(GRIEVEWRAITH_SPAWN_EGG);
+                        output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -606,6 +648,8 @@ public final class Spd {
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
         event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
+        event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
+        event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -644,6 +688,13 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrudgeRemainsCrawlerEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // 怨骸末影：感染群系、亮度 ≤ 7、Y ≤ 40（设计稿 §4.1）。
+        event.register(
+                GRIEVEWRAITH.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                GrievewraithEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 

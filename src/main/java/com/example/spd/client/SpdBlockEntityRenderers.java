@@ -3,7 +3,9 @@ package com.example.spd.client;
 import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
+import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
+import com.example.spd.client.renderer.GrievewraithRenderer;
 import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
@@ -33,6 +35,10 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(
                 Spd.GRUDGE_FLESH_CHUNK.get(),
                 GrudgeFleshChunkRenderer::new);
+        event.registerEntityRenderer(Spd.GRIEVEWRAITH.get(), GrievewraithRenderer::new);
+        event.registerEntityRenderer(
+                Spd.AWAKENED_GRIEVEWRAITH.get(),
+                AwakenedGrievewraithRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);
