@@ -318,9 +318,9 @@ spd:grudge_shrine_bricks
 | 水面及以上的表层 | 抱有恨意的草方块 |
 | 水下表层 | 怨壤 |
 | 表层以下 1～3 格 | 怨壤 |
-| 更深 | 回退到原版规则（石头、深板岩、基岩等保持不变） |
+| 更深 | 怨蚀岩；深板岩层替换为怨渊板岩（基岩层仍由原版规则生成） |
 
-因此矿石仍然替换原版石头/深板岩，不会与怨蚀岩等自定义石块冲突。
+整条岩石柱都被替换，因此两种石块同时加入了 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables`：矿石以及泥土、砂砾、花岗岩、闪长岩、安山岩、凝灰岩团簇照常在感染群系的地下生成。
 
 ### 世界生成内容
 
@@ -386,7 +386,7 @@ spd:grudge_shrine_bricks
 
 ### 地形与植被
 
-地表规则把海床表层与表层以下替换为**黯蚀黑砂**；再通过特征生成怨流沙斑块、血髓珊瑚、珊瑚扇与怨绞藻森林。
+地表规则把海床表层与表层以下替换为**黯蚀黑砂**，海床以下的岩石柱则与怨林相同：石头替换为怨蚀岩、深板岩替换为怨渊板岩；再通过特征生成怨流沙斑块、血髓珊瑚、珊瑚扇与怨绞藻森林。
 
 | 内容 | 特征 ID | 生成方式 |
 | --- | --- | --- |
@@ -395,7 +395,7 @@ spd:grudge_shrine_bricks
 | 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 每区块 10 次尝试 |
 | 血髓珊瑚块 | `spd:bloodmarrow_coral_blocks` | 每区块 8 簇，直接嵌进黯蚀黑砂海床 |
 | 怨流沙斑块 | `spd:grudge_quicksand_patch` | 每区块 4 次，替换海床表层 |
-| 怨渊板岩矿脉 | `spd:grudge_abyssal_deepslate_blob` | 地下 8 簇、大小 33，Y −64～16，替换深板岩 |
+| 怨渊板岩矿脉 | `spd:grudge_abyssal_deepslate_blob` | 地下 8 簇、大小 33，Y −64～16，替换深板岩（深板岩层现已整体为怨渊板岩，因此该特征不再产生可见变化） |
 | 液金涌泉 | `spd:quicksilver_vents` | 每区块 1 次尝试、1/14 概率 |
 | 沉没的怨祠 | `spd:sunken_grievetemple` | 每区块 1 次尝试、1/40 概率 |
 
@@ -430,6 +430,21 @@ spd:grudge_shrine_bricks
 | 模型 | 复用怨渊溺尸的 GeckoLib 骨骼与动画，使用独立的金属化贴图 |
 | 特性 | 命中生物时直接施加 20 秒两级“溺怨”，把玩家更快推向幻觉状态 |
 
+## 感染群系岩石替换
+
+怨林与怨渊海（统称“感染群系”）的整条岩石柱都会被替换：
+
+| 原版方块 | 替换为 | 说明 |
+| --- | --- | --- |
+| 石头 | 怨蚀岩 `spd:grudge_eroded_rock` | 属性基于石头，挖掘手感与原版石头一致 |
+| 深板岩 | 怨渊板岩 `spd:grudge_abyssal_deepslate` | 分层曲线与原版深板岩完全相同 |
+
+- 分层沿用原版 `minecraft:overworld` 中的 `minecraft:deepslate` 随机梯度：Y ≤ 0 恒为深板岩层、Y ≥ 8 恒为石头层、中间随机过渡，因此替换边界与原版深板岩逐块一致。
+- 基岩层不受影响：`minecraft:bedrock_floor` 曲线范围内模组规则不返回方块状态，交还原版规则处理。
+- 水、空气、泥土、矿物等方块不受影响——地表规则只作用于噪声默认方块（主世界即石头）。
+- 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及泥土/砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成。
+- 副作用：怨蚀蠹虫“把普通石头侵蚀成孕怨蚀岩”的逻辑只识别原版石头，感染群系地下没有可供侵蚀的目标。
+
 ## 世界生成与刷怪现状
 
 | 内容 | 当前状态 |
@@ -443,7 +458,7 @@ spd:grudge_shrine_bricks
 | 怨渊溺尸 | 已注入主世界刷怪表（Y≤30），并在怨渊海额外注入权重 70 |
 | 怨骸守卫者 | 仅注入怨渊海刷怪表（水中、Y≤40） |
 | 怨蚀蠹虫 | 未注入生物群系刷怪表，仅能通过刷怪蛋或孕怨蚀岩爆发出现 |
-| 孕怨蚀岩、怨渍块、怨蚀岩（地下） | 暂未配置世界生成 |
+| 孕怨蚀岩、怨渍块 | 暂未配置世界生成（怨蚀岩已作为感染群系的地下岩石本体，见《感染群系岩石替换》） |
 
 “浅水只出现怨骸僵尸”不是额外转换规则：当前实现是用 `Y≤30` 阻止怨渊溺尸在更高位置生成，而怨骸僵尸仍需站在感染方块上并满足陆地怪物生成条件。
 
@@ -527,6 +542,7 @@ spd:grudge_guardian              spd:grudge_guardian_spawn_egg
 - 怨骸僵尸、怨烬尸壳和怨渊溺尸已加入原版 `undead` 与 `zombies` 实体标签。
 - 怨髓原木、恨芒叶及六种常规矿石分别接入了对应的原版方块/物品标签，便于其他模组及配方识别。
 - 怨林群系通过 TerraBlender `Regions.register` 注入主世界，地表使用 `SurfaceRuleManager.addSurfaceRules` 注册的命名空间规则；区域与地表规则都在 `FMLCommonSetupEvent` 的 `enqueueWork` 中登记，以确保方块已完成注册。
+- 感染群系的岩石替换同样由 `SpdSurfaceRules` 的命名空间规则完成：TerraBlender 会让命名空间规则先于原版规则求值，仅在返回 `null` 时回退原版，因此深板岩分层与基岩曲线都由模组规则按原版参数复刻（复用 `minecraft:deepslate` 与 `minecraft:bedrock_floor` 的随机名，保证边界逐块一致）。
 - 怨渊海的怨绞藻、液金涌泉与沉没怨祠都使用自定义 `Feature`（`spd:grievetangle_kelp`、`spd:quicksilver_vent`、`spd:sunken_grievetemple`），其余内容全部由数据包特征实现。
 - 溺怨与干渴一样使用客户端全屏后处理（`shaders/post/drowning_grudge.json` + `shaders/program/drowning_grudge.fsh`）。后处理优先级为：干渴 > 溺怨满级 > 噬怨肉颚。
 - 怨骸守卫者复用怨渊溺尸的 GeckoLib 骨骼与动画（`geo/mold_drowned.geo.json`），只替换贴图与属性，因此不额外增加模型资源。
