@@ -35,7 +35,7 @@
     [],
     [],
     [
-      "minecraft:ore_dirt",
+      "spd:hateful_dirt_ore",
       "minecraft:ore_gravel",
       "minecraft:ore_granite_upper",
       "minecraft:ore_granite_lower",

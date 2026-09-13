@@ -417,6 +417,7 @@ spd:grudge_abyssal_deepslate
 | 饱含恨意的青金石矿石 | `spd:hateful_lapis_ore` | 地下 2 簇，大小 6，Y −32～32 |
 | 饱含恨意的钻石矿石 | `spd:hateful_diamond_ore` | 地下 2 簇，大小 4，Y −48～16 |
 | 饱含恨意的绿宝石矿石 | `spd:hateful_emerald_ore` | 地下 6 簇，大小 3，Y −16～64 |
+| 抱有恨意的泥土 | `spd:hateful_dirt_ore` | 取代原版 `minecraft:ore_dirt`：地下 7 簇，大小 33，Y 0～160（参数与原版一致，只换产物） |
 
 上述矿石的 `discard_chance_on_air_exposure` 均为 0，即暴露在空气中也不会消失。怨林是“遗恨 → 留痕”与“赤怨矿脉 → 黯蚀液金”两条主线的唯一自然来源。
 
@@ -582,15 +583,16 @@ spd:grudge_abyssal_deepslate
 
 - 分层沿用原版 `minecraft:overworld` 中的 `minecraft:deepslate` 随机梯度：Y ≤ 0 恒为深板岩层、Y ≥ 8 恒为石头层、中间随机过渡，因此替换边界与原版深板岩逐块一致。
 - 基岩层不受影响：`minecraft:bedrock_floor` 曲线范围内模组规则不返回方块状态，交还原版规则处理。
-- 水、空气、泥土、矿物等方块不受影响——地表规则只作用于噪声默认方块（主世界即石头）。
-- 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及泥土/砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成。
+- 水、空气、矿物等方块不受影响——地表规则只作用于噪声默认方块（主世界即石头）。
+- 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成。
+- **泥土不生成**：原版 `minecraft:ore_dirt` 的目标谓词是 `#minecraft:base_stone_overworld`，而感染群系的岩石已被加入该标签，所以原本会在地下刷出真正的泥土团簇。两个感染群系的特征表已把 `minecraft:ore_dirt` 换成 `spd:hateful_dirt_ore`（`minecraft:ore`，size 33、count 7、Y 0～160，与原版参数完全一致，只把产物从 `minecraft:dirt` 换成 `spd:hateful_dirt`），因此感染群系里出现的泥土一律是**抱有恨意的泥土**。怨林树木自带的垫土同样使用 `spd:hateful_dirt`（见 `spd:grudge_grove_tree`）。
 - 怨蚀蠹虫的侵蚀目标改由 `spd:erodible_blocks` 标签给出（原版石头、怨蚀岩、怨渊板岩），因此它在感染群系地下仍能把岩石侵蚀成孕怨蚀岩。
 
 ## 世界生成与刷怪现状
 
 | 内容 | 当前状态 |
 | --- | --- |
-| 自定义矿石世界生成 | 已在怨林配置（7 种矿石）；怨渊海另有赤怨矿脉（涌泉伴生）、怨渊板岩矿脉与怨渊海岩层 |
+| 自定义矿石世界生成 | 已在怨林配置（7 种恨意矿石 + 抱有恨意的泥土团簇，取代原版泥土）；怨渊海另有赤怨矿脉（涌泉伴生）、怨渊板岩矿脉与怨渊海岩层 |
 | 自定义植物/地表世界生成 | 怨林：树木、草、怨棘、怨祠斑块、怨蚀岩与遗恨巨石；怨渊海：怨绞藻、血髓珊瑚（块/植株/珊瑚扇）、怨流沙斑块、黯蚀黑砂海床、黯金沉泥淤泥层与恨脉海刺簇 |
 | 自定义生物群系 | 怨林、怨渊海，均经 TerraBlender 注入主世界并带专属地表规则 |
 | 自定义结构 | 沉没的怨祠（怨渊海，1/40 概率）；原版海底神殿已被排除在怨渊海之外 |
@@ -674,6 +676,7 @@ spd:grudge_flesh_chunk
                 spd:hateful_iron_ore             spd:hateful_gold_ore
                 spd:hateful_redstone_ore         spd:hateful_lapis_ore
                 spd:hateful_diamond_ore          spd:hateful_emerald_ore
+                spd:hateful_dirt_ore
                 spd:grievetangle_kelp            spd:quicksilver_vent
                 spd:sunken_grievetemple          spd:bloodmarrow_coral_patch
                 spd:bloodmarrow_coral_fan        spd:bloodmarrow_coral_blocks
