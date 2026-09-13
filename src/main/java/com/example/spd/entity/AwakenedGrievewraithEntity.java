@@ -3,8 +3,12 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.effect.MindErosionEffect;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +17,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * 怨骸末影·觉醒态：设计稿 §6.2 的 Boss 形态。
@@ -36,6 +43,21 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     private static final float REAP_BLOCKED_DAMAGE = 6.0F;
     /** 体型倍数。 */
     private static final float AWAKENED_SCALE = 1.5F;
+
+    /** 飞行：目标眼部高度之上悬停多少格。 */
+    private static final double HOVER_ABOVE_EYES = 2.0D;
+    /** 高度修正的比例系数。 */
+    private static final double HOVER_LIFT = 0.08D;
+    /** 垂直速度上限（格/tick）。 */
+    private static final double MAX_VERTICAL_SPEED = 0.12D;
+
+    /**
+     * 飞行状态。
+     *
+     * <p>必须走同步数据：动画是在<b>客户端</b>选的，服务端字段客户端看不到，否则展翅/振翅永远不会播。</p>
+     */
+    private static final EntityDataAccessor<Boolean> DATA_FLYING =
+            SynchedEntityData.defineId(AwakenedGrievewraithEntity.class, EntityDataSerializers.BOOLEAN);
 
     public AwakenedGrievewraithEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -73,7 +95,11 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide || this.tickCount % 10 != 0) {
+        if (this.level().isClientSide) {
+            return;
+        }
+        updateFlight();
+        if (this.tickCount % 10 != 0) {
             return;
         }
         // 怨恨领域：一圈血色粒子，提示“这里不能传送”。
@@ -85,6 +111,50 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
                 server.sendParticles(ParticleTypes.DUST_PLUME, x, this.getY() + 0.3D, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
         }
+    }
+
+    /**
+     * 持续飞行：有目标时取消重力，把自己缓慢拉到目标眼部上方约两格处悬停，并借由地面寻路滑翔接近；
+     * 失去目标（或正在俯冲）就恢复重力落回地面。
+     *
+     * <p><b>已知简化</b>：这不是完整的三维飞行寻路（那需要替换 {@code MoveControl} + 飞行导航），
+     * 而是“悬停 + 滑翔接近”。俯冲期间主动让位，避免两套垂直速度互相打架。</p>
+     */
+    private void updateFlight() {
+        LivingEntity target = this.getTarget();
+        boolean wantsToFly = target != null && target.isAlive();
+        setFlying(wantsToFly);
+        this.setNoGravity(wantsToFly);
+        if (!wantsToFly || this.isDiving()) {
+            return;
+        }
+        Vec3 motion = this.getDeltaMovement();
+        double wanted = target.getEyeY() + HOVER_ABOVE_EYES;
+        double dy = Mth.clamp((wanted - this.getY()) * HOVER_LIFT, -MAX_VERTICAL_SPEED, MAX_VERTICAL_SPEED);
+        this.setDeltaMovement(motion.x, dy, motion.z);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_FLYING, false);
+    }
+
+    private void setFlying(boolean value) {
+        this.entityData.set(DATA_FLYING, value);
+    }
+
+    public boolean isFlying() {
+        return this.entityData.get(DATA_FLYING);
+    }
+
+    /** 飞行移动时振翅，悬停时保持展翅姿态。 */
+    @Override
+    protected RawAnimation selectAnimation(AnimationState<GrievewraithEntity> state) {
+        if (isFlying()) {
+            return state.isMoving() ? WING_FLAP : WING_SPREAD;
+        }
+        return super.selectAnimation(state);
     }
 
     /** 处决斩升级为怨恨收割。 */

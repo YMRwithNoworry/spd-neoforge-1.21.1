@@ -297,7 +297,7 @@
 | --- | --- |
 | 实体 ID | `spd:grievewraith`（基础与三种变种） |
 | 刷怪蛋 ID | `spd:grievewraith_spawn_egg` |
-| 模型 | 用户提供的 GeckoLib 骨骼 `geo/grievewraith.geo.json`，动画片段 `idle` / `walk` / `roar` |
+| 模型 | 用户提供的 GeckoLib 骨骼 `geo/grievewraith.geo.json`，动画片段 `idle` / `walk` / `roar` / `wing_spread` / `wing_flap` |
 | 生成 | 感染群系（怨林、怨渊海）以及沙漠 / 恶地；亮度 ≤ 7、Y ≤ 40；权重 8、每次 1 只 |
 | 变种 | `variant` 同步值 0 默认 / 1 溺怨 / 2 烬怨 / 3 藤怨，仅贴图与少量行为不同 |
 
@@ -329,7 +329,9 @@
 
 **音效**：模组首批自定义音频（此前所有声音都复用原版 `SoundEvents`）。四段 Ogg Vorbis 放在 `assets/spd/sounds/entity/grievewraith/`，由 `assets/spd/sounds.json` 映射，注册在 `SpdSounds` 里：待机（骨骼摩擦 + 液金滴落，走 `getAmbientSound`）、凝视锁定（心跳与金属嗡鸣，**锁定一开始就播放**，音频约 7.8 秒，覆盖 5 秒锁定并留有余韵）、怨恨闪现（金属撕裂 + 叹息）、死亡（骨架崩解 + 释然叹息，走 `getDeathSound`）。四段都带字幕。注意：Minecraft 用 JOrbis 解码，**只认 Ogg Vorbis、不认 MP3**，用户提供的 MP3 已用 ffmpeg（libvorbis，44.1 kHz 单声道）转码。
 
-> **尚未落地的部分**：觉醒态的“翅膀展开 + 持续飞行”因为提供的动画片段只有 `idle`/`walk`/`roar`、没有展翅动画，只实现了体型放大；设计稿里消耗怨骸末影掉落物的衍生物品（怨骸镰、怨恨滑翔翼、怨渊灯笼）也还没做。
+**翅膀与飞行**：动画文件里有 `wing_spread`（一次性播完停在最后一帧，对应 `hold_on_last_frame`）与 `wing_flap`（循环）两段。基础形态只在**俯冲**时展开翅膀滑翔；觉醒态则真正飞起来——只要有攻击目标就取消重力，把自己拉到目标眼部上方约两格处悬停、并借地面寻路滑翔接近，移动时振翅（`wing_flap`）、悬停时保持展翅（`wing_spread`），失去目标就落回地面。飞行状态走同步数据，否则渲染端选不出动画。**这是“悬停 + 滑翔”，不是完整的三维飞行寻路**（那需要替换 `MoveControl` 与飞行导航）。
+
+> **尚未落地的部分**：设计稿里消耗怨骸末影掉落物的衍生物品（怨骸镰、怨恨滑翔翼、怨渊灯笼）还没做。
 
 ## 状态效果
 

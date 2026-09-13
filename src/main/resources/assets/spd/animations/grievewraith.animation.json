@@ -4138,7 +4138,6 @@
 			}
 		},
 		"roar": {
-			"loop": false,
 			"animation_length": 2.6,
 			"bones": {
 				"上半身": {

@@ -48,6 +48,7 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -138,6 +139,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("roar");
+    /** 展翅：一次性播完并停在最后一帧（对应动画文件里的 {@code hold_on_last_frame}）。 */
+    protected static final RawAnimation WING_SPREAD = RawAnimation.begin().thenPlayAndHold("wing_spread");
+    /** 振翅：循环播放，飞行移动时使用。 */
+    protected static final RawAnimation WING_FLAP = RawAnimation.begin().thenLoop("wing_flap");
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -504,15 +509,23 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state -> {
-            if (this.roarTicks > 0) {
-                state.setAndContinue(ROAR);
-            } else if (state.isMoving()) {
-                state.setAndContinue(WALK);
-            } else {
-                state.setAndContinue(IDLE);
-            }
+            state.setAndContinue(selectAnimation(state));
             return PlayState.CONTINUE;
         }));
+    }
+
+    /**
+     * 选出当前该播的动画片段。觉醒态覆写它来切换展翅/振翅。
+     */
+    protected RawAnimation selectAnimation(AnimationState<GrievewraithEntity> state) {
+        if (this.roarTicks > 0) {
+            return ROAR;
+        }
+        if (this.diving) {
+            // 俯冲：展开萎缩的翅膀滑翔而下。
+            return WING_SPREAD;
+        }
+        return state.isMoving() ? WALK : IDLE;
     }
 
     @Override
