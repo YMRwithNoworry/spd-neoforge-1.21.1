@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "depth=0,spent=false": {
+      "model": "spd:block/grudge_abyssal_rock_shallow"
+    },
+    "depth=0,spent=true": {
+      "model": "spd:block/grudge_abyssal_rock_shallow"
+    },
+    "depth=1,spent=false": {
+      "model": "spd:block/grudge_abyssal_rock_deep"
+    },
+    "depth=1,spent=true": {
+      "model": "spd:block/grudge_abyssal_rock_deep"
+    }
+  }
+}

@@ -64,5 +64,9 @@
   "item.spd.purifying_water": "Purifying Water",
   "item.spd.purifying_water.desc": "Clears Drowning Grudge and prevents it from building up for 90 seconds",
   "item.spd.grudge_guardian_spawn_egg": "Grudge Guardian Spawn Egg",
-  "entity.spd.grudge_guardian": "Grudge Guardian"
+  "entity.spd.grudge_guardian": "Grudge Guardian",
+  "block.spd.grudge_abyssal_rock": "Grudge Abyssal Rock",
+  "block.spd.dark_eroded_sea_crystal": "Dark Eroded Sea Crystal",
+  "block.spd.dark_gold_silt": "Dark Gold Silt",
+  "block.spd.hatevein_sea_pickle": "Hatevein Sea-Pickle"
 }

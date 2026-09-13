@@ -64,7 +64,8 @@
       "minecraft:disk_sand",
       "minecraft:disk_clay",
       "minecraft:disk_gravel",
-      "spd:grudge_abyssal_deepslate_blob"
+      "spd:grudge_abyssal_deepslate_blob",
+      "spd:grudge_abyssal_rock_blob"
     ],
     [],
     [
@@ -81,6 +82,9 @@
       "spd:grievetangle_kelp_forest"
     ],
     [
+      "spd:grudge_abyssal_rock_seabed",
+      "spd:dark_gold_silt_layer",
+      "spd:hatevein_sea_pickle",
       "minecraft:freeze_top_layer"
     ]
   ],

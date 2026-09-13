@@ -4,9 +4,12 @@ import com.mojang.logging.LogUtils;
 import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.BlightGritBlock;
 import com.example.spd.block.DarkErodedLiquidGoldBlock;
+import com.example.spd.block.DarkErodedSeaCrystalBlock;
+import com.example.spd.block.DarkGoldSiltBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.GrievetangleKelpBlock;
 import com.example.spd.block.GrievetangleKelpPlantBlock;
+import com.example.spd.block.GrudgeAbyssalRockBlock;
 import com.example.spd.block.GrudgeFleshJawBlock;
 import com.example.spd.block.GrudgeEntanglingVineBlock;
 import com.example.spd.block.GrudgeFineGrassBlock;
@@ -15,6 +18,7 @@ import com.example.spd.block.GrudgeShortGrassBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
+import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.DrowningGrudgeEffect;
 import com.example.spd.effect.HysteriaEffect;
@@ -32,7 +36,9 @@ import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
+import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
 import com.example.spd.worldgen.GrievetangleKelpFeature;
+import com.example.spd.worldgen.HateveinSeaPickleFeature;
 import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import net.minecraft.core.registries.Registries;
@@ -62,12 +68,14 @@ import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -404,6 +412,56 @@ public final class Spd {
     public static final DeferredItem<BlockItem> DARK_ERODED_LIQUID_GOLD_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("dark_eroded_liquid_gold_block", DARK_ERODED_LIQUID_GOLD_BLOCK);
 
+    // ------------------------------------------------------------------
+    // 怨渊海新方块（abyssal grudge sea building blocks）
+    // ------------------------------------------------------------------
+    public static final DeferredBlock<GrudgeAbyssalRockBlock> GRUDGE_ABYSSAL_ROCK = BLOCKS.register(
+            "grudge_abyssal_rock",
+            () -> new GrudgeAbyssalRockBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .sound(SoundType.GRAVEL)
+                    .strength(0.6F, 0.6F)));
+    public static final DeferredItem<BlockItem> GRUDGE_ABYSSAL_ROCK_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_abyssal_rock", GRUDGE_ABYSSAL_ROCK);
+
+    public static final DeferredBlock<DarkErodedSeaCrystalBlock> DARK_ERODED_SEA_CRYSTAL = BLOCKS.register(
+            "dark_eroded_sea_crystal",
+            () -> new DarkErodedSeaCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(1.5F, 6.0F)
+                    .requiresCorrectToolForDrops()));
+    public static final DeferredItem<BlockItem> DARK_ERODED_SEA_CRYSTAL_ITEM =
+            ITEMS.registerSimpleBlockItem("dark_eroded_sea_crystal", DARK_ERODED_SEA_CRYSTAL);
+
+    public static final DeferredBlock<DarkGoldSiltBlock> DARK_GOLD_SILT = BLOCKS.register(
+            "dark_gold_silt",
+            () -> new DarkGoldSiltBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SAND)
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .sound(SoundType.SAND)
+                    .speedFactor(0.85F)));
+    public static final DeferredItem<BlockItem> DARK_GOLD_SILT_ITEM =
+            ITEMS.registerSimpleBlockItem("dark_gold_silt", DARK_GOLD_SILT);
+
+    public static final DeferredBlock<HateveinSeaPickleBlock> HATEVEIN_SEA_PICKLE = BLOCKS.register(
+            "hatevein_sea_pickle",
+            () -> new HateveinSeaPickleBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .lightLevel(state -> HateveinSeaPickleBlock.isDead(state)
+                            ? 0
+                            : 3 + 3 * state.getValue(HateveinSeaPickleBlock.PICKLES))
+                    .sound(SoundType.SLIME_BLOCK)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)));
+    public static final DeferredItem<BlockItem> HATEVEIN_SEA_PICKLE_ITEM =
+            ITEMS.registerSimpleBlockItem("hatevein_sea_pickle", HATEVEIN_SEA_PICKLE);
+
+    public static final DeferredHolder<Feature<?>, HateveinSeaPickleFeature> HATEVEIN_SEA_PICKLE_FEATURE =
+            FEATURES.register("hatevein_sea_pickle",
+                    () -> new HateveinSeaPickleFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, DarkGoldSiltLayerFeature> DARK_GOLD_SILT_LAYER_FEATURE =
+            FEATURES.register("dark_gold_silt_layer",
+                    () -> new DarkGoldSiltLayerFeature(NoneFeatureConfiguration.CODEC));
+
     public static final DeferredHolder<Feature<?>, GrievetangleKelpFeature> GRIEVETANGLE_KELP_FEATURE =
             FEATURES.register("grievetangle_kelp", () -> new GrievetangleKelpFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, QuicksilverVentFeature> QUICKSILVER_VENT_FEATURE =
@@ -474,6 +532,10 @@ public final class Spd {
                         output.accept(BLOODMARROW_CORAL_ITEM);
                         output.accept(BLOODMARROW_CORAL_FAN_ITEM);
                         output.accept(DARK_ERODED_LIQUID_GOLD_BLOCK_ITEM);
+                        output.accept(GRUDGE_ABYSSAL_ROCK_ITEM);
+                        output.accept(DARK_ERODED_SEA_CRYSTAL_ITEM);
+                        output.accept(DARK_GOLD_SILT_ITEM);
+                        output.accept(HATEVEIN_SEA_PICKLE_ITEM);
                         output.accept(PURIFYING_WATER);
                     })
                     .build());

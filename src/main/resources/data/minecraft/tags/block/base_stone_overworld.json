@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "spd:grudge_eroded_rock",
-    "spd:grudge_abyssal_deepslate"
+    "spd:grudge_abyssal_deepslate",
+    "spd:grudge_abyssal_rock"
   ]
 }

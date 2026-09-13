@@ -64,5 +64,9 @@
   "item.spd.purifying_water": "净水药水",
   "item.spd.purifying_water.desc": "清除溺怨，并在 90 秒内免疫溺怨积累",
   "item.spd.grudge_guardian_spawn_egg": "怨骸守卫者刷怪蛋",
-  "entity.spd.grudge_guardian": "怨骸守卫者"
+  "entity.spd.grudge_guardian": "怨骸守卫者",
+  "block.spd.grudge_abyssal_rock": "怨渊海岩",
+  "block.spd.dark_eroded_sea_crystal": "黯蚀海晶石",
+  "block.spd.dark_gold_silt": "黯金沉泥",
+  "block.spd.hatevein_sea_pickle": "恨脉海刺"
 }

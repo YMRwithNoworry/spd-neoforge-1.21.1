@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "pickles=1,waterlogged=false": [
+      {
+        "model": "spd:block/dead_hatevein_sea_pickle"
+      },
+      {
+        "model": "spd:block/dead_hatevein_sea_pickle",
+        "y": 90
+      },
+      {
+        "model": "spd:block/dead_hatevein_sea_pickle",
+        "y": 180
+      },
+      {
+        "model": "spd:block/dead_hatevein_sea_pickle",
+        "y": 270
+      }
+    ],
+    "pickles=1,waterlogged=true": [
+      {
+        "model": "spd:block/hatevein_sea_pickle"
+      },
+      {
+        "model": "spd:block/hatevein_sea_pickle",
+        "y": 90
+      },
+      {
+        "model": "spd:block/hatevein_sea_pickle",
+        "y": 180
+      },
+      {
+        "model": "spd:block/hatevein_sea_pickle",
+        "y": 270
+      }
+    ],
+    "pickles=2,waterlogged=false": [
+      {
+        "model": "spd:block/two_dead_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/two_dead_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/two_dead_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/two_dead_hatevein_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=2,waterlogged=true": [
+      {
+        "model": "spd:block/two_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/two_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/two_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/two_hatevein_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=3,waterlogged=false": [
+      {
+        "model": "spd:block/three_dead_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/three_dead_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/three_dead_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/three_dead_hatevein_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=3,waterlogged=true": [
+      {
+        "model": "spd:block/three_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/three_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/three_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/three_hatevein_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=4,waterlogged=false": [
+      {
+        "model": "spd:block/four_dead_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/four_dead_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/four_dead_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/four_dead_hatevein_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=4,waterlogged=true": [
+      {
+        "model": "spd:block/four_hatevein_sea_pickles"
+      },
+      {
+        "model": "spd:block/four_hatevein_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "spd:block/four_hatevein_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "spd:block/four_hatevein_sea_pickles",
+        "y": 270
+      }
+    ]
+  }
+}

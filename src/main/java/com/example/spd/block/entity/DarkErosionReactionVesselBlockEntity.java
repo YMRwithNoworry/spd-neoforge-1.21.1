@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -45,6 +46,20 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public static final int PROCESS_TIME = 200;
     private static final int COAL_BURN_TIME = 1600;
     private static final int THORNS_PER_CONDENSATE = 4;
+
+    /** 黯金沉泥的产矿概率：30% 出 1 个模组矿石，70% 什么都不出（PLAN §5.3 改动点 1）。 */
+    private static final float ORE_OUTPUT_CHANCE = 0.3F;
+
+    /** 黯金沉泥的产矿表：赤怨矿脉 + 六种恨意矿 = 7 种，等概率（数组长度即种类数）。 */
+    private static final Item[] ORE_OUTPUTS = {
+            Spd.SCARLET_GRUDGE_ORE_ITEM.get(),
+            Spd.HATEFUL_EMERALD_ORE_ITEM.get(),
+            Spd.HATEFUL_REDSTONE_ORE_ITEM.get(),
+            Spd.HATEFUL_DIAMOND_ORE_ITEM.get(),
+            Spd.HATEFUL_IRON_ORE_ITEM.get(),
+            Spd.HATEFUL_LAPIS_ORE_ITEM.get(),
+            Spd.HATEFUL_GOLD_ORE_ITEM.get(),
+    };
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -97,6 +112,15 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private boolean canProcess() {
+        // 改动点 4：黯金沉泥的实际产出在完成时才掷骰，这里只要求存在空输出槽（PLAN §5.3 / §8-R7）。
+        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+            for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+                if (getItem(slot).isEmpty()) {
+                    return true;
+                }
+            }
+            return false;
+        }
         ItemStack result = getProcessResult();
         if (result.isEmpty()) {
             return false;
@@ -113,6 +137,25 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private void completeProcess() {
+        // 改动点 5：黯金沉泥在消耗输入之后才掷骰，30% 出 1 个模组矿石（7 种等概率），70% 无产出。
+        ItemStack input = getItem(INPUT_SLOT);
+        if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+            input.shrink(1);
+            if (input.isEmpty()) {
+                setItem(INPUT_SLOT, ItemStack.EMPTY);
+            }
+            setChanged();
+            if (level != null && level.random.nextFloat() < ORE_OUTPUT_CHANCE) {
+                ItemStack rolled = ORE_OUTPUTS[level.random.nextInt(ORE_OUTPUTS.length)].getDefaultInstance();
+                for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+                    if (getItem(slot).isEmpty()) {
+                        setItem(slot, rolled);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
         ItemStack result = getProcessResult();
         int requiredInputCount = getRequiredInputCount();
         if (result.isEmpty() || getItem(INPUT_SLOT).getCount() < requiredInputCount) {
@@ -149,6 +192,11 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get())
                 && getItem(INPUT_SLOT).getCount() >= THORNS_PER_CONDENSATE) {
             return Spd.GRUDGE_CONDENSATE.get().getDefaultInstance();
+        }
+        // 改动点 3：黯金沉泥只在这里给一个“代表物”（赤怨矿脉），保证旧路径不会因为结果为空而失效；
+        // 实际产出由 completeProcess() 的掷骰分支接管（PLAN §5.3 改动点 3）。
+        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+            return ORE_OUTPUTS[0].getDefaultInstance();
         }
         return ItemStack.EMPTY;
     }
@@ -282,10 +330,12 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
+        // 改动点 2：输入白名单追加黯金沉泥（PLAN §5.3 改动点 2）。
         return slot == INPUT_SLOT
                 ? stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
                         || stack.is(Spd.GRUDGE_CONDENSATE.get())
                         || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
+                        || stack.is(Spd.DARK_GOLD_SILT_ITEM.get())
                 : slot == FUEL_SLOT && stack.is(Items.COAL);
     }
 
