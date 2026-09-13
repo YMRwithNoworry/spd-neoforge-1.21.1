@@ -455,6 +455,10 @@ spd:grudge_abyssal_deepslate
 
 整条岩石柱都被替换，因此两种石块同时加入了 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables`：矿石以及泥土、砂砾、花岗岩、闪长岩、安山岩、凝灰岩团簇照常在感染群系的地下生成。
 
+**地表不再冒出矿石**：感染群系的地表是裸岩，而岩石又可以被矿石替换，于是原版矿石会直接长在地面上（`ore_iron_upper` 的高度范围是 Y 80～384、`ore_coal_lower` 是 Y 0～192，都覆盖地表高度），看起来像地上凭空冒出一块铁矿。修法不是删掉矿石，而是给矿石的放置参数追加 `minecraft:surface_relative_threshold_filter`：该谓词的 `min_inclusive`/`max_inclusive` 是**相对地表高度的偏移**（判定式为 `地表 + min ≤ y ≤ 地表 + max`），所以 `max_inclusive: -8` 就表示“必须位于地表以下至少 8 格”。`heightmap` 取 `OCEAN_FLOOR_WG`（世界生成期的固体地表、忽略水），因此怨渊海的海床也被当作地表，矿石不会贴着海床露出来。
+
+具体做法：16 个原版矿石的 placed_feature 在 `spd` 命名空间下做了同名副本（`spd:ore_iron_upper`、`spd:ore_diamond_buried` 等，内容只在 `placement` 末尾多这一项谓词），模组自己的 7 个矿石特征（`spd:scarlet_grudge_ore` 与六个 `spd:hateful_*_ore`）则直接就地追加；两个群系的特征表已全部改用这些副本。**地下矿石的分布保持不变**，只是靠近地表的那些被拒掉了。砂砾 / 花岗岩 / 闪长岩 / 安山岩 / 凝灰岩这 8 种岩石团簇**没有**加过滤，如果也想让它们不露头，说一声即可。
+
 ### 世界生成内容
 
 | 内容 | 特征 ID | 生成方式 |
@@ -640,7 +644,7 @@ spd:grudge_abyssal_deepslate
 - 分层沿用原版 `minecraft:overworld` 中的 `minecraft:deepslate` 随机梯度：Y ≤ 0 恒为深板岩层、Y ≥ 8 恒为石头层、中间随机过渡，因此替换边界与原版深板岩逐块一致。
 - 基岩层不受影响：`minecraft:bedrock_floor` 曲线范围内模组规则不返回方块状态，交还原版规则处理。
 - 水、空气、矿物等方块不受影响——地表规则只作用于噪声默认方块（主世界即石头）。
-- 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成。
+- 由于岩石本体被替换，两种石块已加入原版 `#minecraft:base_stone_overworld`、`#minecraft:stone_ore_replaceables` 与 `#minecraft:deepslate_ore_replaceables` 标签，保证矿石及砂砾/花岗岩/闪长岩/安山岩/凝灰岩团簇仍然生成；同时已给全部矿石追加"至少位于地表以下 8 格"的过滤，避免它们在地表裸岩上冒头（详见下文《感染群系岩石替换》）。
 - **泥土不生成**：原版 `minecraft:ore_dirt` 的目标谓词是 `#minecraft:base_stone_overworld`，而感染群系的岩石已被加入该标签，所以原本会在地下刷出真正的泥土团簇。两个感染群系的特征表已把 `minecraft:ore_dirt` 换成 `spd:hateful_dirt_ore`（`minecraft:ore`，size 12、count 7、Y 0～160，放置参数照抄原版，只把产物从 `minecraft:dirt` 换成 `spd:hateful_dirt`，并把团块尺寸从 33 收到 12），因此感染群系里出现的泥土一律是**抱有恨意的泥土**。怨林树木自带的垫土同样使用 `spd:hateful_dirt`（见 `spd:grudge_grove_tree`）。
 - 怨蚀蠹虫的侵蚀目标改由 `spd:erodible_blocks` 标签给出（原版石头、怨蚀岩、怨渊板岩），因此它在感染群系地下仍能把岩石侵蚀成孕怨蚀岩。
 
