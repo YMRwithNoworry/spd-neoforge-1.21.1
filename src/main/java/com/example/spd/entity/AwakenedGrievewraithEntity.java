@@ -44,12 +44,18 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     /** 体型倍数。 */
     private static final float AWAKENED_SCALE = 1.5F;
 
-    /** 飞行：目标眼部高度之上悬停多少格。 */
-    private static final double HOVER_ABOVE_EYES = 2.0D;
-    /** 高度修正的比例系数。 */
-    private static final double HOVER_LIFT = 0.08D;
+    /** 飞行：目标眼部高度之上悬停多少格。压低一点，既更像“罩在你头上”，也保证够得着目标。 */
+    private static final double HOVER_ABOVE_EYES = 1.5D;
+    /** 高度修正的比例系数（调高让它升降更跟手）。 */
+    private static final double HOVER_LIFT = 0.12D;
     /** 垂直速度上限（格/tick）。 */
-    private static final double MAX_VERTICAL_SPEED = 0.12D;
+    private static final double MAX_VERTICAL_SPEED = 0.18D;
+    /** 飞行时的最大水平速度（格/tick），约 5.6 格/秒。 */
+    private static final double FLY_SPEED = 0.28D;
+    /** 接近目标时的减速系数：越近越慢，避免贴脸抖动。 */
+    private static final double APPROACH_GAIN = 0.18D;
+    /** 水平距离小于该值就停止推进、原地悬停开打。 */
+    private static final double STOP_DISTANCE = 2.5D;
 
     /**
      * 飞行状态。
@@ -128,10 +134,24 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         if (!wantsToFly || this.isDiving()) {
             return;
         }
-        Vec3 motion = this.getDeltaMovement();
+        // 高度：拉到目标眼部上方 HOVER_ABOVE_EYES 格处悬停。
         double wanted = target.getEyeY() + HOVER_ABOVE_EYES;
         double dy = Mth.clamp((wanted - this.getY()) * HOVER_LIFT, -MAX_VERTICAL_SPEED, MAX_VERTICAL_SPEED);
-        this.setDeltaMovement(motion.x, dy, motion.z);
+        // 水平：**主动**朝目标飞。原来只靠地面寻路推动，而地面寻路在取消了重力的空中生物身上推不动，
+        // 于是它只会原地悬停——既显得呆，动画也会因为“没在移动”而退回静态姿势。
+        double dx = target.getX() - this.getX();
+        double dz = target.getZ() - this.getZ();
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance > STOP_DISTANCE) {
+            double speed = Math.min(FLY_SPEED, distance * APPROACH_GAIN);
+            this.setDeltaMovement(dx / distance * speed, dy, dz / distance * speed);
+        } else {
+            // 已经贴上目标：只维持高度，原地悬停开打。
+            Vec3 motion = this.getDeltaMovement();
+            this.setDeltaMovement(motion.x, dy, motion.z);
+        }
+        // 飞行时不让地面寻路参与，免得和上面的直接速度互相打架。
+        this.getNavigation().stop();
     }
 
     @Override
@@ -148,11 +168,18 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         return this.entityData.get(DATA_FLYING);
     }
 
-    /** 飞行移动时振翅，悬停时保持展翅姿态。 */
+    /**
+     * 飞行期间**一律循环振翅**。
+     *
+     * <p>原来写的是 {@code state.isMoving() ? WING_FLAP : WING_SPREAD}，而 {@code WING_SPREAD} 是
+     * “播一次然后定格在最后一帧”的动画：悬停/静止滑翔时 {@code isMoving()} 为 false，模型就定格成
+     * 一个静态姿势——看起来正是「飞在天上却没有动画」。这里不再依赖 {@code isMoving()}：只要在飞就
+     * 一直循环振翅，任何飞行状态下都有动画。（展翅定格仍保留给地面俯冲。）</p>
+     */
     @Override
     protected RawAnimation selectAnimation(AnimationState<GrievewraithEntity> state) {
         if (isFlying()) {
-            return state.isMoving() ? WING_FLAP : WING_SPREAD;
+            return WING_FLAP;
         }
         return super.selectAnimation(state);
     }

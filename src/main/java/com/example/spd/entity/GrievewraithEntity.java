@@ -146,6 +146,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      */
     private static final double HALF_WIDTH_SUM = 0.6D;
 
+    /** 攻击判定箱在垂直方向的额外膨胀（格）：让悬停在目标上方的觉醒态也够得着。 */
+    private static final double VERTICAL_REACH = 2.0D;
+
     /**
      * 眼睛在模型空间中的位置，由模型几何量得（不是猜的）：
      * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位，即眼睛约在原点上方 3.25 格、身前 0.66 格处，
@@ -252,7 +255,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(2, new GazeGoal(this));
         this.goalSelector.addGoal(3, new BlinkGoal(this));
         this.goalSelector.addGoal(3, new DiveGoal(this));
-        this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));
+        this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.3D, false));
         this.goalSelector.addGoal(5, new CollectRemainsGoal(this));
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 60));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -391,7 +394,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         double reach = Math.max(
                 0.0D, this.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE)
                         - HALF_WIDTH_SUM);
-        return this.getBoundingBox().inflate(reach, 0.0D, reach);
+        // 垂直方向也要膨胀：原来只膨胀 X/Z，判定箱与目标的碰撞箱必须相交才算够得着，而觉醒态是
+        // **悬停在目标上方**的，垂直落差直接把判定吃掉了——表现就是「它贴着你转却怎么也打不中」。
+        return this.getBoundingBox().inflate(reach, VERTICAL_REACH, reach);
     }
 
     /** 待机音效：骨骼摩擦 + 液金滴落（用户提供的 4 段自定义音频之一）。 */
