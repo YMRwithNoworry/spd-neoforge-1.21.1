@@ -1,0 +1,175 @@
+package com.example.spd.client;
+
+import com.example.spd.Spd;
+import com.example.spd.entity.GrievewraithEntity;
+import com.example.spd.fx.EyeFxDispatcher;
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.lowdragmc.photon.client.fx.FX;
+import com.lowdragmc.photon.client.fx.FXHelper;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+/**
+ * 怨骸末影的「红眼」特效，用 Photon2 的 GPU 粒子实现。
+ *
+ * <p>做法是给每只眼睛各挂一个 {@link EntityEffectExecutor}：Photon2 的这个执行器会把特效根节点
+ * 钉在 {@code entity.getEyePosition()} 上，并且支持 {@code AutoRotate.LOOK} 让它跟着视线转。
+ * 两眼的左右间距由我们自己每 tick 写进 {@code offset}（offset 是世界轴对齐的，不会跟着实体转，
+ * 所以必须自己按朝向算），偏移量取自模型几何（见 {@link GrievewraithEntity#EYE_HEIGHT} 等常量），
+ * 并且乘上 {@code getScale()}，这样觉醒态的 1.5 倍体型也对得上。</p>
+ *
+ * <p>表现分两档，靠缩放区分：平时眼睛只是暗红的余烬（{@value #IDLE_SCALE}），
+ * 一旦凝视锁定就烧起来（{@value #GAZE_SCALE}）——配合已有的 {@code grudge_gaze} 屏幕扭曲与
+ * 凝视音效，形成“被盯上”的压迫感。</p>
+ *
+ * <p>特效资源是 {@code assets/spd/fx/hatefire_eyes.fx}（Photon2 自己的格式，用它的编辑器导出）。
+ * 文件不存在时这里只会在日志里警告一次并安静跳过，不会崩游戏。</p>
+ */
+@EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class GrievewraithEyeFx {
+
+    /** Photon2 的特效 id：{@code spd:hatefire_eyes} → {@code assets/spd/fx/hatefire_eyes.fx}。 */
+    private static final ResourceLocation FX_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "hatefire_eyes");
+
+    /** 平时（未锁定）的缩放：只剩一点余烬。 */
+    private static final float IDLE_SCALE = 0.55F;
+    /** 凝视锁定时的缩放：恨火烧起来。 */
+    private static final float GAZE_SCALE = 1.0F;
+
+    /** 弱引用：实体随区块卸载后条目自动消失，不会跨世界累积。 */
+    private static final Map<GrievewraithEntity, EyePair> ACTIVE = new WeakHashMap<>();
+
+    private static boolean missingFxLogged;
+
+    private GrievewraithEyeFx() {
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        EyeFxDispatcher.setHandler(GrievewraithEyeFx::tick);
+        // 退出世界时清空记录（Photon2 自己会清理它那边的执行器缓存）。
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unloadEvent) -> ACTIVE.clear());
+    }
+
+    /**
+     * 每客户端 tick 一次（由实体经 {@link EyeFxDispatcher} 转发）。
+     */
+    private static void tick(GrievewraithEntity wraith) {
+        if (wraith.isRemoved() || wraith.isDeadOrDying()) {
+            EyePair pair = ACTIVE.remove(wraith);
+            if (pair != null) {
+                pair.stop();
+            }
+            return;
+        }
+        EyePair pair = ACTIVE.get(wraith);
+        if (pair == null) {
+            pair = EyePair.start(wraith);
+            if (pair == null) {
+                return;
+            }
+            ACTIVE.put(wraith, pair);
+        }
+        pair.update(wraith, wraith.isGazing() ? GAZE_SCALE : IDLE_SCALE);
+    }
+
+    /** 一只怨骸末影的两只眼睛。 */
+    private static final class EyePair {
+        private final EntityEffectExecutor left;
+        private final EntityEffectExecutor right;
+
+        private EyePair(EntityEffectExecutor left, EntityEffectExecutor right) {
+            this.left = left;
+            this.right = right;
+        }
+
+        @Nullable
+        static EyePair start(GrievewraithEntity wraith) {
+            FX fx = FXHelper.getFX(FX_ID);
+            if (fx == null) {
+                if (!missingFxLogged) {
+                    missingFxLogged = true;
+                    Spd.LOGGER.warn(
+                            "缺少红眼特效 {}（应在 assets/spd/fx/hatefire_eyes.fx），怨骸末影的眼睛不会发光",
+                            FX_ID);
+                }
+                return null;
+            }
+            return new EyePair(create(fx, wraith), create(fx, wraith));
+        }
+
+        private static EntityEffectExecutor create(FX fx, GrievewraithEntity wraith) {
+            var executor =
+                    new EntityEffectExecutor(fx, wraith.level(), wraith, EntityEffectExecutor.AutoRotate.LOOK);
+            // 两眼要同时播同一个 .fx，必须关掉“同特效去重”。
+            executor.setAllowMulti(true);
+            executor.start();
+            return executor;
+        }
+
+        void update(GrievewraithEntity wraith, float scale) {
+            // 实体朝向：视线方向就是模型正面（模型建在 −Z 侧，渲染时的 180° 旋转已经抵消）。
+            double yaw = Math.toRadians(wraith.getYRot());
+            double forwardX = -Math.sin(yaw);
+            double forwardZ = Math.cos(yaw);
+            double rightX = Math.cos(yaw);
+            double rightZ = Math.sin(yaw);
+            // 觉醒态体型 1.5 倍，眼睛的间距、前后与高度都要跟着放大。
+            float bodyScale = wraith.getScale();
+            float spacing = (float) (GrievewraithEntity.EYE_HALF_SPACING * bodyScale);
+            float forward = (float) (GrievewraithEntity.EYE_FORWARD * bodyScale);
+            // getEyePosition() 用的是 eyeHeight 属性（2.4），而模型的眼睛在 3.25 格处，这里补差值。
+            float lift = (float) ((GrievewraithEntity.EYE_HEIGHT - wraith.getEyeHeight()) * bodyScale);
+            apply(left, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
+            apply(right, 1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);
+        }
+
+        private static void apply(
+                EntityEffectExecutor executor,
+                int side,
+                double forwardX,
+                double forwardZ,
+                double rightX,
+                double rightZ,
+                float spacing,
+                float forward,
+                float lift,
+                float scale) {
+            executor.setOffset(new Vector3f(
+                    (float) (rightX * spacing * side + forwardX * forward),
+                    lift,
+                    (float) (rightZ * spacing * side + forwardZ * forward)));
+            // 缩放必须直接写运行时根节点：执行器的 setScale 只在 start() 时应用一次，
+            // 之后再改字段不会影响已经跑起来的特效，那样“余烬 → 烧起来”的两档就不会生效。
+            var runtime = executor.getRuntime();
+            if (runtime != null && runtime.isValid()) {
+                runtime.getRoot().updateScale(new Vector3f(scale, scale, scale));
+            }
+        }
+
+        void stop() {
+            destroy(left);
+            destroy(right);
+        }
+
+        private static void destroy(@Nullable EntityEffectExecutor executor) {
+            if (executor == null) {
+                return;
+            }
+            var runtime = executor.getRuntime();
+            if (runtime != null && runtime.isValid()) {
+                runtime.destroy(true);
+            }
+        }
+    }
+}

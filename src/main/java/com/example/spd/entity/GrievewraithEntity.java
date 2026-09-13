@@ -4,12 +4,12 @@ import com.example.spd.Spd;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
+import com.example.spd.fx.EyeFxDispatcher;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -45,7 +45,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -148,18 +147,20 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /**
      * 眼睛在模型空间中的位置，由模型几何量得（不是猜的）：
-     * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位，即眼睛约在原点上方 3.25 格、身前 0.66 格处。
+     * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位，即眼睛约在原点上方 3.25 格、身前 0.66 格处，
+     * 两眼左右各偏 0.16 格。客户端播放 Photon2 红眼特效时按这三个常量给两只眼睛定位。
      */
-    private static final double EYE_HEIGHT = 3.25D;
-    private static final double EYE_FORWARD = 0.66D;
-    private static final double EYE_SPACING = 0.16D;
-    /** 眼窝里那两团“恨火”的颜色（暗红）。 */
-    private static final Vector3f HATEFIRE_COLOR = new Vector3f(0.85F, 0.08F, 0.10F);
-    private static final float GAZE_GLOW_SCALE = 1.2F;
-    private static final float IDLE_GLOW_SCALE = 0.7F;
+    public static final double EYE_HEIGHT = 3.25D;
+    public static final double EYE_FORWARD = 0.66D;
+    public static final double EYE_HALF_SPACING = 0.16D;
 
-    /** 是否正在凝视锁定（只需服务端：眼睛的“恨火”用服务端粒子表现）。 */
-    private boolean gazing;
+    /**
+     * 是否正在凝视锁定。
+     *
+     * <p>必须走同步数据：红眼特效由 Photon2 在<b>客户端</b>渲染，服务端的普通字段客户端读不到。</p>
+     */
+    private static final EntityDataAccessor<Boolean> DATA_GAZING =
+            SynchedEntityData.defineId(GrievewraithEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -201,6 +202,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, VARIANT_DEFAULT);
+        builder.define(DATA_GAZING, false);
     }
 
     public int getVariant() {
@@ -255,12 +257,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         super.tick();
         if (this.level().isClientSide) {
             spawnAmbientParticles();
+            // 红眼特效：经 EyeFxDispatcher 间接转发给客户端的 Photon2 实现，
+            // 这样通用代码里不会出现任何客户端类引用（专用服务器不会去找 Photon2 的客户端类）。
+            EyeFxDispatcher.dispatch(this);
             return;
         }
         if (this.roarTicks > 0) {
             this.roarTicks--;
         }
-        spawnEyeGlow();
         // 怨恨厌恶光明：白天暴露在阳光下持续掉血。
         if (this.tickCount % SUNLIGHT_CHECK_INTERVAL == 0 && isInDirectSunlight()) {
             this.hurt(this.damageSources().magic(), SUNLIGHT_DAMAGE);
@@ -361,45 +365,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     public boolean isGazing() {
-        return this.gazing;
+        return this.entityData.get(DATA_GAZING);
     }
 
-    /**
-     * 在两只眼睛的位置喷出暗红的“恨火”粒子：凝视锁定时又亮又密，平时只是缓慢的余烬。
-     *
-     * <p>位置是按模型几何算的（见 {@link #EYE_HEIGHT} 等常量），沿实体朝向旋转；左右对称所以垂直方向的
-     * 符号不影响结果。</p>
-     */
-    private void spawnEyeGlow() {
-        if (!(this.level() instanceof ServerLevel server)) {
-            return;
-        }
-        int interval = this.gazing ? 3 : 10;
-        if (this.tickCount % interval != 0) {
-            return;
-        }
-        DustParticleOptions dust =
-                new DustParticleOptions(HATEFIRE_COLOR, this.gazing ? GAZE_GLOW_SCALE : IDLE_GLOW_SCALE);
-        double yaw = this.getYRot() * (Math.PI / 180.0D);
-        double forwardX = -Math.sin(yaw);
-        double forwardZ = Math.cos(yaw);
-        double rightX = Math.cos(yaw);
-        double rightZ = Math.sin(yaw);
-        double baseX = this.getX() + forwardX * EYE_FORWARD;
-        double baseY = this.getY() + EYE_HEIGHT;
-        double baseZ = this.getZ() + forwardZ * EYE_FORWARD;
-        for (int side = -1; side <= 1; side += 2) {
-            server.sendParticles(
-                    dust,
-                    baseX + rightX * EYE_SPACING * side,
-                    baseY,
-                    baseZ + rightZ * EYE_SPACING * side,
-                    1,
-                    0.0D,
-                    0.0D,
-                    0.0D,
-                    0.0D);
-        }
+    private void setGazing(boolean value) {
+        this.entityData.set(DATA_GAZING, value);
     }
 
     /**
@@ -655,7 +625,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void stop() {
             this.wraith.gazeTicks = 0;
-            this.wraith.gazing = false;
+            this.wraith.setGazing(false);
         }
 
         @Override
@@ -669,13 +639,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             boolean visible = this.wraith.getSensing().hasLineOfSight(target);
             if (blocked || !visible) {
                 this.wraith.gazeTicks = 0;
-                // 锁定被打断：眼中的“恨火”随之暗下去。
-                this.wraith.gazing = false;
+                // 锁定被打断：眼中的“恨火”随之熄灭。
+                this.wraith.setGazing(false);
                 return;
             }
             this.wraith.gazeTicks++;
-            // 锁定进行中：眼睛发亮（恨火粒子更密更亮）。
-            this.wraith.gazing = true;
+            // 锁定进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
+            this.wraith.setGazing(true);
             if (this.wraith.gazeTicks == 1) {
                 // 锁定开始就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒锁定并在处决后余韵），
                 // 提示玩家“它盯上你了”；断线/格挡会清零计时，重新锁定时会重放。

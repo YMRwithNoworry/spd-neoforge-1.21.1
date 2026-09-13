@@ -123,6 +123,9 @@ configurations {
 dependencies {
     implementation "com.github.glitchfiend:TerraBlender-neoforge:${minecraft_version}-${terrablender_version}"
     implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+    // Photon2：LowDragMC 的 GPU 粒子/特效引擎，与 LDLib2 同源。2.2.6 的 POM 正好依赖 ldlib2 2.2.35，
+    // 与本项目上面用的版本一致，不会拉进第二份 LDLib2。
+    implementation "com.lowdragmc.photon:photon-neoforge-${minecraft_version}:${photon2_version}"
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     // EMI 只是可选的客户端配方查看器：编译期用它写 @EmiEntrypoint 插件，开发运行期装上以便本地验证。
     // 不进 runtimeOnly/implementation，因此不会把 EMI 变成发布产物的依赖。
@@ -164,6 +167,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_license            : mod_license,
             mod_version            : mod_version,
             ldlib2_version         : ldlib2_version,
+            photon2_version        : photon2_version,
             geckolib_version       : geckolib_version,
             terrablender_version   : terrablender_version,
             emi_version            : emi_version,

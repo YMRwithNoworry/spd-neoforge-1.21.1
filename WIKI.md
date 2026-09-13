@@ -307,7 +307,7 @@
 
 **凝视的 AI 旗标**：`GazeGoal` **故意不声明 `Goal.Flag.LOOK`**。声明了就会把 `MeleeAttackGoal`（需要 MOVE + LOOK）永久挡在门外——凝视只要有目标就一直满足 `canUse`，LOOK 旗标被长期占用，而 `GoalSelector` 只允许优先级更高的目标抢占旗标，`MeleeAttackGoal` 优先级更低，于是永远无法启动，表现就是**只会闪现/处决、从不近战**。凝视是并行的被动行为，直接调 `LookControl` 即可。
 
-**眼中的恨火**：眼窝位置由模型几何量得（头骨 cube 的 y 为 48～56 单位、前表面 z = −11 单位，即原点上方约 3.25 格、身前 0.66 格）。凝视锁定时每 3 tick、平时每 10 tick 在两只眼睛处喷出暗红的 `DustParticleOptions` 粒子，锁定被打断就暗下去。这是设计稿“注视时眼睛发血红色的光，极亮”的实现方式——用**粒子发光**，不是贴图自发光。
+**眼中的恨火（Photon2）**：眼睛位置由模型几何量得（头骨 cube 的 y 为 48～56 单位、前表面 z = −11 单位，即原点上方约 3.25 格、身前 0.66 格，两眼左右各偏 0.16 格）。这里**不用原版粒子**，而是用 **Photon2** 这个 GPU 粒子/特效引擎：给每只眼睛各挂一个 `EntityEffectExecutor`——Photon2 专为模组提供的“把特效钉在实体上”的 API，它会把特效根节点固定在 `entity.getEyePosition()` 上并按 `AutoRotate.LOOK` 跟随视线旋转。两眼的世界坐标偏移由我们自己每 tick 写入（`offset` 是世界轴对齐的、不随实体旋转，所以必须按朝向算），并乘上 `getScale()` 以适配觉醒态的 1.5 倍体型。表现分两档：平时只是暗红的余烬（缩放 0.55），一旦凝视锁定就烧起来（缩放 1.0），配合已有的 `grudge_gaze` 屏幕扭曲与凝视音效形成“被盯上”的压迫感。特效资源是 `assets/spd/fx/hatefire_eyes.fx`，格式是 **Photon2 自己的（gzip 压缩的 NBT，由它的编辑器导出）**；文件缺失时只在日志里警告一次并安静跳过，不会崩游戏。
 
 **怨恨凝视**（核心机制，把原版“不要看它”反转成“不要让它看你”）：怨骸末影会主动锁定并注视目标；锁定 **5 秒**后<b>同时</b>施加「怨念侵蚀」（每秒掉血，并触发屏幕血红扭曲）与**处决闪现**（瞬移到目标背后，14 点伤害 + 3 秒「心智侵蚀」）。设计稿原本是「2 秒开始侵蚀、5 秒处决」的两段节奏，按用户要求把侵蚀门槛也改到了 5 秒，因此两者同时发生。用盾牌格挡、断开视线、或直接攻击它都能打断锁定——反击打断由 `hurt` 里的凝视计时清零实现。
 
@@ -759,6 +759,7 @@ spd:infectious_materials
 ## 技术说明
 
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
+- **Photon2**（`com.lowdragmc.photon:photon-neoforge-1.21.1`，LowDragMC 的 GPU 粒子/特效引擎）作为**必需依赖**声明在 `neoforge.mods.toml` 里、`side="CLIENT"`（专用服务器不需要装）。2.2.6 的 POM 依赖的正是本项目已在用的 ldlib2 2.2.35，不会拉进第二份 LDLib2；它自己还要求 kilagraph ≥ 21.1.0.14。红眼特效是纯客户端的，所以通用代码里**不出现任何 Photon2 类的引用**：实体只通过 `com.example.spd.fx.EyeFxDispatcher` 转发，真正的实现 `client/GrievewraithEyeFx` 在 `FMLClientSetupEvent` 里把处理函数注册进去——否则专用服务器在链接实体方法时就会去找只有客户端的 Photon2 类。
 - 配方查看器适配只针对反应釜：其加工表硬编码在 `DarkErosionReactionVesselBlockEntity` 中，没有原版 `RecipeType`，所以由 `com.example.spd.compat.emi` 下的 `@EmiEntrypoint` 插件手动登记 EMI 类别与配方（数据源直接复用方块实体的公开常量与 `oreOutputs()`，避免第二份硬编码漂移）。EMI 为 `compileOnly` + 开发期 `localRuntime`，并在 `neoforge.mods.toml` 里声明为 `optional` / `CLIENT`。
 - **EMI Loot 适配**：真实的战利品表（36 个方块表 + `spd:entities/mold_zombie`）EMI Loot 会自动读取，无需任何额外数据；只有**代码里硬塞的掉落**需要补 spoof 表。目前这类只有一处——用剪刀修剪抱有恨意的草方块掉落怨绒，因此补了 `data/spd/direct_drops/blocks/hateful_grass_block.json`（EMI Loot 会把该表并进同 id 的真实表，并打上“直接掉落”标记）。
 - 为了让 EMI Loot 的「生物掉落」页能列出“确实不掉落物品”的生物，给怨骸爬噬者与怨蚀蠹虫补了**空战利品表**（`data/spd/loot_table/entities/{grudge_remains_crawler,abyssal_eroded_silverfish}.json`）：EMI Loot 对没有真实表的生物类型直接跳过、完全不可见，只有存在真实表（哪怕是空的）才会显示为“无掉落”。空表与“没有表”在游戏里行为一致，因此这两条是纯展示层补充。
