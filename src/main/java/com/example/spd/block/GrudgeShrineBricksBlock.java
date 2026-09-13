@@ -38,13 +38,30 @@ public final class GrudgeShrineBricksBlock extends Block {
      * （光照 + 6 次邻居更新），造成周期性卡顿。</p>
      *
      * <p>改成“感染到东西才续排”之后：一旦某块砖周围已经全是砖/空气/流体，它就彻底静默，
-     * 永久刻数量从“与砖块体积同阶”降到“与砖块表面积同阶”。被围住而暂时查不出目标的砖块
-     * 也仍然会在邻居变化（{@code onPlace}）时重新排程，因此视觉上的扩散行为不变。</p>
+     * 永久刻数量从“与砖块体积同阶”降到“与砖块表面积同阶”。被围住的砖块不会因此漏掉后来才
+     * 出现的结构：{@link #neighborChanged} 会在旁边出现可感染方块时补排一次（见下）。</p>
      */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (spreadToNeighbors(level, pos)) {
             level.scheduleTick(pos, this, SPREAD_INTERVAL_TICKS);
+        }
+    }
+
+    /**
+     * 补排扩散刻：静默后的砖块一旦旁边出现可感染的新方块（玩家砌墙、水流退去后露出的干方块、
+     * 世界生成写下的方块被扰动等），重新排一次扩散刻，保持“怨祠砖会吃掉后来出现的结构”这一既有表现。
+     *
+     * <p>只在邻居<b>自身发生变化</b>时触发；而且扩散出来的新砖块彼此不满足 {@link #canInfect}
+     * （砖块被 {@link #canInfect} 显式排除），所以不会和扩散过程互相放大成常驻刻。</p>
+     */
+    @Override
+    protected void neighborChanged(
+            BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+        if (level instanceof ServerLevel serverLevel
+                && canInfect(serverLevel, fromPos, serverLevel.getBlockState(fromPos))) {
+            serverLevel.scheduleTick(pos, this, SPREAD_INTERVAL_TICKS);
         }
     }
 
