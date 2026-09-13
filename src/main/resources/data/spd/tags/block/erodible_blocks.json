@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone",
+    "spd:grudge_eroded_rock",
+    "spd:grudge_abyssal_deepslate"
+  ]
+}

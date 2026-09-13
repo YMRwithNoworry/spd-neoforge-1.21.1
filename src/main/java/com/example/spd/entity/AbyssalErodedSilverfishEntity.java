@@ -43,6 +43,9 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     private static final int MAX_SWARM_SIZE = 64;
     private static final TagKey<Block> INFECTIOUS_BLOCKS = BlockTags.create(
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_blocks"));
+    /** 可被侵蚀成孕怨蚀岩的方块：原版石头，以及感染群系的怨蚀岩与怨渊板岩。 */
+    private static final TagKey<Block> ERODIBLE_BLOCKS = BlockTags.create(
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "erodible_blocks"));
     private static final RawAnimation MOVEMENT = RawAnimation.begin().thenLoop("ru dong");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("si wang");
 
@@ -93,7 +96,7 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
                     random.nextInt(EROSION_RADIUS * 2 + 1) - EROSION_RADIUS,
                     random.nextInt(EROSION_RADIUS * 2 + 1) - EROSION_RADIUS,
                     random.nextInt(EROSION_RADIUS * 2 + 1) - EROSION_RADIUS);
-            if (level().getBlockState(target).is(Blocks.STONE)) {
+            if (level().getBlockState(target).is(ERODIBLE_BLOCKS)) {
                 level().setBlockAndUpdate(target, Spd.CYST.get().defaultBlockState());
                 return;
             }
