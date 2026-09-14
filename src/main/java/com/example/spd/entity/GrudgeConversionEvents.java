@@ -2,6 +2,7 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.SpdPrey;
+import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -21,7 +22,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
  * <ul>
  *   <li>击杀者（{@code event.getSource().getEntity()}）必须是 {@code spd} 命名空间下的 {@link Mob}；</li>
  *   <li>受害者必须是<b>不属于</b> {@code spd} 命名空间的 {@link Mob}，且永远不包括玩家；</li>
- *   <li>满足条件时<b>必定</b>转化，生成一阶（tier 1）怨骸爬噬者。</li>
+ *   <li>满足条件时转化，生成一阶（tier 1）怨骸爬噬者；但尸体周围
+ *       {@value #CRAWLER_CAP_RADIUS} 格内已有 {@value #MAX_NEARBY_CRAWLERS} 只爬噬者时不再继续增殖。</li>
  * </ul>
  *
  * <p>掉落保持不变：本订阅者<b>不取消</b> {@link LivingDeathEvent}（该事件在原版 {@code LivingEntity#die}
@@ -41,6 +43,19 @@ public final class GrudgeConversionEvents {
      * {@code crawler.setTier(1)} 完全一致，不新造约定。</p>
      */
     private static final int CONVERTED_TIER = 1;
+
+    /**
+     * 同一片区域最多允许多少只「转化出来的」爬噬者。
+     *
+     * <p>转化是无条件的：每一次模组怪击杀原版怪都会额外生成一只爬噬者。单个玩家在刷怪塔 /
+     * 刷怪场附近停留时，这个规则会持续叠加实体，爬噬者又各自带着 507 格残骸搜索与融合查询，
+     * 很容易把区块 TPS 拉低。这里给附近的爬噬者数量封顶，普通战斗（尸体附近没有成群爬噬者）
+     * 完全不受影响；只有已经堆到上限的区域才停止继续增殖。</p>
+     */
+    private static final int MAX_NEARBY_CRAWLERS = 16;
+
+    /** 统计附近爬噬者的半径（格）。 */
+    private static final double CRAWLER_CAP_RADIUS = 32.0D;
 
     private GrudgeConversionEvents() {
     }
@@ -71,6 +86,14 @@ public final class GrudgeConversionEvents {
      */
     private static void convert(LivingEntity victim) {
         if (!(victim.level() instanceof ServerLevel level)) {
+            return;
+        }
+        // 附近已经堆满爬噬者时不再继续增殖，避免刷怪场把实体数量无限叠高。
+        List<GrudgeRemainsCrawlerEntity> nearby = level.getEntitiesOfClass(
+                GrudgeRemainsCrawlerEntity.class,
+                victim.getBoundingBox().inflate(CRAWLER_CAP_RADIUS),
+                GrudgeRemainsCrawlerEntity::isAlive);
+        if (nearby.size() >= MAX_NEARBY_CRAWLERS) {
             return;
         }
         GrudgeRemainsCrawlerEntity crawler = Spd.GRUDGE_REMAINS_CRAWLER.get().create(level);

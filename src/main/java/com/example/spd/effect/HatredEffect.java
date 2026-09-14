@@ -1,14 +1,13 @@
 package com.example.spd.effect;
 
 import com.example.spd.entity.ai.SpdPrey;
-import java.util.Comparator;
-import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -32,8 +31,17 @@ public final class HatredEffect extends MobEffect {
 
     public static final int DURATION_TICKS = 30 * 20;
 
-    /** 重新选目标的间隔（tick）。每 tick 只做一次取模判断，真正查实体平均每 10 tick 一次。 */
-    private static final int RETARGET_INTERVAL_TICKS = 10;
+    /** 重新选目标的间隔（tick）。真正查实体平均每 20 tick 一次。 */
+    private static final int RETARGET_INTERVAL_TICKS = 20;
+
+    /** 搜索横向距离上限（格）：{@code FOLLOW_RANGE} 可能是 35，直接全量扫描太贵。 */
+    private static final double MAX_SEARCH_RANGE = 16.0D;
+
+    /** 搜索盒垂直半径（格）：地面生物不需要把查询盒垂直膨胀到 FOLLOW_RANGE 那么大。 */
+    private static final double SEARCH_VERTICAL_RANGE = 8.0D;
+
+    /** 当前目标已经在近战距离内时不再重新索敌（避免为“更近的猎物”白跑整圈实体查询）。 */
+    private static final double ENGAGED_DISTANCE_SQR = 16.0D;
 
     public HatredEffect() {
         super(MobEffectCategory.BENEFICIAL, 0x9B3427);
@@ -50,13 +58,20 @@ public final class HatredEffect extends MobEffect {
         if (!(entity instanceof Mob mob) || mob.level().isClientSide) {
             return true;
         }
+        LivingEntity current = mob.getTarget();
+        // 已经贴脸时没必要为了“找更近的”再扫一圈：保持当前目标，省下一次实体查询。
+        if (current != null && current.isAlive() && mob.distanceToSqr(current) <= ENGAGED_DISTANCE_SQR) {
+            return true;
+        }
         LivingEntity victim = findNearestVictim(mob);
         if (victim == null) {
             return true;
         }
-        LivingEntity current = mob.getTarget();
-        // 只在「没有目标 / 目标已死」或「新猎物更近」时改目标：既不放过更近的猎物，也不会抖动。
-        if (current == null || !current.isAlive() || mob.distanceToSqr(victim) < mob.distanceToSqr(current)) {
+        // 只在「没有目标 / 目标已死 / 当前目标还没贴身」时按更近者换目标：方便收掉远处的猎物，
+        // 又不会在已经接战时抖动。
+        if (current == null
+                || !current.isAlive()
+                || mob.distanceToSqr(victim) < mob.distanceToSqr(current)) {
             mob.setTarget(victim);
         }
         return true;
@@ -64,15 +79,23 @@ public final class HatredEffect extends MobEffect {
 
     @Nullable
     private static LivingEntity findNearestVictim(Mob mob) {
-        double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-        List<LivingEntity> candidates = mob.level()
-                .getEntitiesOfClass(
-                        LivingEntity.class,
-                        mob.getBoundingBox().inflate(range),
-                        candidate -> candidate != mob
-                                && candidate.isAlive()
-                                && !(candidate instanceof Player player && player.isSpectator())
-                                && !SpdPrey.isSpdEntity(candidate));
-        return candidates.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+        double range = Math.min(mob.getAttributeValue(Attributes.FOLLOW_RANGE), MAX_SEARCH_RANGE);
+        AABB searchArea = mob.getBoundingBox().inflate(range, SEARCH_VERTICAL_RANGE, range);
+        LivingEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (LivingEntity candidate : mob.level().getEntitiesOfClass(LivingEntity.class, searchArea)) {
+            if (candidate == mob
+                    || !candidate.isAlive()
+                    || (candidate instanceof Player player && player.isSpectator())
+                    || SpdPrey.isSpdEntity(candidate)) {
+                continue;
+            }
+            double distance = mob.distanceToSqr(candidate);
+            if (distance <= range * range && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
     }
 }

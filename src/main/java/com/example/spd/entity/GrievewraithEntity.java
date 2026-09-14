@@ -162,6 +162,16 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     /** 候选玩家的重扫间隔（tick）：两个对视行为目标共用同一份缓存，避免每 tick 查实体。 */
     private static final int GAZE_CANDIDATE_SCAN_TICKS = 10;
 
+    /**
+     * 对视射线检测间隔（tick）。
+     *
+     * <p>每一轮检测都要做 {@code 玩家→怨骸末影} 与 {@code 怨骸末影→玩家} 两次 {@code hasLineOfSight}
+     * 射线检测；5 秒对视期间原来是每 tick 两次。改为每 2 tick 检测一次、每次把
+     * {@link #gazeTicks} 加上间隔即可保持 5 秒的总时长，同时把射线开销减半。玩家移开视线的
+     * 反馈最坏延迟 0.1 秒，手感几乎无差异。</p>
+     */
+    private static final int GAZE_CHECK_INTERVAL_TICKS = 2;
+
     // ---------- 走位：把自己挪进玩家视野 ----------
 
     /** 目标落点在玩家视线正前方多远（格）。 */
@@ -231,6 +241,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /** 上次真正查询候选玩家的 tick（初值让第一次查询立刻发生，而不是等 10 tick）。 */
     private int gazeCandidateScanTick = -GAZE_CANDIDATE_SCAN_TICKS;
+
+    /** 同一 tick 内 {@link #gazeCandidate()} 已被调用过：直接返回缓存，避免 Gaze/Seek 重复工作。 */
+    private int gazeCandidateCallTick = -1;
 
     /** 已嵌入骨架的残骸层数。 */
     private int boneStacks;
@@ -451,29 +464,54 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * 当前「对视」的候选玩家：{@link #FOLLOW_RANGE} 内、怨骸末影看得见、且不是创造 / 旁观模式的最近玩家。
      *
      * <p>结果缓存 {@value #GAZE_CANDIDATE_SCAN_TICKS} tick 由 {@link GazeGoal} 与 {@link SeekGazeGoal}
-     * 共用：两边都要这份数据，而实体查询本身没必要每 tick 做一次。玩家一躲到墙后
-     * （怨骸末影看不见它）候选立刻失效，两个目标随之结束，行为交还给原版的那套。</p>
+     * 共用：两边都要这份数据，而实体查询本身没必要每 tick 做一次。两次重扫之间只做廉价的
+     * 存活 / 距离检查；玩家躲到墙后最坏延迟 {@value #GAZE_CANDIDATE_SCAN_TICKS} tick 才失去候选，
+     * 随后两个目标结束，行为交还给原版的那套。</p>
      */
     @Nullable
     private Player gazeCandidate() {
+        // GazeGoal 与 SeekGazeGoal 会在一 tick 内各问一次；同一 tick 直接复用结果。
+        if (this.tickCount == this.gazeCandidateCallTick) {
+            return this.gazeCandidate;
+        }
+        this.gazeCandidateCallTick = this.tickCount;
+
         if (this.tickCount - this.gazeCandidateScanTick >= GAZE_CANDIDATE_SCAN_TICKS) {
             this.gazeCandidateScanTick = this.tickCount;
-            Player nearest = this.level().getNearestPlayer(this, FOLLOW_RANGE);
+            Player nearest = this.level()
+                    .getNearestPlayer(
+                            this.getX(),
+                            this.getY(),
+                            this.getZ(),
+                            FOLLOW_RANGE,
+                            candidate -> candidate instanceof Player player
+                                    && !player.isCreative()
+                                    && !player.isSpectator());
             this.gazeCandidate = nearest != null && isValidGazeCandidate(nearest) ? nearest : null;
+            return this.gazeCandidate;
         }
-        if (this.gazeCandidate != null && !isValidGazeCandidate(this.gazeCandidate)) {
+
+        // 两次重扫之间只做“活着 / 距离 / 维度”这类零射线检测的廉价校验。视线遮挡最坏晚
+        // GAZE_CANDIDATE_SCAN_TICKS tick 才发现，换掉的是每 tick 的无谓 hasLineOfSight 射线。
+        if (this.gazeCandidate != null && !isCheaplyValidGazeCandidate(this.gazeCandidate)) {
             this.gazeCandidate = null;
         }
         return this.gazeCandidate;
     }
 
-    /** 候选玩家是否仍然有效：活着、没被移除、同维度、还在 FOLLOW_RANGE 内、且怨骸末影看得见它。 */
-    private boolean isValidGazeCandidate(Player player) {
+    /** 只做无射线检测的廉价有效性检查。 */
+    private boolean isCheaplyValidGazeCandidate(Player player) {
         return player.isAlive()
                 && !player.isRemoved()
+                && !player.isCreative()
+                && !player.isSpectator()
                 && player.level() == this.level()
-                && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE
-                && this.getSensing().hasLineOfSight(player);
+                && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE;
+    }
+
+    /** 候选玩家是否仍然有效：通过廉价检查后，再确认怨骸末影看得见它。 */
+    private boolean isValidGazeCandidate(Player player) {
+        return isCheaplyValidGazeCandidate(player) && this.getSensing().hasLineOfSight(player);
     }
 
     /**
@@ -830,6 +868,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
         @Override
         public void tick() {
+            // 每 GAZE_CHECK_INTERVAL_TICKS 才做一次昂贵的方向锥 + 双向射线检测；
+            // gazeTicks 按实际经过的 tick 数累加，因此“5 秒对视”的阈值不变。
+            if ((this.wraith.tickCount + this.wraith.getId()) % GAZE_CHECK_INTERVAL_TICKS != 0) {
+                return;
+            }
             Player player = this.wraith.gazeCandidate();
             if (player == null) {
                 return;
@@ -842,10 +885,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 this.wraith.setGazing(false);
                 return;
             }
-            this.wraith.gazeTicks++;
+            this.wraith.gazeTicks += GAZE_CHECK_INTERVAL_TICKS;
             // 对视进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
             this.wraith.setGazing(true);
-            if (this.wraith.gazeTicks == 1) {
+            if (this.wraith.gazeTicks <= GAZE_CHECK_INTERVAL_TICKS) {
                 // 刚对上眼就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒对视并在处决后余韵）；
                 // 移开视线会清零计时，重新对上眼时重放。
                 this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_GAZE.get(), 1.0F, 1.0F);
@@ -895,7 +938,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      */
     private static final class SeekGazeGoal extends Goal {
         /** 隔多少 tick 重算一次落点（也是扫方块的节奏，避免每 tick 扫描）。 */
-        private static final int SPOT_RECOMPUTE_INTERVAL = 10;
+        private static final int SPOT_RECOMPUTE_INTERVAL = 20;
         /** 距离落点多近算「已经站进它的视野」。 */
         private static final double SPOT_REACHED_SQR = 2.25D;
         /** 连续失败多少次就放弃精确走位。 */
@@ -970,6 +1013,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 return;
             }
             this.lastSpotTick = this.wraith.tickCount;
+            BlockPos previous = this.spot;
             BlockPos fresh = this.wraith.findViewSpot(player);
             if (fresh == null) {
                 this.spot = null;
@@ -982,12 +1026,17 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 this.spotFailures = 0;
                 return;
             }
-            if (this.wraith.getNavigation()
-                    .moveTo(fresh.getX() + 0.5D, fresh.getY(), fresh.getZ() + 0.5D, VIEW_SPOT_SPEED)) {
+            // 落点没变且当前路径还在走：不要每 20 tick 重跑一次 A*，等路径结束或目标落点变化。
+            if (this.wraith.getNavigation().isDone() || previous == null || !previous.equals(fresh)) {
+                if (this.wraith.getNavigation()
+                        .moveTo(fresh.getX() + 0.5D, fresh.getY(), fresh.getZ() + 0.5D, VIEW_SPOT_SPEED)) {
+                    this.spotFailures = 0;
+                    return;
+                }
+                countFailure();
+            } else {
                 this.spotFailures = 0;
-                return;
             }
-            countFailure();
         }
 
         private void countFailure() {

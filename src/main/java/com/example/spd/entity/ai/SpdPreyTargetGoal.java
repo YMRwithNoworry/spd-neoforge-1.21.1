@@ -1,6 +1,5 @@
 package com.example.spd.entity.ai;
 
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,21 +28,36 @@ import org.jetbrains.annotations.Nullable;
  *   <li>生物<b>已有存活目标时完全不动</b>（玩家、村民、铁傀儡等原版目标始终优先）；</li>
  *   <li>只在 {@link #canUse()} 里赋一次值，随即结束（{@code canContinueToUse} 恒为 false），
  *       因此只短暂占用 TARGET 旗标，不会长期压住任何原有目标；</li>
- *   <li>按等级 {@code FOLLOW_RANGE} 限距，不做全维度扫描。</li>
+ *   <li>搜索距离取 {@code min(FOLLOW_RANGE, }{@value #MAX_SEARCH_RANGE})，垂直只留
+ *       {@value #SEARCH_VERTICAL_RANGE} 格，避免为追猎物把查询盒膨胀到 70 格高。</li>
  * </ul>
  */
 public class SpdPreyTargetGoal extends Goal {
 
-    /** 搜索间隔（tick）。每 tick 只做一次计数器自减，真正查实体平均每 10 tick 一次。 */
-    private static final int SEARCH_INTERVAL_TICKS = 10;
+    /** 搜索间隔（tick）。用实体 id 做相位错开，避免同一批刷出的怪同时查询实体。 */
+    private static final int SEARCH_INTERVAL_TICKS = 20;
+
+    /**
+     * 最大横向搜索距离（格）。
+     *
+     * <p>{@code FOLLOW_RANGE} 对僵尸 / 溺尸等原版怪默认是 35，直接用它会让每只模组怪每 20 tick
+     * 构造一次 70×70 的查询盒并遍历里面的所有实体；模组怪越多，这个 O(n²) 的实体查询就越贵。
+     * 主动索敌只需要一个近距范围，真正追击仍由各生物原有的目标行为负责。</p>
+     */
+    private static final double MAX_SEARCH_RANGE = 16.0D;
+
+    /**
+     * 搜索盒的垂直半径（格）。
+     *
+     * <p>原版 {@code AABB.inflate(range)} 会连垂直方向一起膨胀，地面怪的 70 格高查询盒里绝大多数
+     * 分节都是空的。模组怪基本都是地面 / 浅水活动，8 格垂直余量已经足够覆盖坡地与水面差异。</p>
+     */
+    private static final double SEARCH_VERTICAL_RANGE = 8.0D;
 
     private final Mob mob;
 
     @Nullable
     private LivingEntity prey;
-
-    /** 距离下次实体查询还剩多少 tick。 */
-    private int cooldown;
 
     public SpdPreyTargetGoal(Mob mob) {
         this.mob = mob;
@@ -52,11 +66,10 @@ public class SpdPreyTargetGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.cooldown > 0) {
-            this.cooldown--;
+        // 相位错开：不再使用“每 tick 自减”的冷却，避免同 tick 刷出的一群怪同时搜索。
+        if ((this.mob.tickCount + this.mob.getId()) % SEARCH_INTERVAL_TICKS != 0) {
             return false;
         }
-        this.cooldown = SEARCH_INTERVAL_TICKS;
         // 已经有活着的目标（玩家、村民、铁傀儡……）：原版目标优先，这里绝不抢。
         LivingEntity current = this.mob.getTarget();
         if (current != null && current.isAlive()) {
@@ -86,12 +99,22 @@ public class SpdPreyTargetGoal extends Goal {
 
     @Nullable
     private LivingEntity findNearestPrey() {
-        double range = this.mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        double range = Math.min(this.mob.getAttributeValue(Attributes.FOLLOW_RANGE), MAX_SEARCH_RANGE);
         List<Mob> candidates = this.mob
                 .level()
-                .getEntitiesOfClass(Mob.class, this.mob.getBoundingBox().inflate(range), SpdPrey::isValidPrey);
-        return candidates.stream()
-                .min(Comparator.comparingDouble(this.mob::distanceToSqr))
-                .orElse(null);
+                .getEntitiesOfClass(
+                        Mob.class,
+                        this.mob.getBoundingBox().inflate(range, SEARCH_VERTICAL_RANGE, range),
+                        SpdPrey::isValidPrey);
+        LivingEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Mob candidate : candidates) {
+            double distance = this.mob.distanceToSqr(candidate);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
     }
 }
