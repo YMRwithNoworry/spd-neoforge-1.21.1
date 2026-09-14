@@ -62,6 +62,12 @@ public class GrievewraithNestFeature extends Feature<NoneFeatureConfiguration> {
 
         int height = MIN_HEIGHT + random.nextInt(HEIGHT_SPAN);
 
+        // 海洋 / 深水上方直接放弃：否则下面的 cursor 会一路穿水扫到海床，再在第 92 行的
+        // 三项检查里因为 base 是水而失败——这里先用一次读取省掉整段无意义的下探。
+        if (level.getBlockState(origin).is(Blocks.WATER) || level.getBlockState(origin.below()).is(Blocks.WATER)) {
+            return false;
+        }
+
         // placed_feature 用 heightmap 放置 origin（通常就在地表上方），向下找到第一块实心地面。
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(
                 origin.getX(),

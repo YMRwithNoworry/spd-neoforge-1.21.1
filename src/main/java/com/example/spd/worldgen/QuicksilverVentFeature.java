@@ -8,7 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -34,8 +33,8 @@ public class QuicksilverVentFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         RandomSource random = context.random();
-        int floorY = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ());
-        BlockPos ventBase = new BlockPos(origin.getX(), floorY, origin.getZ());
+        // placed_feature 已经用 OCEAN_FLOOR_WG 高度图把 origin 放到海床上一格，这里无需再查高度图。
+        BlockPos ventBase = origin;
 
         if (!level.getBlockState(ventBase).is(Blocks.WATER)) {
             return false;
@@ -59,21 +58,23 @@ public class QuicksilverVentFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(pos, liquidGold, 2);
         }
 
-        // 2) 再铺开周围的板岩外壳与赤怨矿脉，中心留给液金柱。
+        // 2) 再铺开周围的板岩外壳与赤怨矿脉，中心留给液金柱。距离用平方比较，省掉循环里的 sqrt。
+        double outerEdge = rim + 0.4D;
+        double innerEdge = rim - 0.5D;
         for (int dx = -rim; dx <= rim; dx++) {
             for (int dz = -rim; dz <= rim; dz++) {
                 if (dx == 0 && dz == 0) {
                     continue;
                 }
-                double distance = Math.sqrt(dx * dx + dz * dz);
-                if (distance > rim + 0.4D) {
+                int distanceSqr = dx * dx + dz * dz;
+                if (distanceSqr > outerEdge * outerEdge) {
                     continue;
                 }
                 BlockPos base = ventBase.offset(dx, 0, dz);
                 if (level.getBlockState(base).is(Blocks.WATER)) {
                     level.setBlock(base, crust, 2);
                 }
-                if (distance <= rim - 0.5D
+                if (distanceSqr <= innerEdge * innerEdge
                         && random.nextFloat() < ORE_CHANCE
                         && level.getBlockState(base.below()).isFaceSturdy(level, base.below(), Direction.UP)) {
                     level.setBlock(base.below(), Spd.SCARLET_GRUDGE_ORE.get().defaultBlockState(), 2);

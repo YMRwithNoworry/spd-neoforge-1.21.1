@@ -533,17 +533,17 @@ spd:grudge_abyssal_deepslate
 
 | 内容 | 特征 ID | 生成方式 |
 | --- | --- | --- |
-| 怨绞藻森林 | `spd:grievetangle_kelp_forest` | 每区块 25 次尝试，海床上生成 2～13 节的怨绞藻 |
-| 血髓珊瑚 | `spd:bloodmarrow_coral_patch` | 每区块 16 次尝试、每次 24 轮，水下成簇生长 |
-| 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 每区块 10 次尝试、每次 12 轮 |
-| 血髓珊瑚块 | `spd:bloodmarrow_coral_blocks` | 每区块 8 簇，直接嵌进黯蚀黑砂海床 |
+| 怨绞藻森林 | `spd:grievetangle_kelp_forest` | 每区块 18 次尝试，海床上生成 2～13 节的怨绞藻 |
+| 血髓珊瑚 | `spd:bloodmarrow_coral_patch` | 每区块 12 次尝试、每次 16 轮，水下成簇生长 |
+| 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 每区块 8 次尝试、每次 8 轮 |
+| 血髓珊瑚块 | `spd:bloodmarrow_coral_blocks` | 每区块 6 簇，直接嵌进黯蚀黑砂海床 |
 | 怨流沙斑块 | `spd:grudge_quicksand_patch` | 每区块 4 次，替换海床表层 |
 | 怨渊板岩矿脉 | `spd:grudge_abyssal_deepslate_blob` | 地下 8 簇、大小 12，Y −64～16，替换深板岩（深板岩层现已整体为怨渊板岩，因此该特征不再产生可见变化） |
 | 液金涌泉 | `spd:quicksilver_vents` | 每区块 1 次尝试、1/14 概率 |
 | 沉没的怨祠 | `spd:sunken_grievetemple` | 每区块 1 次尝试、1/40 概率 |
-| 怨渊海岩层 | `spd:grudge_abyssal_rock_blob`、`spd:grudge_abyssal_rock_seabed` | 地下 4 簇、大小 24，Y −60～30，替换石头与深板岩层；海床另有 1 簇、大小 16 的平铺岩层，直接嵌进黯蚀黑砂 |
-| 黯金沉泥淤泥层 | `spd:dark_gold_silt_layer` | 每区块 5 次，把黯蚀黑砂、沙砾与沙子的海床表层换成黯金沉泥，并在沉没怨祠周围铺一圈淤泥环带 |
-| 恨脉海刺簇 | `spd:hatevein_sea_pickle` | 每区块 14 次尝试，在海床上成簇生长 1～4 株 |
+| 怨渊海岩层 | `spd:grudge_abyssal_rock_blob`、`spd:grudge_abyssal_rock_seabed` | 地下 3 簇、大小 16，Y −60～30，替换石头与深板岩层；海床另有 1 簇、大小 16 的平铺岩层，直接嵌进黯蚀黑砂 |
+| 黯金沉泥淤泥层 | `spd:dark_gold_silt_layer` | 每区块 3 次，把黯蚀黑砂、沙砾与沙子的海床表层换成黯金沉泥，并在沉没怨祠周围铺一圈淤泥环带 |
+| 恨脉海刺簇 | `spd:hatevein_sea_pickle` | 每区块 10 次尝试，在海床上成簇生长 1～4 株 |
 
 为避免海床在洞穴或临空边缘生成时大量下落并变成掉落物，黯蚀黑砂与怨流沙均不继承原版下落方块；怨流沙只保留无碰撞与减速效果。同时，怨绞藻与怨绞藻茎不再带有水源流体状态，放置后不会在方块内部填充水。怨渊海岩虽然保留重力，但地下与海床岩层的数量刻意保守，以免海床成片塌陷。
 

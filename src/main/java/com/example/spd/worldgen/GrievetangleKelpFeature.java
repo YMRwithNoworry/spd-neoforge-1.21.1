@@ -8,7 +8,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -32,8 +31,8 @@ public class GrievetangleKelpFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         RandomSource random = context.random();
-        int floorY = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ());
-        BlockPos cursor = new BlockPos(origin.getX(), floorY, origin.getZ());
+        // placed_feature 已经用 OCEAN_FLOOR_WG 高度图把 origin 放到海床上一格，这里无需再查高度图。
+        BlockPos cursor = origin;
         if (!level.getBlockState(cursor).is(Blocks.WATER)) {
             return false;
         }

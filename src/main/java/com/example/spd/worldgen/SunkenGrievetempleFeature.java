@@ -8,7 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -25,6 +24,21 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
     private static final int WALL_TOP = 5;
     private static final int ROOF = 6;
     private static final double INNER_RADIUS = 4.6D;
+    private static final double INNER_RADIUS_SQR = INNER_RADIUS * INNER_RADIUS;
+    private static final double CRUST_EDGE = RADIUS - 1.5D;
+    private static final double CRUST_EDGE_SQR = CRUST_EDGE * CRUST_EDGE;
+    private static final double DEBRIS_EXCLUSION = 1.6D;
+    private static final double DEBRIS_EXCLUSION_SQR = DEBRIS_EXCLUSION * DEBRIS_EXCLUSION;
+    private static final int RADIUS_SQR = RADIUS * RADIUS;
+
+    /** 四向与四角的液金/碎块偏移，避免每次生成都分配 int[]。 */
+    private static final int[][] CARDINAL_OFFSETS = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+
+    private static final int[][] CORNER_OFFSETS = {{3, 3}, {3, -3}, {-3, 3}, {-3, -3}};
+
+    private static final int[][] WALL_CHECK_OFFSETS = {
+        {RADIUS + 1, 0}, {-RADIUS - 1, 0}, {0, RADIUS + 1}, {0, -RADIUS - 1}
+    };
 
     public SunkenGrievetempleFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -37,10 +51,8 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
         RandomSource random = context.random();
 
         // 海藻、珊瑚、海床都在“海床高度”附近，直接向下找到第一块实心地面作为地基。
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(
-                origin.getX(),
-                level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ()),
-                origin.getZ());
+        // placed_feature 已用 OCEAN_FLOOR_WG 放好原点，这里直接复用 origin.y，不再查高度图。
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(origin.getX(), origin.getY(), origin.getZ());
         while (cursor.getY() > level.getMinBuildHeight() && !level.getBlockState(cursor).isSolid()) {
             cursor.move(Direction.DOWN);
         }
@@ -56,7 +68,7 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
         if (!level.getBlockState(base.above(ROOF + 1)).is(Blocks.WATER)) {
             return false;
         }
-        for (int[] offset : new int[][] {{RADIUS + 1, 0}, {-RADIUS - 1, 0}, {0, RADIUS + 1}, {0, -RADIUS - 1}}) {
+        for (int[] offset : WALL_CHECK_OFFSETS) {
             if (!level.getBlockState(base.above(ROOF + 1).offset(offset[0], 0, offset[1])).is(Blocks.WATER)) {
                 return false;
             }
@@ -70,17 +82,17 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
         for (int dy = 0; dy <= ROOF; dy++) {
             for (int dx = -RADIUS; dx <= RADIUS; dx++) {
                 for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                    double distance = Math.sqrt(dx * dx + dz * dz);
-                    if (distance > RADIUS) {
+                    int distanceSqr = dx * dx + dz * dz;
+                    if (distanceSqr > RADIUS_SQR) {
                         continue;
                     }
                     BlockPos pos = base.offset(dx, dy, dz);
                     boolean floorLayer = dy == 0;
                     boolean roofLayer = dy == ROOF;
-                    boolean inner = distance <= INNER_RADIUS && dy >= 1 && dy <= WALL_TOP;
+                    boolean inner = distanceSqr <= INNER_RADIUS_SQR && dy >= 1 && dy <= WALL_TOP;
                     if (floorLayer || roofLayer || !inner) {
                         // 地基用怨渊板岩，其余用怨祠砖
-                        level.setBlock(pos, floorLayer && (dy == 0) && distance > RADIUS - 1.5D ? crust : brick, 2);
+                        level.setBlock(pos, floorLayer && distanceSqr > CRUST_EDGE_SQR ? crust : brick, 2);
                     } else {
                         level.setBlock(pos, air, 2);
                     }
@@ -96,12 +108,12 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
             }
         }
         level.setBlock(floorCenter.above(1), Spd.DARK_EROSION_REACTION_VESSEL.get().defaultBlockState(), 2);
-        for (int[] offset : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+        for (int[] offset : CARDINAL_OFFSETS) {
             level.setBlock(floorCenter.offset(offset[0], 0, offset[1]), gold, 2);
             level.setBlock(floorCenter.offset(offset[0], 1, offset[1]), gold, 2);
         }
         // 内部四角的液金柱
-        for (int[] offset : new int[][] {{3, 3}, {3, -3}, {-3, 3}, {-3, -3}}) {
+        for (int[] offset : CORNER_OFFSETS) {
             for (int i = 0; i < 3; i++) {
                 level.setBlock(floorCenter.offset(offset[0], i, offset[1]), i == 0 ? brick : gold, 2);
             }
@@ -110,7 +122,7 @@ public class SunkenGrievetempleFeature extends Feature<NoneFeatureConfiguration>
         for (int i = 0; i < 6; i++) {
             int dx = random.nextInt(9) - 4;
             int dz = random.nextInt(9) - 4;
-            if (Math.sqrt(dx * dx + dz * dz) < 1.6D) {
+            if (dx * dx + dz * dz < DEBRIS_EXCLUSION_SQR) {
                 continue;
             }
             level.setBlock(floorCenter.offset(dx, 0, dz), random.nextBoolean() ? crust : brick, 2);

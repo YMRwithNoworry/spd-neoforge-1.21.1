@@ -8,7 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -56,6 +55,18 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
     /** 怨祠探测的取样步长（格）。怨祠砖成片分布，隔一格取样即可稳定命中，成本降到约 1/4。 */
     private static final int SHRINE_PROBE_STRIDE = 2;
 
+    /**
+     * 局部找海床时从基准 Y 往上预留的高度。
+     *
+     * <p>特征原点已经由 placed_feature 的 {@code OCEAN_FLOOR_WG} 高度图放好，因此同一片
+     * 淤泥斑块内不必为每一列再调一次 {@code level.getHeight()}（后者会触发整块高度图重建）。
+     * 从已知海床附近往下扫即可；只有极端陡坡才会超出局部扫描范围。</p>
+     */
+    private static final int SEA_FLOOR_SCAN_UP = 4;
+
+    /** 局部海床扫描的最大下落距离（格），防止在无底洞/深海沟里扫到世界底部。 */
+    private static final int SEA_FLOOR_MAX_DROP = 32;
+
     /** 整柱都是水/空气（找不到海床）时的哨兵值。 */
     private static final int NO_SEAFLOOR = Integer.MIN_VALUE;
 
@@ -72,7 +83,8 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
         int baseZ = origin.getZ();
 
         // 先在原点柱上定位海床表层；原点柱不在水下（露头/岸边）就直接放弃。
-        int baseY = findSeafloorY(level, baseX, baseZ);
+        // 原点 Y 已经来自 OCEAN_FLOOR_WG 高度图，这里直接往下扫，不再重复调用 getHeight。
+        int baseY = findSeafloorY(level, baseX, baseZ, origin.getY());
         if (baseY == NO_SEAFLOOR || !isWaterAbove(level, baseX, baseY, baseZ)) {
             return false;
         }
@@ -82,30 +94,34 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
         int thickness = MIN_THICKNESS + random.nextInt(MAX_EXTRA_THICKNESS);
         int placed = 0;
 
-        // 1. 主淤泥斑块：圆形，边缘做一点随机毛糙。
+        // 1. 主淤泥斑块：圆形，边缘做一点随机毛糙。距离比较用平方，避免每次 sqrt。
+        double outerEdge = radius + 0.4D;
+        double innerEdge = radius - 1.5D;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double distance = Math.sqrt((double) (dx * dx + dz * dz));
-                if (distance > radius + 0.4D) {
+                int distanceSqr = dx * dx + dz * dz;
+                if (distanceSqr > outerEdge * outerEdge) {
                     continue;
                 }
-                if (distance > radius - 1.5D && random.nextFloat() < 0.35F) {
+                if (distanceSqr > innerEdge * innerEdge && random.nextFloat() < 0.35F) {
                     continue;
                 }
-                placed += placeSiltColumn(level, baseX + dx, baseZ + dz, thickness, silt);
+                placed += placeSiltColumn(level, baseX + dx, baseZ + dz, thickness, silt, baseY);
             }
         }
 
         // 2. 沉没怨祠环带：探测到怨祠砖才补一圈淤泥。
         if (hasShrineNearby(level, baseX, baseY, baseZ)) {
             int ringThickness = MIN_THICKNESS + random.nextInt(MAX_EXTRA_RING_THICKNESS);
+            double ringMin = SHRINE_RING_MIN_RADIUS - 0.4D;
+            double ringMax = SHRINE_RING_MAX_RADIUS + 0.4D;
             for (int dx = -SHRINE_RING_MAX_RADIUS; dx <= SHRINE_RING_MAX_RADIUS; dx++) {
                 for (int dz = -SHRINE_RING_MAX_RADIUS; dz <= SHRINE_RING_MAX_RADIUS; dz++) {
-                    double distance = Math.sqrt((double) (dx * dx + dz * dz));
-                    if (distance < SHRINE_RING_MIN_RADIUS - 0.4D || distance > SHRINE_RING_MAX_RADIUS + 0.4D) {
+                    int distanceSqr = dx * dx + dz * dz;
+                    if (distanceSqr < ringMin * ringMin || distanceSqr > ringMax * ringMax) {
                         continue;
                     }
-                    placed += placeSiltColumn(level, baseX + dx, baseZ + dz, ringThickness, silt);
+                    placed += placeSiltColumn(level, baseX + dx, baseZ + dz, ringThickness, silt, baseY);
                 }
             }
         }
@@ -122,8 +138,9 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
      *
      * @return 该柱实际铺下的淤泥格数
      */
-    private int placeSiltColumn(WorldGenLevel level, int x, int z, int thickness, BlockState silt) {
-        int topY = findSeafloorY(level, x, z);
+    private int placeSiltColumn(
+            WorldGenLevel level, int x, int z, int thickness, BlockState silt, int baseY) {
+        int topY = findSeafloorY(level, x, z, baseY + SEA_FLOOR_SCAN_UP);
         if (topY == NO_SEAFLOOR || !isWaterAbove(level, x, topY, z)) {
             return 0;
         }
@@ -144,15 +161,20 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     /**
-     * 从 {@code OCEAN_FLOOR} 高度向下找到第一块海床（非水、非空气）方块，写法照
-     * {@code SunkenGrievetempleFeature.java:40-47} 的“向下找第一块实心地面”。
+     * 从给定起始 Y 向下找到第一块海床（非水、非空气）方块。
      *
-     * @return 海床表层方块的 Y；整柱都是水/空气时返回 {@link #NO_SEAFLOOR}
+     * <p>不调用 {@code level.getHeight()}：placed_feature 已经用 {@code OCEAN_FLOOR_WG}
+     * 高度图放好了原点，而 {@code WorldGenRegion.getHeight()} 在高度图未 prime 时会重建整块
+     * 高度图。局部往下扫既便宜，又能和同一片淤泥斑块共享基准 Y。</p>
+     *
+     * @return 海床表层方块的 Y；下落超过 {@link #SEA_FLOOR_MAX_DROP} 或整柱都是水/空气时返回
+     *     {@link #NO_SEAFLOOR}
      */
-    private static int findSeafloorY(WorldGenLevel level, int x, int z) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(
-                x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), z);
-        while (cursor.getY() > level.getMinBuildHeight() && !isGround(level.getBlockState(cursor))) {
+    private static int findSeafloorY(WorldGenLevel level, int x, int z, int startY) {
+        int top = Math.min(startY, level.getMaxBuildHeight() - 1);
+        int bottom = Math.max(level.getMinBuildHeight(), top - SEA_FLOOR_MAX_DROP);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, top, z);
+        while (cursor.getY() > bottom && !isGround(level.getBlockState(cursor))) {
             cursor.move(Direction.DOWN);
         }
         return isGround(level.getBlockState(cursor)) ? cursor.getY() : NO_SEAFLOOR;
@@ -185,10 +207,12 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
      */
     private static boolean hasShrineNearby(WorldGenLevel level, int baseX, int baseY, int baseZ) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        double ringMin = SHRINE_RING_MIN_RADIUS - 0.4D;
+        double ringMax = SHRINE_RING_MAX_RADIUS + 0.4D;
         for (int dx = -SHRINE_RING_MAX_RADIUS; dx <= SHRINE_RING_MAX_RADIUS; dx += SHRINE_PROBE_STRIDE) {
             for (int dz = -SHRINE_RING_MAX_RADIUS; dz <= SHRINE_RING_MAX_RADIUS; dz += SHRINE_PROBE_STRIDE) {
-                double distance = Math.sqrt((double) (dx * dx + dz * dz));
-                if (distance < SHRINE_RING_MIN_RADIUS - 0.4D || distance > SHRINE_RING_MAX_RADIUS + 0.4D) {
+                int distanceSqr = dx * dx + dz * dz;
+                if (distanceSqr < ringMin * ringMin || distanceSqr > ringMax * ringMax) {
                     continue;
                 }
                 for (int dy = -SHRINE_SEARCH_DEPTH; dy <= 0; dy++) {
