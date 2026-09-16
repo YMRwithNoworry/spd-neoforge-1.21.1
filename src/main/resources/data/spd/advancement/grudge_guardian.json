@@ -1,0 +1,43 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "spd:grudge_guardian"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:grudge_guardian_spawn_egg",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.grudge_guardian.title"
+    },
+    "description": {
+      "translate": "advancements.spd.grudge_guardian.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:sunken_temple",
+  "rewards": {
+    "experience": 200
+  }
+}

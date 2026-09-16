@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.entity.ai.DevourCarrionGoal;
 import com.example.spd.entity.ai.SenseGrudgeTargetGoal;
@@ -136,6 +137,10 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         applyTierAttributes();
         this.setHealth(this.getMaxHealth());
         this.refreshDimensions();
+        if (this.tier >= MAX_TIER && !this.level().isClientSide) {
+            SpdAdvancements.awardNearby(
+                    this.level(), this.getX(), this.getY(), this.getZ(), 32.0D, SpdAdvancements.CRAWLER_TIER3);
+        }
     }
 
     /**
@@ -205,6 +210,12 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             if (this.fusionInvulnerableTicks == 0) {
                 this.setInvulnerable(false);
             }
+        }
+
+        // 玩家靠近清道夫即可解锁“残骸中的清道夫”，不需要真的攻击它。
+        if (this.tickCount % 20 == 0) {
+            SpdAdvancements.awardNearby(
+                    this.level(), this.getX(), this.getY(), this.getZ(), 24.0D, SpdAdvancements.CRAWLER_SEEN);
         }
 
         if (this.tier < MAX_TIER
@@ -290,6 +301,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
         this.level().addFreshEntity(fused);
         fused.releaseGrudgePulse();
+        SpdAdvancements.awardNearby(
+                this.level(), middle.x, middle.y, middle.z, 32.0D, SpdAdvancements.CRAWLER_FUSION);
 
         this.discard();
         partner.discard();

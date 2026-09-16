@@ -1,9 +1,11 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -89,6 +91,9 @@ public final class SpdDepthPressure {
         AABB gasBox = new AABB(pos).inflate(GAS_RADIUS);
         for (Player player : level.getEntitiesOfClass(Player.class, gasBox)) {
             player.addEffect(new MobEffectInstance(Spd.GRUDGE, GRUDGE_DURATION_TICKS, 0));
+            if (player instanceof ServerPlayer serverPlayer) {
+                SpdAdvancements.award(serverPlayer, SpdAdvancements.ABYSSAL_PRESSURE);
+            }
         }
     }
 }

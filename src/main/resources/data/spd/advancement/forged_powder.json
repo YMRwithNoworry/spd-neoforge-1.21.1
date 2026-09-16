@@ -1,0 +1,39 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "spd:grudge_forged_powder"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:grudge_forged_powder",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.forged_powder.title"
+    },
+    "description": {
+      "translate": "advancements.spd.forged_powder.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:grudge_condensate",
+  "rewards": {
+    "experience": 10
+  }
+}

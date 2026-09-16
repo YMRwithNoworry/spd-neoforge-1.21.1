@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "spd:hatefire_core"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:hatefire_core",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.hatefire_core.title"
+    },
+    "description": {
+      "translate": "advancements.spd.hatefire_core.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:grievewraith_kill",
+  "rewards": {
+    "experience": 200
+  }
+}

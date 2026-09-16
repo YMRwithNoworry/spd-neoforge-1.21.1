@@ -1,12 +1,14 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.effect.MindErosionEffect;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -187,6 +189,9 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     /** 处决斩升级为怨恨收割。 */
     @Override
     public void performExecute(LivingEntity target) {
+        if (target instanceof ServerPlayer serverPlayer) {
+            SpdAdvancements.award(serverPlayer, SpdAdvancements.EXECUTED);
+        }
         var behind = target.position().subtract(target.getLookAngle().scale(1.5D));
         if (this.randomTeleport(behind.x, behind.y, behind.z, true)) {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);

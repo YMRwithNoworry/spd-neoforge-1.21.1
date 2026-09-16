@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
@@ -17,6 +18,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -424,6 +426,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /** 处决闪现：瞬移到目标背后并造成高额伤害 + 心智侵蚀。 */
     public void performExecute(LivingEntity target) {
+        if (target instanceof ServerPlayer serverPlayer) {
+            SpdAdvancements.award(serverPlayer, SpdAdvancements.EXECUTED);
+        }
         Vec3 behind = behindPosition(target);
         if (this.randomTeleport(behind.x, behind.y, behind.z, true)) {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -881,6 +886,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             this.wraith.getLookControl().setLookAt(player, 30.0F, 30.0F);
             if (!this.wraith.isPlayerLookingAtMe(player)) {
                 // 玩家还没看过来、或者移开了视线：计时清零，红眼熄回余烬。
+                if (this.wraith.gazeTicks > 0 && player instanceof ServerPlayer serverPlayer) {
+                    SpdAdvancements.award(serverPlayer, SpdAdvancements.GAZE_BREAK);
+                }
                 this.wraith.gazeTicks = 0;
                 this.wraith.setGazing(false);
                 return;

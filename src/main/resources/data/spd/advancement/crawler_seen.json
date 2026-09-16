@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:grudge_remains_crawler_spawn_egg",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.crawler_seen.title"
+    },
+    "description": {
+      "translate": "advancements.spd.crawler_seen.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_grove",
+  "rewards": {
+    "experience": 10
+  }
+}

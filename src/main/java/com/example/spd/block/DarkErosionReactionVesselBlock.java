@@ -1,7 +1,9 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
+import com.example.spd.worldgen.SpdBiomes;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
@@ -65,6 +67,10 @@ public final class DarkErosionReactionVesselBlock extends Block implements Entit
         }
         if (player instanceof ServerPlayer serverPlayer) {
             BlockUIMenuType.openUI(serverPlayer, pos);
+            SpdAdvancements.award(serverPlayer, SpdAdvancements.REACTION_VESSEL_REMAINS);
+            if (level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA)) {
+                SpdAdvancements.award(serverPlayer, SpdAdvancements.SUNKEN_TEMPLE);
+            }
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;

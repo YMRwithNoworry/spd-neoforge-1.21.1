@@ -1,6 +1,7 @@
 package com.example.spd.block.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.SupplierDataSource;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
@@ -161,6 +162,13 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
                 for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
                     if (getItem(slot).isEmpty()) {
                         setItem(slot, rolled);
+                        SpdAdvancements.awardNearby(
+                                level,
+                                worldPosition.getX() + 0.5D,
+                                worldPosition.getY() + 0.5D,
+                                worldPosition.getZ() + 0.5D,
+                                8.0D,
+                                SpdAdvancements.SILT_GAMBLE);
                         break;
                     }
                 }

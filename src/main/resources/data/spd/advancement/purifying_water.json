@@ -1,0 +1,39 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "spd:purifying_water"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:purifying_water",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.purifying_water.title"
+    },
+    "description": {
+      "translate": "advancements.spd.purifying_water.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:hateful_grass_shear",
+  "rewards": {
+    "experience": 10
+  }
+}

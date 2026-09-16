@@ -1,0 +1,33 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "spd:grudge_stigma",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.spd.hysteria_witness.title"
+    },
+    "description": {
+      "translate": "advancements.spd.hysteria_witness.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:mold_zombie_kill",
+  "rewards": {
+    "experience": 50
+  }
+}

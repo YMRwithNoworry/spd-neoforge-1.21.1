@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -86,6 +87,13 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
                 && this.onGround()
                 && this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).is(INFECTIOUS_BLOCKS)) {
             this.addEffect(new MobEffectInstance(Spd.HYSTERIA, HYSTERIA_DURATION_TICKS));
+            SpdAdvancements.awardNearby(
+                    this.level(),
+                    this.getX(),
+                    this.getY(),
+                    this.getZ(),
+                    16.0D,
+                    SpdAdvancements.HYSTERIA_WITNESS);
         }
     }
 
