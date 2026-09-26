@@ -86,8 +86,12 @@ public final class GrievewraithEyeFx {
             return;
         }
         EyeFxDispatcher.setHandler(GrievewraithEyeFx::tick);
-        // 退出世界时清空记录（Photon2 自己会清理它那边的执行器缓存）。
-        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unloadEvent) -> ACTIVE.clear());
+        // 退出世界时先停掉还活着的 pair，再清空记录：Photon2 会清它那边的执行器缓存，
+        // 但我们的执行器也必须主动 destroy，否则旧 runtimes 会在世界切换后留下孤儿引用。
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unloadEvent) -> {
+            ACTIVE.values().forEach(EyePair::stop);
+            ACTIVE.clear();
+        });
     }
 
     /**
@@ -105,7 +109,10 @@ public final class GrievewraithEyeFx {
         // pair 存在但运行时已经结束（特效自然播完、被粒子引擎丢弃、或随区块/世界重载失效）时，
         // 必须重新起一份 —— 否则那对执行器会永远停在“已结束”状态，红光就此再也不出现。
         // 这正是「有时候不显示」的来源：第一次能亮，之后某些情况下静默失效且没有恢复。
+        // 重新起之前先把旧 pair 里还活着的另一只眼睛停掉，避免只失效一只时留下孤儿执行器，
+        // 持续占用 Photon 的粒子/执行器缓存并和新 pair 叠在一起。
         if (pair != null && !pair.isAlive()) {
+            pair.stop();
             ACTIVE.remove(wraith);
             pair = null;
         }
@@ -193,11 +200,11 @@ public final class GrievewraithEyeFx {
             /*
              * 这里**不能**写成 (EYE_HEIGHT - getEyeHeight()) * bodyScale。
              * 锚点 entity.getEyePosition() 取的 getEyeHeight() 已经随实体缩放放大过了
-             * （觉醒态是 2.4 × 1.5 = 3.6），而模型眼睛的**绝对**高度才是 3.25 × bodyScale。
-             * 把“差值”再乘一次体型，普通形态凑巧是对的（(3.25 − 2.4) × 1 = 0.85），
-             * 但觉醒态会算成 (3.25 − 3.6) × 1.5 = −0.525，红光被压到胸口以下 ——
+             * （觉醒态是 2.4 × 1.5 = 3.6），而模型眼睛的**绝对**高度才是 3.10 × bodyScale。
+             * 把“差值”再乘一次体型，普通形态凑巧是对的（(3.10 − 2.4) × 1 = 0.70），
+             * 但觉醒态会算成 (3.10 − 3.6) × 1.5 = −0.75，红光被压到胸口以下 ——
              * 表现就是精英体的红眼跟普通个体在同一个位置。
-             * 所以只有 3.25 这一项乘缩放，减掉的必须是锚点的**实际**高度。
+             * 所以只有 3.10 这一项乘缩放，减掉的必须是锚点的**实际**高度。
              */
             float lift = (float) (GrievewraithEntity.EYE_HEIGHT * bodyScale - wraith.getEyeHeight());
             apply(l, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift, scale);

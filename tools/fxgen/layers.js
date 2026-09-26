@@ -412,7 +412,7 @@ function pulseRing(name, cfg = {}) {
 function nerveRibbon(name, cfg = {}) {
   const {
     durationTicks = 100, looping = true, life = 20, minVertexDistance = 0.12,
-    width = 0.09, c = PALETTE.ink, alpha = 0.9, color = null, renderer = null,
+    width = 0.45, c = PALETTE.ink, alpha = 0.9, color = null, renderer = null,
     space = 'Local',
   } = cfg;
   return P.trail(name, {
@@ -435,7 +435,7 @@ function nerveRibbon(name, cfg = {}) {
 /** 黑液拖尾：粗、会下垂、带物理，是「黏稠液体」的主要视觉承担者。 */
 function liquidRibbon(name, cfg = {}) {
   const {
-    durationTicks = 60, looping = false, thickness = 0.45, time = 1.0,
+    durationTicks = 60, looping = false, thickness = 1.1, time = 1.0,
     c = PALETTE.ink, alpha = 0.95, minDistance = 0.03,
     gravity = -6.0, damping = 0.6, renderer = null, cornerRoundness = 6,
   } = cfg;

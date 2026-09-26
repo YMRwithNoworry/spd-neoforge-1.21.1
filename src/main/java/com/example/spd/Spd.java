@@ -33,6 +33,8 @@ import com.example.spd.effect.ThirstEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
+import com.example.spd.entity.CrimsonRipperEntity;
+import com.example.spd.entity.CrimsonSpitEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
@@ -54,6 +56,7 @@ import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.AxeItem;
@@ -76,12 +79,22 @@ import net.minecraft.world.level.block.BaseCoralFanBlock;
 import net.minecraft.world.level.block.BaseCoralPlantBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -186,6 +199,72 @@ public final class Spd {
             () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
     public static final DeferredItem<BlockItem> GRUDGE_MARROW_LOG_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_marrow_log", GRUDGE_MARROW_LOG);
+    // 怨髓木板与木质衍生方块：统一复用怨髓木板贴图，按木制建材映射到各面。
+    public static final DeferredBlock<Block> GRUDGE_MARROW_PLANKS = BLOCKS.register(
+            "grudge_marrow_planks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks", GRUDGE_MARROW_PLANKS);
+    public static final DeferredBlock<StairBlock> GRUDGE_MARROW_PLANKS_STAIRS = BLOCKS.register(
+            "grudge_marrow_planks_stairs",
+            () -> new StairBlock(
+                    Blocks.OAK_PLANKS.defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_STAIRS)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_stairs", GRUDGE_MARROW_PLANKS_STAIRS);
+    public static final DeferredBlock<SlabBlock> GRUDGE_MARROW_PLANKS_SLAB = BLOCKS.register(
+            "grudge_marrow_planks_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SLAB)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_slab", GRUDGE_MARROW_PLANKS_SLAB);
+    public static final DeferredBlock<WallBlock> GRUDGE_MARROW_PLANKS_WALL = BLOCKS.register(
+            "grudge_marrow_planks_wall",
+            () -> new WallBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLESTONE_WALL)
+                    .sound(SoundType.WOOD)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_WALL_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_wall", GRUDGE_MARROW_PLANKS_WALL);
+    public static final DeferredBlock<FenceBlock> GRUDGE_MARROW_PLANKS_FENCE = BLOCKS.register(
+            "grudge_marrow_planks_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_FENCE)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_FENCE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_fence", GRUDGE_MARROW_PLANKS_FENCE);
+    public static final DeferredBlock<FenceGateBlock> GRUDGE_MARROW_PLANKS_FENCE_GATE = BLOCKS.register(
+            "grudge_marrow_planks_fence_gate",
+            () -> new FenceGateBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_FENCE_GATE),
+                    SoundEvents.FENCE_GATE_OPEN,
+                    SoundEvents.FENCE_GATE_CLOSE));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_FENCE_GATE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_fence_gate", GRUDGE_MARROW_PLANKS_FENCE_GATE);
+    public static final DeferredBlock<DoorBlock> GRUDGE_MARROW_PLANKS_DOOR = BLOCKS.register(
+            "grudge_marrow_planks_door",
+            () -> new DoorBlock(BlockSetType.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_DOOR)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_DOOR_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_door", GRUDGE_MARROW_PLANKS_DOOR);
+    public static final DeferredBlock<TrapDoorBlock> GRUDGE_MARROW_PLANKS_TRAPDOOR = BLOCKS.register(
+            "grudge_marrow_planks_trapdoor",
+            () -> new TrapDoorBlock(
+                    BlockSetType.OAK,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_TRAPDOOR)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_TRAPDOOR_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_trapdoor", GRUDGE_MARROW_PLANKS_TRAPDOOR);
+    public static final DeferredBlock<ButtonBlock> GRUDGE_MARROW_PLANKS_BUTTON = BLOCKS.register(
+            "grudge_marrow_planks_button",
+            () -> new ButtonBlock(
+                    BlockSetType.OAK,
+                    30,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_BUTTON)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_BUTTON_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_marrow_planks_button", GRUDGE_MARROW_PLANKS_BUTTON);
+    public static final DeferredBlock<PressurePlateBlock> GRUDGE_MARROW_PLANKS_PRESSURE_PLATE =
+            BLOCKS.register(
+                    "grudge_marrow_planks_pressure_plate",
+                    () -> new PressurePlateBlock(
+                            BlockSetType.OAK,
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PRESSURE_PLATE)));
+    public static final DeferredItem<BlockItem> GRUDGE_MARROW_PLANKS_PRESSURE_PLATE_ITEM =
+            ITEMS.registerSimpleBlockItem(
+                    "grudge_marrow_planks_pressure_plate", GRUDGE_MARROW_PLANKS_PRESSURE_PLATE);
     public static final DeferredBlock<LeavesBlock> GRUDGE_LEAVES = BLOCKS.register(
             "grudge_leaves",
             () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
@@ -206,6 +285,66 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
     public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_eroded_rock", GRUDGE_ERODED_ROCK);
+    // 怨蚀石衍生方块：与木质衍生方块一样共用怨蚀岩基础贴图，由资源文件映射到各面。
+    public static final DeferredBlock<StairBlock> GRUDGE_ERODED_ROCK_STAIRS = BLOCKS.register(
+            "grudge_eroded_rock_stairs",
+            () -> new StairBlock(
+                    Blocks.STONE.defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_STAIRS)));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_stairs", GRUDGE_ERODED_ROCK_STAIRS);
+    public static final DeferredBlock<SlabBlock> GRUDGE_ERODED_ROCK_SLAB = BLOCKS.register(
+            "grudge_eroded_rock_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_SLAB)));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_slab", GRUDGE_ERODED_ROCK_SLAB);
+    public static final DeferredBlock<WallBlock> GRUDGE_ERODED_ROCK_WALL = BLOCKS.register(
+            "grudge_eroded_rock_wall",
+            () -> new WallBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLESTONE_WALL)));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_WALL_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_wall", GRUDGE_ERODED_ROCK_WALL);
+    public static final DeferredBlock<FenceBlock> GRUDGE_ERODED_ROCK_FENCE = BLOCKS.register(
+            "grudge_eroded_rock_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).noOcclusion()));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_FENCE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_fence", GRUDGE_ERODED_ROCK_FENCE);
+    public static final DeferredBlock<FenceGateBlock> GRUDGE_ERODED_ROCK_FENCE_GATE = BLOCKS.register(
+            "grudge_eroded_rock_fence_gate",
+            () -> new FenceGateBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).noOcclusion(),
+                    SoundEvents.FENCE_GATE_OPEN,
+                    SoundEvents.FENCE_GATE_CLOSE));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_FENCE_GATE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_fence_gate", GRUDGE_ERODED_ROCK_FENCE_GATE);
+    public static final DeferredBlock<DoorBlock> GRUDGE_ERODED_ROCK_DOOR = BLOCKS.register(
+            "grudge_eroded_rock_door",
+            () -> new DoorBlock(
+                    BlockSetType.STONE,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).noOcclusion()));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_DOOR_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_door", GRUDGE_ERODED_ROCK_DOOR);
+    public static final DeferredBlock<TrapDoorBlock> GRUDGE_ERODED_ROCK_TRAPDOOR = BLOCKS.register(
+            "grudge_eroded_rock_trapdoor",
+            () -> new TrapDoorBlock(
+                    BlockSetType.STONE,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).noOcclusion()));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_TRAPDOOR_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_trapdoor", GRUDGE_ERODED_ROCK_TRAPDOOR);
+    public static final DeferredBlock<ButtonBlock> GRUDGE_ERODED_ROCK_BUTTON = BLOCKS.register(
+            "grudge_eroded_rock_button",
+            () -> new ButtonBlock(
+                    BlockSetType.STONE,
+                    20,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BUTTON)));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_BUTTON_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_button", GRUDGE_ERODED_ROCK_BUTTON);
+    public static final DeferredBlock<PressurePlateBlock> GRUDGE_ERODED_ROCK_PRESSURE_PLATE = BLOCKS.register(
+            "grudge_eroded_rock_pressure_plate",
+            () -> new PressurePlateBlock(
+                    BlockSetType.STONE,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_PRESSURE_PLATE)));
+    public static final DeferredItem<BlockItem> GRUDGE_ERODED_ROCK_PRESSURE_PLATE_ITEM =
+            ITEMS.registerSimpleBlockItem("grudge_eroded_rock_pressure_plate", GRUDGE_ERODED_ROCK_PRESSURE_PLATE);
     public static final DeferredBlock<Block> GRUDGE_ABYSSAL_DEEPSLATE = BLOCKS.register(
             "grudge_abyssal_deepslate",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
@@ -349,9 +488,6 @@ public final class Spd {
                             .eyeHeight(1.9F)
                             .clientTrackingRange(8)
                             .build("grudge_guardian"));
-    public static final DeferredItem<DeferredSpawnEggItem> GRUDGE_GUARDIAN_SPAWN_EGG = ITEMS.register(
-            "grudge_guardian_spawn_egg",
-            () -> new DeferredSpawnEggItem(GRUDGE_GUARDIAN, 0x59402C, 0xA8613F, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<AbyssalErodedSilverfishEntity>>
             ABYSSAL_ERODED_SILVERFISH = ENTITY_TYPES.register(
                     "abyssal_eroded_silverfish",
@@ -409,6 +545,26 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> AWAKENED_GRIEVEWRAITH_SPAWN_EGG = ITEMS.register(
             "awakened_grievewraith_spawn_egg",
             () -> new DeferredSpawnEggItem(AWAKENED_GRIEVEWRAITH, 0x1A0507, 0xC0281F, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<CrimsonRipperEntity>> CRIMSON_RIPPER =
+            ENTITY_TYPES.register(
+                    "crimson_ripper",
+                    () -> EntityType.Builder.of(CrimsonRipperEntity::new, MobCategory.MONSTER)
+                            // 用户提供的长臂模型约 4.4 格高，碰撞箱与视高按此匹配。
+                            .sized(1.1F, 4.2F)
+                            .eyeHeight(3.4F)
+                            .clientTrackingRange(10)
+                            .build("crimson_ripper"));
+    public static final DeferredItem<DeferredSpawnEggItem> CRIMSON_RIPPER_SPAWN_EGG = ITEMS.register(
+            "crimson_ripper_spawn_egg",
+            () -> new DeferredSpawnEggItem(CRIMSON_RIPPER, 0x3A0A0C, 0xC24A2E, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<CrimsonSpitEntity>> CRIMSON_SPIT =
+            ENTITY_TYPES.register(
+                    "crimson_spit",
+                    () -> EntityType.Builder.<CrimsonSpitEntity>of(CrimsonSpitEntity::new, MobCategory.MISC)
+                            .sized(0.25F, 0.25F)
+                            .clientTrackingRange(4)
+                            .updateInterval(10)
+                            .build("crimson_spit"));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -572,10 +728,29 @@ public final class Spd {
                         output.accept(LINGERING_TRACE);
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_STAIRS_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_SLAB_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_WALL_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_FENCE_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_FENCE_GATE_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_DOOR_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_TRAPDOOR_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_BUTTON_ITEM);
+                        output.accept(GRUDGE_MARROW_PLANKS_PRESSURE_PLATE_ITEM);
                         output.accept(GRUDGE_LEAVES_ITEM);
                         output.accept(GRUDGE_QUICKSAND_ITEM);
                         output.accept(CYST_ITEM);
                         output.accept(GRUDGE_ERODED_ROCK_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_STAIRS_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_SLAB_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_WALL_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_FENCE_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_FENCE_GATE_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_DOOR_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_TRAPDOOR_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_BUTTON_ITEM);
+                        output.accept(GRUDGE_ERODED_ROCK_PRESSURE_PLATE_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
@@ -599,11 +774,11 @@ public final class Spd {
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
-                        output.accept(GRUDGE_GUARDIAN_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
+                        output.accept(CRIMSON_RIPPER_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -666,6 +841,7 @@ public final class Spd {
         event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
         event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
+        event.put(CRIMSON_RIPPER.get(), CrimsonRipperEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -711,6 +887,13 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrievewraithEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // 赤臂裂口者：感染群系的地面怪，沿用原版怪物的亮度生成规则。
+        event.register(
+                CRIMSON_RIPPER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                CrimsonRipperEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 

@@ -228,7 +228,7 @@ const EFFECTS = {
     // 黑潮的“生命感”主要来自这条拖尾：沿地面爬行时在身后拉出一道粗的黑色液带。
     // 它靠 Trail 的机理工作 —— 所以 black_tide_creep 用的是 cueFlying（真的在移动）。
     L.liquidRibbon('creep_ribbon', {
-      durationTicks: 28, looping: false, thickness: 0.7, c: A(C.ink, 1), alpha: 0.95, gravity: -4.0,
+      durationTicks: 28, looping: false, thickness: 1.3, c: A(C.ink, 1), alpha: 0.95, gravity: -4.0,
     }),
     L.groundCracks('creep_veins', { durationTicks: 28, radius: 2.5, emissionRate: 30, lifetime: 30, c: A(C.rust, 1), maxParticles: 400 }),
   ],
@@ -323,7 +323,7 @@ const EFFECTS = {
     // 矛本体是一条会飞的黑色液带 + 一根暗红能量束：
     // 配合 cueFlying 的位移，Trail 才会真的拉出轨迹而不是缩成一个点。
     L.liquidRibbon('spear_ribbon', {
-      durationTicks: 34, looping: false, thickness: 0.22, c: A(C.ink, 1), alpha: 0.95,
+      durationTicks: 34, looping: false, thickness: 0.5, c: A(C.ink, 1), alpha: 0.95,
       gravity: -1.5, damping: 1.2, cornerRoundness: 8,
     }),
     L.infectionBeam('spear_core_beam', {
@@ -484,7 +484,7 @@ const EFFECTS = {
     }),
     // 感染流从 A 爬到 B：飞行中的粗拖尾才有“黏稠能量在移动”的感觉
     L.liquidRibbon('flow_ribbon', {
-      durationTicks: 44, looping: false, thickness: 0.3, c: A(C.ink, 1), alpha: 0.95,
+      durationTicks: 44, looping: false, thickness: 0.7, c: A(C.ink, 1), alpha: 0.95,
       gravity: -3.0, damping: 1.0,
     }),
   ],
@@ -501,7 +501,7 @@ const EFFECTS = {
   // ------------------------------------------------------------------
   eclipse_dim: () => [
     // 环境压暗：低处缓慢扩散的黑雾（屏幕层的暗化由客户端后处理负责）
-    L.smoke('dim_shroud', { durationTicks: 100, emissionRate: 10, lifetime: 200, speed: 0.05, size: 3.0, c: A(C.smoke, 1), shape: L.shapeSphere(3.0, 1), maxParticles: 120, looping: true }),
+    L.smoke('dim_shroud', { durationTicks: 100, emissionRate: 6, lifetime: 200, speed: 0.05, size: 1.6, c: A(C.smoke, 1), shape: L.shapeSphere(1.8, 1), maxParticles: 70, looping: true }),
   ],
 
   eclipse_sphere: () => [

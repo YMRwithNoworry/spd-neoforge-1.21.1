@@ -111,7 +111,9 @@ public final class SpdVfxSkills {
                 // 黑潮沿地面向前爬：飞行中的液面才会拉出一条黏稠的液带
                 .cueFlying(20, VfxSkill.Phase.CHARGE, VfxEffects.BLACK_TIDE_CREEP,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_TRAIL, 26)
-                .cueFacing(46, VfxSkill.Phase.BURST, VfxSkill.Anchor.ORIGIN, VfxEffects.BLACK_TIDE_WALL,
+                // 浪墙是「抬升之后向目标扑过去」，本身就在移动 —— 所以也用飞行指令，
+                // 这样挂在它身上的液带才会真的拉出轨迹。
+                .cueFlying(46, VfxSkill.Phase.BURST, VfxEffects.BLACK_TIDE_WALL,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_BEAM, 18)
                 .cueFacing(60, VfxSkill.Phase.BURST, VfxSkill.Anchor.TARGET, VfxEffects.BLACK_TIDE_CRASH,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_BEAM, 20)

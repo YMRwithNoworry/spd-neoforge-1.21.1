@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
+import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
 import com.example.spd.client.renderer.GrievewraithRenderer;
 import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
@@ -11,6 +12,7 @@ import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -39,6 +41,8 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(
                 Spd.AWAKENED_GRIEVEWRAITH.get(),
                 AwakenedGrievewraithRenderer::new);
+        event.registerEntityRenderer(Spd.CRIMSON_RIPPER.get(), CrimsonRipperRenderer::new);
+        event.registerEntityRenderer(Spd.CRIMSON_SPIT.get(), context -> new ThrownItemRenderer<>(context));
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

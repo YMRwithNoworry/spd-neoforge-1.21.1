@@ -196,12 +196,17 @@ public final class VfxPostFx {
     }
 
     /**
-     * 用一圈由外内向中心衰减的色带近似径向渐变。
+     * 用一圈由外向内衰减的色带近似径向渐变。
      *
-     * <p>中心区域保持完全透明，玩家永远看得见自己脚下和准星附近——这是“不要过度影响视野”的硬约束。</p>
+     * <p>中心 {@link #CLEAR_RADIUS} 之内完全不画，玩家永远看得见脚下和准星附近 —— 这是
+     * 「不要过度影响视野」的硬约束。</p>
+     *
+     * <p><b>为什么是 64 条而不是 8 条</b>：每一条都是一次纯色 {@code fill}，条与条之间是硬边。
+     * 8 条时相邻两级的 alpha 差大约 8～10，在明亮天空背景下会看出明显的同心矩形轮廓
+     * （真机实拍确认，一度被误判成拖尾渲染错误）。64 条把每级差压到 1～2，视觉上就是连续渐变。</p>
      */
     private static void drawVignette(GuiGraphics graphics, int width, int height, float strength, int rgb) {
-        final int bands = 8;
+        final int bands = 64;
         float halfW = width / 2.0F;
         float halfH = height / 2.0F;
         float span = 1.0F - CLEAR_RADIUS;
@@ -209,8 +214,12 @@ public final class VfxPostFx {
             // outer/inner 都是「相对屏幕半宽的半径比例」：1.0 = 屏幕边缘，CLEAR_RADIUS = 中心净空边界
             float outer = 1.0F - span * (i / (float) bands);
             float inner = 1.0F - span * ((i + 1) / (float) bands);
-            // 0 = 净空边界，1 = 屏幕边缘；二次曲线让过渡更自然
-            float t = (1.0F - (outer + inner) * 0.5F) / span;
+            // t: 0 = 净空边界（完全透明）, 1 = 屏幕边缘（最深）。
+            //
+            // 注意方向：半径比例是「越大越靠外」，所以 (mid - CLEAR_RADIUS) / span 才是 0→1。
+            // 曾经写成 (1 - mid) / span，方向刚好反了 —— 结果最暗的一圈贴在中心净空边界上，
+            // 在中心画出一个清晰的矩形暗框（而屏幕四边反而是亮的）。实拍确认过。
+            float t = ((outer + inner) * 0.5F - CLEAR_RADIUS) / span;
             float falloff = t * t;
             int alpha = (int) (strength * falloff * 255.0F);
             if (alpha <= 1) {

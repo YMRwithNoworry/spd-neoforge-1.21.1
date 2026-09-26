@@ -64,13 +64,22 @@ public final class VfxClientSetup {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.isPaused()) {
+        if (minecraft.level == null) {
             return;
+        }
+        boolean selfTest = !SELFTEST.isEmpty();
+        if (minecraft.isPaused() && !selfTest) {
+            return;
+        }
+        if (selfTest) {
+            // 单人游戏在窗口失去焦点时会暂停整局，粒子引擎也跟着停 —— 自动化测试时窗口从来不是前台，
+            // 于是自检永远跑不起来。开发自检模式下关掉这个行为。
+            minecraft.options.pauseOnLostFocus = false;
         }
         VfxClient.tick();
         VfxPostFx.tick();
         runSelfTest(minecraft);
-        if (!SELFTEST.isEmpty() && selfTestTick % 20 == 0) {
+        if (selfTest && selfTestTick % 20 == 0) {
             VfxRuntime.debugDump("t" + selfTestTick);
         }
     }
@@ -90,8 +99,15 @@ public final class VfxClientSetup {
         }
         if (selfTestTick == 40) {
             // 自检时把时间调到正午：夜里截图只能看到一片黑，判断不了特效本身的好坏。
+            // 必须同时改「集成服务器」那一侧 —— 只改客户端 level 会被服务端的时间同步覆盖回去。
             if (minecraft.level != null) {
                 minecraft.level.setDayTime(6000L);
+            }
+            var server = minecraft.getSingleplayerServer();
+            if (server != null) {
+                for (var level : server.getAllLevels()) {
+                    level.setDayTime(6000L);
+                }
             }
         }
         String[] ids = spec.split(",");
