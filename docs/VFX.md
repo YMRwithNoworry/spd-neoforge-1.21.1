@@ -165,6 +165,20 @@ Gradle 快捷方式：`-PvalidateVfx`、`-PvfxSelfTest=<ids>`、`-PvfxStress=<�
 最近一次结果：**连放 632 次、运行时常驻峰值恰好 96 个（= `VfxRuntime.MAX_TOTAL`）、0 崩溃**，
 且活动数在 91～96 之间来回波动 —— 说明限流生效了**并且**旧运行时确实在被回收（不是只涨不落）。
 
+### 专用服务器实测
+
+`./gradlew.bat runServer -PserverPort=25577`（开发机上常驻着 25565，所以另起一个端口）：
+
+```
+Starting minecraft server version 1.21.1
+Done (8.435s)! For help, type "help"
+```
+
+启动过程里唯一一条 dist 报错来自 LDLib2 自己的
+`com/lowdragmc/lowdraglib2/gui/ui/ModularUI`，与本模组无关，也不影响服务器运行。
+**没有任何一条来自 spd 的 `NoClassDefFoundError` / `ClassNotFoundException`** ——
+「通用代码不引用 Photon2 客户端类」这条约束在真实服务器上成立。
+
 ### 跑自检时的两个坑（都会让它「静默不做事」）
 
 1. **两次运行之间要留够间隔。** 上一个客户端还没释放存档的 `session.lock` 就启动下一个，
