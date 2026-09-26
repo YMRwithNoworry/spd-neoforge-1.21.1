@@ -72,6 +72,16 @@ neoForge {
                 systemProperty 'spd.vfx.validateAssets', 'true'
             }
             // 开发期用：进世界后自动依次演出指定技能（逗号分隔），一次启动看全部技能。
+            // 压力自检：传 -PvfxStress=<每几 tick 放一次>，会把运行时并发顶满，
+            // 用来验证「技能重复触发 / 多实体同时释放 / 低性能环境」下的限流与生命周期。
+            if (project.hasProperty('vfxStress')) {
+                systemProperty 'spd.vfx.stress', project.property('vfxStress')
+                systemProperty 'spd.vfx.debug', 'true'
+                if (project.hasProperty('vfxSelfTestWorld')) {
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('vfxSelfTestWorld')
+                }
+            }
             if (project.hasProperty('vfxSelfTest')) {
                 systemProperty 'spd.vfx.selfTest', project.property('vfxSelfTest')
                 systemProperty 'spd.vfx.debug', 'true'
@@ -87,6 +97,12 @@ neoForge {
             server()
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // 开发机上常常已经有一个常驻的 25565 服务端；传 -PserverPort=<端口> 就能在别的端口
+            // 起一个干净的专用服务器，用来验证「通用代码没有引用 Photon2 客户端类」这类结论。
+            if (project.hasProperty('serverPort')) {
+                programArgument '--port'
+                programArgument project.property('serverPort')
+            }
         }
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.

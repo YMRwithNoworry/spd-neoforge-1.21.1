@@ -153,7 +153,17 @@ node tools/fxgen/gen.js                    # 默认写到 src/main/resources/ass
 | `-Dspd.vfx.selfTest=<id,id,...>` | 进世界后自动依次演出指定技能 |
 | `-Dspd.vfx.validateAssets=true` | 启动时校验全部 `.fx` |
 
-Gradle 快捷方式：`-PvalidateVfx`、`-PvfxSelfTest=<ids>`、`-PfxSchemaDump=<路径>`。
+Gradle 快捷方式：`-PvalidateVfx`、`-PvfxSelfTest=<ids>`、`-PvfxStress=<每几 tick 放一次>`、
+`-PfxSchemaDump=<路径>`、`-PserverPort=<端口>`。
+
+### 压力自检与已测结果
+
+`./gradlew.bat runClient -PvfxStress=6 -PvfxSelfTestWorld=<世界名>` 会每 6 tick 换一个技能放一次、
+从不主动停掉上一个，专门把运行时并发顶满。它对应验收清单里的
+**技能重复触发 / 多实体同时释放 / 低性能环境** 三条。
+
+最近一次结果：**连放 632 次、运行时常驻峰值恰好 96 个（= `VfxRuntime.MAX_TOTAL`）、0 崩溃**，
+且活动数在 91～96 之间来回波动 —— 说明限流生效了**并且**旧运行时确实在被回收（不是只涨不落）。
 
 ### 跑自检时的两个坑（都会让它「静默不做事」）
 

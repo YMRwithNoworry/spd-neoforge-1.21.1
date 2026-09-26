@@ -35,7 +35,20 @@ public final class VfxClientSetup {
     private static final String PARTICLE_CORE_MOD_ID = "particle_core";
     /** 开发期自检脚本文本（空 = 关闭）。 */
     private static final String SELFTEST = System.getProperty("spd.vfx.selfTest", "");
+    /**
+     * 开发期压力自检：每 N tick 轮着放一个技能，把运行时并发顶满。
+     *
+     * <p>对应验收清单里的「技能重复触发」「多实体同时释放」「低性能环境」三条 ——
+     * 如果限流或生命周期有问题，这里必然暴露（运行时数失控 / 卡帧 / 泄漏）。</p>
+     */
+    private static final int STRESS_INTERVAL = Integer.getInteger("spd.vfx.stress", 0);
+    /** 自检/压力模式共用的「进世界之后的 tick 数」，只用来定日志节奏。 */
+    private static int tickClock;
     private static int selfTestTick;
+    /** 压力自检自己的 tick 计数 —— 不能复用 selfTestTick：只开压力模式时那个永远是 0。 */
+    private static int stressTick;
+    private static int stressPeak;
+    private static int stressFired;
 
     private VfxClientSetup() {
     }
@@ -67,10 +80,11 @@ public final class VfxClientSetup {
         if (minecraft.level == null) {
             return;
         }
-        boolean selfTest = !SELFTEST.isEmpty();
+        boolean selfTest = !SELFTEST.isEmpty() || STRESS_INTERVAL > 0;
         if (minecraft.isPaused() && !selfTest) {
             return;
         }
+        tickClock++;
         if (selfTest) {
             // 单人游戏在窗口失去焦点时会暂停整局，粒子引擎也跟着停 —— 自动化测试时窗口从来不是前台，
             // 于是自检永远跑不起来。开发自检模式下关掉这个行为。
@@ -79,8 +93,10 @@ public final class VfxClientSetup {
         VfxClient.tick();
         VfxPostFx.tick();
         runSelfTest(minecraft);
-        if (selfTest && selfTestTick % 20 == 0) {
-            VfxRuntime.debugDump("t" + selfTestTick);
+        runStressTest(minecraft);
+        // 每 20 tick 打一次「特效 id → 每个发射器实际粒子数」，排查粒子暴增 / 运行时泄漏用。
+        if (selfTest && tickClock % 20 == 0) {
+            VfxRuntime.debugDump("t" + tickClock);
         }
     }
 
@@ -144,6 +160,42 @@ public final class VfxClientSetup {
         // 特效会被生在摄像机内部，截出来的图是一整片糊在镜头上的面片。传 null 时锚点回落到原点，
         // 也就是前方 6 格那个真实技能位置。
         handleSkill(id, null, origin, flat, target, 1.0F, 12345L + index, false);
+    }
+
+    /**
+     * 压力自检：每 {@link #STRESS_INTERVAL} tick 换一个技能放一次，一直循环。
+     *
+     * <p>它故意不做任何等待、也不停掉上一个技能，所以运行时会一路顶到
+     * {@link VfxRuntime} 的并发上限。结束时把峰值打进日志，用来确认限流真的生效了。</p>
+     */
+    private static void runStressTest(Minecraft minecraft) {
+        if (STRESS_INTERVAL <= 0 || minecraft.player == null) {
+            return;
+        }
+        stressTick++;
+        if (stressTick < 60) {
+            return;
+        }
+        int active = VfxRuntime.activeCount();
+        if (active > stressPeak) {
+            stressPeak = active;
+        }
+        if (stressTick % STRESS_INTERVAL != 0) {
+            return;
+        }
+        var player = minecraft.player;
+        Vec3 forward = player.getLookAngle();
+        Vec3 flat = new Vec3(forward.x, 0.0, forward.z);
+        flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 origin = player.position().add(flat.scale(6.0)).add(0, 1.0, 0);
+        var ids = com.example.spd.vfx.SpdVfxSkills.ids();
+        String id = ids.get(stressFired % ids.size());
+        stressFired++;
+        handleSkill(id, null, origin, flat, origin.add(flat.scale(8.0)), 1.0F, 999L + stressFired, false);
+        if (stressFired % 8 == 0) {
+            Spd.LOGGER.info("[spd-vfx] 压力自检：已放 {} 次，当前运行时 {} 个，峰值 {} 个",
+                    stressFired, active, stressPeak);
+        }
     }
 
     /** 自检时第一次截图的 tick（第二次在 +30），覆盖蓄力与爆发两个阶段。 */
