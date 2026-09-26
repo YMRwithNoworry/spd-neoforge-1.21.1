@@ -107,6 +107,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
             return;
         }
         updateFlight();
+        syncGrudgeField();
         if (this.tickCount % 10 != 0) {
             return;
         }
@@ -120,6 +121,32 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
             }
         }
     }
+
+    /**
+     * 觉醒态的「怨恨领域」：只要有活着的目标就维持领域特效，目标消失就收起来。
+     *
+     * <p>领域本身是一个<b>常驻</b>的 Photon2 演出（地面裂纹 / 悬浮微尘 / 边缘薄环 / 屏幕边缘压暗），
+     * 由客户端播放、服务端只在开始与结束各广播一次，不占每 tick 的网络与 CPU。
+     * 原来这里每 10 tick 自己发一圈原版粒子，现在换成真正的领域演出，粒子环保留作为低配回退。</p>
+     */
+    private void syncGrudgeField() {
+        LivingEntity target = this.getTarget();
+        boolean wantsField = target != null && target.isAlive();
+        if (wantsField == this.hasGrudgeField) {
+            return;
+        }
+        this.hasGrudgeField = wantsField;
+        if (wantsField) {
+            com.example.spd.vfx.SpdVfxTriggers.cast(
+                    this, com.example.spd.vfx.SpdVfxTriggers.HATRED_FIELD, 1.0F);
+        } else {
+            com.example.spd.vfx.SpdVfxTriggers.stop(
+                    this, com.example.spd.vfx.SpdVfxTriggers.HATRED_FIELD);
+        }
+    }
+
+    /** 怨恨领域当前是否已经展开（避免每 tick 重复广播开始/结束）。 */
+    private boolean hasGrudgeField;
 
     /**
      * 持续飞行：有目标时取消重力，把自己缓慢拉到目标眼部上方约两格处悬停，并借由地面寻路滑翔接近；
@@ -197,6 +224,10 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         }
         playWraithSound(SoundEvents.ENDERMAN_SCREAM, 1.2F, 0.5F);
+        // 觉醒态的收割 = Boss 级远程演出：背后触手展开 → 锁定 → 齐射 → 命中。
+        // 服务端只负责广播，命中判定仍由下面的 damage 决定。
+        com.example.spd.vfx.SpdVfxTriggers.cast(
+                this, com.example.spd.vfx.SpdVfxTriggers.INFECTION_SPEARS, 1.15F, target.position().add(0.0, target.getBbHeight() * 0.5, 0.0));
         // 格挡可以减免，否则吃满无视护甲的魔法伤害。
         float damage = target.isBlocking() ? REAP_BLOCKED_DAMAGE : REAP_DAMAGE;
         target.hurt(this.damageSources().indirectMagic(this, this), damage);

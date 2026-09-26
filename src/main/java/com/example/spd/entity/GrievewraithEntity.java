@@ -139,7 +139,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * 对视判定：玩家视线与「玩家眼 → 怨骸眼」方向的点积下限（≈ 41° 半角锥）。
      *
      * <p>原版末影人用的是 {@code dot > 1 - 0.025 / 距离} 这种随距离收紧的窄锥，这里不能照搬：
-     * 怨骸末影<b>模型的眼睛在脚底上方 3.25 格</b>（见 {@link #EYE_HEIGHT}），站在 2～4 格外时
+     * 怨骸末影<b>模型的眼睛在脚底上方约 3.10 格</b>（见 {@link #EYE_HEIGHT}），站在 2～4 格外时
      * 「眼对眼」的方向要把视角抬高 30°～50°，窄锥会变成「必须抬头望天」才算对视。
      * 所以改成与距离无关的固定余弦并放宽到 41°：手感是「大致看着它」就能建立对视，
      * 真正的门槛是接下来 5 秒不能移开视线。调大 = 更严格（1.0 表示必须精确对准眼睛）。</p>
@@ -208,12 +208,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final double VERTICAL_REACH = 2.0D;
 
     /**
-     * 眼睛在模型空间中的位置，由模型几何量得（不是猜的）：
-     * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位，即眼睛约在原点上方 3.25 格、身前 0.66 格处，
-     * 两眼左右各偏 0.16 格。客户端播放 Photon2 红眼特效时按这三个常量给两只眼睛定位。
+     * 眼睛在模型空间中的最终世界位置，由模型几何量得（不是猜的）：
+     * 头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位；但头和 cube 都带有 22.5° 的 X 轴旋转，
+     * 所以眼睛中心实际落在脚底上方约 3.10 格、身前约 0.84 格处（不是未旋转的 3.25 / 0.66）。
+     * 这里再多给约 0.1 格前向余量，避免粒子与脸部三角面在深度测试下打架；同时动画期间头部还会前后俯仰，
+     * 余量也能保证红眼不会被头骨遮住。两眼左右各偏 0.16 格。客户端播放 Photon2 红眼特效时按这三个常量定位。
      */
-    public static final double EYE_HEIGHT = 3.25D;
-    public static final double EYE_FORWARD = 0.66D;
+    public static final double EYE_HEIGHT = 3.10D;
+    public static final double EYE_FORWARD = 0.95D;
     public static final double EYE_HALF_SPACING = 0.16D;
 
     /**
@@ -434,6 +436,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         }
         this.roarTicks = 30;
+        // 处决是「感染爆发」最适合的载体：瞬移到背后 + 高额伤害的那一瞬间，
+        // 让客户端播一次完整的预兆→蓄力→爆发→残留演出。
+        com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.INFECTION_BURST, 1.0F);
         target.hurt(this.damageSources().mobAttack(this), EXECUTE_DAMAGE);
         target.addEffect(new MobEffectInstance(
                 Spd.MIND_EROSION, MindErosionEffect.DURATION_TICKS, 0, false, true, true));
@@ -460,7 +465,17 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     private void setGazing(boolean value) {
+        boolean was = isGazing();
         this.entityData.set(DATA_GAZING, value);
+        // 凝视是「Boss 只是看着你」的演出：开始/结束各发一次事件，客户端的眼睛特效与
+        // 屏幕边缘的极轻微变化由 Photon2 与客户端后处理负责，服务端只广播事实。
+        if (value != was) {
+            if (value) {
+                com.example.spd.vfx.SpdVfxTriggers.gazeStart(this);
+            } else {
+                com.example.spd.vfx.SpdVfxTriggers.gazeStop(this);
+            }
+        }
     }
 
     // ---------- 对视：候选玩家与「玩家是否在看我」 ----------
@@ -650,6 +665,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             living.hurt(this.damageSources().mobAttack(this), DIVE_SHOCKWAVE_DAMAGE);
         }
         server.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.2D, this.getZ(), 8, 1.0D, 0.2D, 1.0D, 0.05D);
+        // 俯冲落地 = 一次贴地冲击：黑潮的「爬行 → 抬升 → 拍击」正好对上这个动作。
+        com.example.spd.vfx.SpdVfxTriggers.cast(
+                this, com.example.spd.vfx.SpdVfxTriggers.BLACK_TIDE, 1.0F,
+                target.position());
         depositStigma(3 + this.random.nextInt(2));
         if (getVariant() == VARIANT_ASHEN) {
             BlockPos center = this.blockPosition();

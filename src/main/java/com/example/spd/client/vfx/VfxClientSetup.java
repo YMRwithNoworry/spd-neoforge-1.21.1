@@ -1,0 +1,197 @@
+package com.example.spd.client.vfx;
+
+import com.example.spd.Spd;
+import com.example.spd.fx.SkillVfxDispatcher;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 客户端 VFX 装配点（client-only）。
+ *
+ * <p>负责三件事：</p>
+ * <ol>
+ *   <li>把 {@link SkillVfxDispatcher} 的处理函数接上（通用代码里不能出现 Photon2 类型）。</li>
+ *   <li>每客户端 tick 推进技能演出（{@link VfxClient#tick()}）。</li>
+ *   <li>退出世界时清空运行时与后处理状态，避免 {@code FXRuntime} 泄漏到下一个世界。</li>
+ * </ol>
+ *
+ * <p>与已有的 {@code GrievewraithEyeFx} 一致：检测到与 Photon2 冲突的性能模组（particle_core）时
+ * 整体禁用，而不是把客户端崩掉。</p>
+ */
+@EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class VfxClientSetup {
+
+    private static final String PARTICLE_CORE_MOD_ID = "particle_core";
+    /** 开发期自检脚本文本（空 = 关闭）。 */
+    private static final String SELFTEST = System.getProperty("spd.vfx.selfTest", "");
+    private static int selfTestTick;
+
+    private VfxClientSetup() {
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        if (ModList.get().isLoaded(PARTICLE_CORE_MOD_ID)) {
+            Spd.LOGGER.warn("[spd-vfx] 检测到 {}，它与 Photon2 不兼容，技能特效已自动禁用。", PARTICLE_CORE_MOD_ID);
+            return;
+        }
+        SkillVfxDispatcher.setHandler(VfxClientSetup::handleSkill);
+        NeoForge.EVENT_BUS.addListener(VfxClientSetup::onClientTick);
+        NeoForge.EVENT_BUS.addListener(VfxClientSetup::onRenderGui);
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unload) -> {
+            VfxRuntime.clearAll();
+            VfxClient.clear();
+            VfxPostFx.clear();
+        });
+        Spd.LOGGER.info("[spd-vfx] 技能特效已就绪：{} 个技能编排，层开关={}",
+                com.example.spd.vfx.SpdVfxSkills.all().size(), VfxLayerConfig.describe());
+    }
+
+    private static void onRenderGui(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+        VfxPostFx.render(event.getGuiGraphics());
+    }
+
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.isPaused()) {
+            return;
+        }
+        VfxClient.tick();
+        VfxPostFx.tick();
+        runSelfTest(minecraft);
+        if (!SELFTEST.isEmpty() && selfTestTick % 20 == 0) {
+            VfxRuntime.debugDump("t" + selfTestTick);
+        }
+    }
+
+    /**
+     * 开发期自检：设置 {@code -Dspd.vfx.selfTest=<技能id>[,<技能id>…]} 时，
+     * 进入世界后把列出的技能在玩家身上依次演一遍，便于一次启动就看清所有技能。
+     */
+    private static void runSelfTest(Minecraft minecraft) {
+        String spec = SELFTEST;
+        if (spec.isEmpty() || minecraft.player == null) {
+            return;
+        }
+        selfTestTick++;
+        if (selfTestTick < 40) {
+            return;
+        }
+        if (selfTestTick == 40) {
+            // 自检时把时间调到正午：夜里截图只能看到一片黑，判断不了特效本身的好坏。
+            if (minecraft.level != null) {
+                minecraft.level.setDayTime(6000L);
+            }
+        }
+        String[] ids = spec.split(",");
+        int perSkill = 140;
+        int index = (selfTestTick - 40) / perSkill;
+        if (index >= ids.length) {
+            return;
+        }
+        int into = (selfTestTick - 40) % perSkill;
+        String id = ids[index].trim();
+        if (into == SCREENSHOT_AT_TICK || into == SCREENSHOT_AT_TICK + 30) {
+            // 在演出的两个关键时刻各截一张图（蓄力中 / 爆发后）：这样“屏幕有没有被染色”
+            // “特效应不应该看得见”“亮部够不够亮”都能被人直接看到，而不是靠猜。
+            grabScreenshot("vfx-" + id + "-t" + into);
+            return;
+        }
+        if (into != 0) {
+            return;
+        }
+        // 上一次自检的常驻特效（领域/日蚀/凝视）在这里收掉，免得几个技能叠在一起看不清。
+        for (String previous : ids) {
+            handleSkill(previous.trim(), minecraft.player, Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 1.0F, 0L, true);
+        }
+        var player = minecraft.player;
+        // 放在玩家正前方 6 格、贴地面的位置：这是技能在真实战斗里的样子。
+        // 如果直接放在脚下，摄像机会落在爆发范围内，截出来的图只会是一片糊住视野的粒子。
+        Vec3 forward = player.getLookAngle();
+        Vec3 flat = new Vec3(forward.x, 0.0, forward.z);
+        flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 origin = player.position().add(flat.scale(6.0)).add(0, 1.0, 0);
+        Vec3 target = origin.add(flat.scale(8.0));
+        Spd.LOGGER.info("[spd-vfx] 自检播放 {} @ {}", id, origin);
+        handleSkill(id, player, origin, flat, target, 1.0F, 12345L + index, false);
+    }
+
+    /** 自检时第一次截图的 tick（第二次在 +30），覆盖蓄力与爆发两个阶段。 */
+    private static final int SCREENSHOT_AT_TICK = 26;
+
+    /** 把当前画面存到游戏目录下的 {@code vfx-selftest/} 里。 */
+    private static void grabScreenshot(String name) {
+        try {
+            net.minecraft.client.Screenshot.grab(
+                    Minecraft.getInstance().gameDirectory,
+                    name + ".png",
+                    Minecraft.getInstance().getMainRenderTarget(),
+                    message -> Spd.LOGGER.info("[spd-vfx] 自检截图已保存到 screenshots/{}.png", name));
+        } catch (Throwable t) {
+            Spd.LOGGER.error("[spd-vfx] 自检截图失败", t);
+        }
+    }
+
+    private static void handleSkill(
+            String skillId,
+            @Nullable Entity caster,
+            Vec3 origin,
+            Vec3 direction,
+            Vec3 target,
+            float power,
+            long seed,
+            boolean stop) {
+        if (stop) {
+            VfxClient.stopSkill(skillId, caster);
+            VfxPostFx.stopSkill(skillId);
+            return;
+        }
+        VfxSkill skill = com.example.spd.vfx.SpdVfxSkills.get(skillId);
+        if (skill == null) {
+            Spd.LOGGER.warn("[spd-vfx] 未知技能 id {}，忽略", skillId);
+            return;
+        }
+        VfxClient.play(skill, new VfxClient.Context(
+                caster != null ? caster.getId() : -1,
+                caster,
+                origin,
+                direction,
+                target.equals(Vec3.ZERO) ? null : target,
+                groundOf(origin),
+                seed,
+                Math.max(0.05F, power)));
+        VfxPostFx.begin(skill, origin, target, power);
+    }
+
+    /** 原点下方的地面位置（客户端版本，用于地面型特效）。 */
+    private static Vec3 groundOf(Vec3 origin) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            return origin;
+        }
+        net.minecraft.core.BlockPos base = net.minecraft.core.BlockPos.containing(origin);
+        for (int i = 0; i <= 5; i++) {
+            net.minecraft.core.BlockPos pos = base.below(i);
+            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                return new Vec3(origin.x, pos.getY() + 1.0, origin.z);
+            }
+        }
+        return origin;
+    }
+
+    /** 供命令使用：按 id 找资源是否可用。 */
+    public static boolean fxAvailable(ResourceLocation id) {
+        return VfxRuntime.exists(id);
+    }
+}

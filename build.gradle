@@ -62,6 +62,25 @@ neoForge {
             client()
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // 开发期用：把 Photon2 的 FX 结构导出成文本，供 tools/fxgen 离线生成资源。
+            // 传 -PfxSchemaDump=<路径> 才会生效，平时为空、不执行任何代码。
+            if (project.hasProperty('fxSchemaDump')) {
+                systemProperty 'spd.fxgen.dumpSchema', project.property('fxSchemaDump')
+            }
+            // 开发期用：启动时用 Photon2 的真实加载路径校验本模组所有 .fx 资源，结果打进日志。
+            if (project.hasProperty('validateVfx')) {
+                systemProperty 'spd.vfx.validateAssets', 'true'
+            }
+            // 开发期用：进世界后自动依次演出指定技能（逗号分隔），一次启动看全部技能。
+            if (project.hasProperty('vfxSelfTest')) {
+                systemProperty 'spd.vfx.selfTest', project.property('vfxSelfTest')
+                systemProperty 'spd.vfx.debug', 'true'
+                if (project.hasProperty('vfxSelfTestWorld')) {
+                    // 直接进世界：自检必须在世界内跑，手动点「继续游戏」没法自动化。
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('vfxSelfTestWorld')
+                }
+            }
         }
 
         server {
