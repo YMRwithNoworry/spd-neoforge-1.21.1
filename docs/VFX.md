@@ -155,6 +155,17 @@ node tools/fxgen/gen.js                    # 默认写到 src/main/resources/ass
 
 Gradle 快捷方式：`-PvalidateVfx`、`-PvfxSelfTest=<ids>`、`-PfxSchemaDump=<路径>`。
 
+### 跑自检时的两个坑（都会让它「静默不做事」）
+
+1. **两次运行之间要留够间隔。** 上一个客户端还没释放存档的 `session.lock` 就启动下一个，
+   会报 `Failed to read level <名字> data: 另一个程序已锁定文件的一部分`，
+   客户端安静地停在主菜单、自检一次都不跑。等上 30～60 秒再启动即可。
+2. **单人游戏在窗口失去焦点时会暂停整局**，粒子引擎跟着停；自动化运行时窗口从来不是前台。
+   自检模式已经在代码里关掉 `pauseOnLostFocus`，但只在设置了 `spd.vfx.selfTest` 时生效。
+
+另外，自检把特效放在**玩家正前方 6 格**、并且 `caster` 传 `null`。
+如果传玩家自己，所有 `CASTER` 锚点的特效会被生在摄像机内部，截图只会是一整片糊在镜头上的面片。
+
 ## 6. 性能与生命周期
 
 - **缓存**：`FXHelper` 本身有资源缓存；`VfxRuntime` 再加一层「加载失败即记住」，不会每 tick 重试不存在的资源。
