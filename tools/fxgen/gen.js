@@ -74,6 +74,9 @@ const EFFECTS = {
       durationTicks: 34, radius: 2.2, count: 70, lifetime: 30, c: A(C.core, 1), speed: -0.8,
       size: 0.1, looping: true, interval: 8, maxParticles: 260,
     }),
+    // 「大量液滴被吸向感染核心」：力场负责把附近所有粒子都往中心拉，
+    // 比只给每个粒子一个固定的向内初速度更有“正在被吸入”的动态感。
+    L.pullField('charge_pull', { startRange: 0, endRange: 3.4, strength: 3.0, drag: 0.02, rotation: 0.4 }),
   ],
 
   infection_burst_core: () => [
@@ -153,6 +156,8 @@ const EFFECTS = {
       durationTicks: 100, bursts: [{ time: 0, count: 6 }], lifetime: 60, speed: 0.02,
       size: 0.4, color: A(C.core, 1), maxParticles: 40,
     }),
+    // 「所有粒子拥有缓慢向中心吸引的运动趋势」：这是领域里唯一一个力场，负责这件事
+    L.pullField('field_pull', { startRange: 0, endRange: 9, strength: 0.35, drag: 0.08, rotation: 0.06 }),
   ],
 
   hatred_field_ground: () => [
@@ -220,6 +225,11 @@ const EFFECTS = {
         extra: { renderMode: 'Horizontal', cull: false },
       }),
     }),
+    // 黑潮的“生命感”主要来自这条拖尾：沿地面爬行时在身后拉出一道粗的黑色液带。
+    // 它靠 Trail 的机理工作 —— 所以 black_tide_creep 用的是 cueFlying（真的在移动）。
+    L.liquidRibbon('creep_ribbon', {
+      durationTicks: 28, looping: false, thickness: 0.7, c: A(C.ink, 1), alpha: 0.95, gravity: -4.0,
+    }),
     L.groundCracks('creep_veins', { durationTicks: 28, radius: 2.5, emissionRate: 30, lifetime: 30, c: A(C.rust, 1), maxParticles: 400 }),
   ],
 
@@ -241,6 +251,10 @@ const EFFECTS = {
       size: 0.35, color: A(C.core, 1), maxParticles: 160,
     }),
     L.tendrils('wall_tendrils', { durationTicks: 20, emissionRate: 20, lifetime: 16, speed: 1.5, size: 0.1, c: A(C.ink, 1), shape: L.shapeBox(3.0, 1.2, 0.3), maxParticles: 200, looping: false }),
+    // 浪墙扑下去时身后拖出的厚重液带
+    L.liquidRibbon('wall_ribbon', {
+      durationTicks: 20, looping: false, thickness: 0.9, c: A(C.ink, 1), alpha: 0.95, gravity: -8.0,
+    }),
   ],
 
   black_tide_crash: () => [
@@ -305,6 +319,15 @@ const EFFECTS = {
       shape: L.shapeDot(),
       colorOverLifetime: L.fadeInOut(C.coreHot, 1.0, 0.0),
       renderer: P.rendererSettings({ slots: [L.glowSlot()], layer: 'Translucent' }),
+    }),
+    // 矛本体是一条会飞的黑色液带 + 一根暗红能量束：
+    // 配合 cueFlying 的位移，Trail 才会真的拉出轨迹而不是缩成一个点。
+    L.liquidRibbon('spear_ribbon', {
+      durationTicks: 34, looping: false, thickness: 0.22, c: A(C.ink, 1), alpha: 0.95,
+      gravity: -1.5, damping: 1.2, cornerRoundness: 8,
+    }),
+    L.infectionBeam('spear_core_beam', {
+      durationTicks: 34, width: 0.07, end: [0, 0, -1.6], c: A(C.coreHot, 1),
     }),
   ],
 
@@ -440,6 +463,10 @@ const EFFECTS = {
       colorOverLifetime: L.fadeInOut(C.danger, 1.0, 0.0),
       renderer: P.rendererSettings({ slots: [L.glowSlot()], layer: 'Translucent' }),
     }),
+    // 连接线要像“神经 / 血管”而不是激光：用一根细光束打底，外面裹一层不规则的神经拖尾。
+    L.infectionBeam('link_beam', {
+      durationTicks: 44, width: 0.05, end: [0, 0, -1.0], c: A(C.ink, 1),
+    }),
   ],
 
   chain_flow: () => [
@@ -454,6 +481,11 @@ const EFFECTS = {
       shape: L.shapeDot(),
       colorOverLifetime: L.fadeInOut(C.inkRed, 1.0, 0.0),
       renderer: P.rendererSettings({ slots: [L.liquidSlot()], layer: 'Translucent' }),
+    }),
+    // 感染流从 A 爬到 B：飞行中的粗拖尾才有“黏稠能量在移动”的感觉
+    L.liquidRibbon('flow_ribbon', {
+      durationTicks: 44, looping: false, thickness: 0.3, c: A(C.ink, 1), alpha: 0.95,
+      gravity: -3.0, damping: 1.0,
     }),
   ],
 
@@ -558,6 +590,8 @@ const EFFECTS = {
     // 神经线缓慢出现，黑色几乎不发光
     L.tendrils('strand_fan', { durationTicks: 200, emissionRate: 30, lifetime: 120, speed: 0.35, size: 0.07, c: A(C.ink, 1), shape: L.shapeCone(60, 3.0, 360), maxParticles: 700 }),
     L.tendrils('strand_ground', { durationTicks: 200, emissionRate: 22, lifetime: 110, speed: 0.3, size: 0.06, c: A(C.ink, 1), shape: L.shapeCircle(6.0, 360), maxParticles: 600 }),
+    // 网络向内吸引：这是“所有粒子缓慢向中心汇聚”的力场实现
+    L.pullField('strand_pull', { startRange: 0, endRange: 8, strength: 0.5, drag: 0.05, rotation: 0.1 }),
   ],
 
   network_pulse: () => [
@@ -601,6 +635,8 @@ const EFFECTS = {
       renderer: P.rendererSettings({ slots: [L.glowSlot()], layer: 'Translucent' }),
     }),
     L.pulseRing('contract_ring', { durationTicks: 54, radius: 5.0, count: 130, lifetime: 22, c: A(C.danger, 1), speed: -3.0, size: 0.12, looping: true, interval: 12, maxParticles: 400 }),
+    // 全体神经线同时向中心收缩：用力场做“吸”，比只给粒子一个初速度更明显
+    L.pullField('contract_pull', { startRange: 0, endRange: 7, strength: 2.5, drag: 0.02, rotation: 0.3 }),
   ],
 
   network_core: () => [

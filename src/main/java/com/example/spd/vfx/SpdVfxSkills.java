@@ -108,7 +108,8 @@ public final class SpdVfxSkills {
                 .duration(92)
                 .cue(0, VfxSkill.Phase.OMEN, VfxSkill.Anchor.CASTER, VfxEffects.BLACK_TIDE_GATHER,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_FIELD, 28)
-                .cueFacing(20, VfxSkill.Phase.CHARGE, VfxSkill.Anchor.CASTER_GROUND, VfxEffects.BLACK_TIDE_CREEP,
+                // 黑潮沿地面向前爬：飞行中的液面才会拉出一条黏稠的液带
+                .cueFlying(20, VfxSkill.Phase.CHARGE, VfxEffects.BLACK_TIDE_CREEP,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_TRAIL, 26)
                 .cueFacing(46, VfxSkill.Phase.BURST, VfxSkill.Anchor.ORIGIN, VfxEffects.BLACK_TIDE_WALL,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_BEAM, 18)
@@ -131,7 +132,9 @@ public final class SpdVfxSkills {
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_FIELD, 24)
                 .cueFacing(52, VfxSkill.Phase.BURST, VfxSkill.Anchor.CASTER, VfxEffects.SPEARS_VOLLEY,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_BEAM, 16)
-                .cueFacing(52, VfxSkill.Phase.BURST, VfxSkill.Anchor.TARGET, VfxEffects.SPEARS_TRAIL,
+                // 尖刺本体是「飞出去」的：用 cueFlying 让它沿技能方向从起点飞向目标点，
+                // 这样挂在它身上的 Trail / AraTrail 才会真的拉出一条拖尾。
+                .cueFlying(52, VfxSkill.Phase.BURST, VfxEffects.SPEARS_TRAIL,
                         1.0F, VfxLayerConfig.LAYER_TRAIL | VfxLayerConfig.LAYER_EMITTER, 30)
                 .cueFacing(66, VfxSkill.Phase.RESIDUE, VfxSkill.Anchor.TARGET, VfxEffects.SPEARS_HIT,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_FIELD, 28)
@@ -183,8 +186,9 @@ public final class SpdVfxSkills {
                         1.0F, VfxLayerConfig.LAYER_EMITTER, 36)
                 .cue(8, VfxSkill.Phase.CHARGE, VfxSkill.Anchor.CASTER, VfxEffects.CHAIN_LINK,
                         1.0F, VfxLayerConfig.LAYER_TRAIL | VfxLayerConfig.LAYER_BEAM, 40)
-                .cue(24, VfxSkill.Phase.BURST, VfxSkill.Anchor.TARGET, VfxEffects.CHAIN_FLOW,
-                        1.0F, VfxLayerConfig.LAYER_TRAIL | VfxLayerConfig.LAYER_EMITTER, 40)
+                // 感染流从 A 一路爬到 B：飞行中的拖尾才有“黏稠能量在移动”的观感
+                .cueFlying(24, VfxSkill.Phase.BURST, VfxEffects.CHAIN_FLOW,
+                        1.0F, VfxLayerConfig.LAYER_TRAIL | VfxLayerConfig.LAYER_EMITTER, 32)
                 .cue(56, VfxSkill.Phase.RESIDUE, VfxSkill.Anchor.TARGET, VfxEffects.CHAIN_ARRIVAL,
                         1.0F, VfxLayerConfig.LAYER_EMITTER | VfxLayerConfig.LAYER_FIELD, 30)
                 .build();

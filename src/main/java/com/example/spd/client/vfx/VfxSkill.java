@@ -54,7 +54,16 @@ public final class VfxSkill {
             float scale,
             int layer,
             int lengthTicks,
-            boolean followCasterRotation) {
+            /** 是否跟随施法者朝向。 */
+            boolean followCasterRotation,
+            /**
+             * 是否让特效在生命周期内从「技能起点」飞向「目标点」。
+             *
+             * <p>飞行中的特效才有真正的拖尾：Photon2 的 Trail / AraTrail 是沿根节点的运动轨迹生成带状的，
+             * 静止不动的根节点只会得到一条退化的线。所以「感染之矛」「感染传染」「黑潮爬行」这类
+             * 明确有位移的演出都打开它。</p>
+             */
+            boolean travel) {
 
         public boolean infinite() {
             return lengthTicks <= 0;
@@ -62,6 +71,14 @@ public final class VfxSkill {
 
         public int endTick() {
             return infinite() ? Integer.MAX_VALUE : startTick + lengthTicks;
+        }
+
+        /** 进度 0～1；常驻特效恒为 0。 */
+        public float travelProgress(int elapsedTicks) {
+            if (!travel || infinite()) {
+                return 0.0F;
+            }
+            return Math.min(1.0F, Math.max(0.0F, elapsedTicks / (float) lengthTicks));
         }
     }
 
@@ -154,11 +171,11 @@ public final class VfxSkill {
                 float scale,
                 int layer,
                 int lengthTicks) {
-            cues.add(new Cue(startTick, phase, anchor, fx, scale, layer, lengthTicks, false));
+            cues.add(new Cue(startTick, phase, anchor, fx, scale, layer, lengthTicks, false, false));
             return this;
         }
 
-        /** 让特效跟随施法者朝向（派生的朝向型技能用）。 */
+        /** 让特效跟随施法者朝向（方向型技能用）。 */
         public Builder cueFacing(
                 int startTick,
                 Phase phase,
@@ -167,7 +184,23 @@ public final class VfxSkill {
                 float scale,
                 int layer,
                 int lengthTicks) {
-            cues.add(new Cue(startTick, phase, anchor, fx, scale, layer, lengthTicks, true));
+            cues.add(new Cue(startTick, phase, anchor, fx, scale, layer, lengthTicks, true, false));
+            return this;
+        }
+
+        /**
+         * 飞行中的特效：在 {@code lengthTicks} 内从技能起点飞到目标点，并跟随施法者朝向。
+         *
+         * <p>这是让 Trail / AraTrail 真正产生拖尾的前提。</p>
+         */
+        public Builder cueFlying(
+                int startTick,
+                Phase phase,
+                ResourceLocation fx,
+                float scale,
+                int layer,
+                int lengthTicks) {
+            cues.add(new Cue(startTick, phase, Anchor.ORIGIN, fx, scale, layer, lengthTicks, true, true));
             return this;
         }
 

@@ -73,6 +73,26 @@ public final class SpdVfxTriggers {
                 power, seedOf(source, skillId), false);
     }
 
+    /**
+     * 从 A 点指向 B 点放一次技能（链式传染、远程飞行这类「有明确起终点」的演出）。
+     *
+     * @param source 用于取世界与随机种子的实体（可以是攻击者）
+     * @param from   技能起点
+     * @param to     技能目标点
+     */
+    public static void castBetween(Entity source, String skillId, Vec3 from, Vec3 to, float power) {
+        if (source == null || source.level().isClientSide || !known(skillId)) {
+            return;
+        }
+        if (!(source.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return;
+        }
+        Vec3 delta = to.subtract(from);
+        Vec3 dir = delta.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : delta.normalize();
+        SkillVfxBroadcaster.broadcastAt(
+                serverLevel, source, skillId, from, dir, to, power, seedOf(source, skillId), false);
+    }
+
     /** 结束常驻特效（领域、日蚀、凝视这类有持续时间的技能）。 */
     public static void stop(Entity caster, String skillId) {
         if (caster == null || caster.level().isClientSide || !known(skillId)) {

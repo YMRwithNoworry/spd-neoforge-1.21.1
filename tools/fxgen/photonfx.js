@@ -318,6 +318,7 @@ function trail(name, cfg = {}) {
     widthOverTrail = null,
     colorOverTrail = null,
     uvMode = 'Stretch',
+    space = 'Local',
     smoothInterpolation = true,
     renderer = null,
   } = cfg;
@@ -330,6 +331,9 @@ function trail(name, cfg = {}) {
     widthOverTrail: widthOverTrail ?? constant(0.2),
     colorOverTrail: colorOverTrail ?? gradient([{ t: 0, color: [1, 1, 1, 1] }, { t: 1, color: [1, 1, 1, 1] }]),
     uvMode: Str(uvMode),
+    // 拖尾在 Local 空间构建：根节点由技能编排每 tick 移动，用 Local 才不会和世界坐标重复变换
+    space: Str(space),
+    sorting: Str('OlderOnTop'),
     smoothInterpolation: B(smoothInterpolation),
     lights: lights(true),
     uvAnimation: toggle(false),
@@ -390,18 +394,24 @@ function araTrail(name, cfg = {}) {
     uvWidthFactor: F(1),
     timeInterval: F(0.05),
     customSpace: Str(''),
+    // AraPhysicsSetting 的字段类型很不一样，写错就是 "Not a list" 直接整份 .fx 失效：
+    //   gravity 是 Vector3f（= 3 个 FLOAT 的列表），damping / inertia / warmup / velocitySmoothing 是裸 float
     physicsSetting: gravity == null && damping == null
       ? toggle(false)
       : toggle(true, {
-          gravity: constant(gravity ?? 0),
-          damping: constant(damping ?? 0),
+          gravity: Lst(5, [F(0), F(gravity ?? 0), F(0)]),
+          damping: F(damping ?? 0),
         }),
     additionalGPUDataSetting: toggle(false),
     renderer: renderer ?? rendererSettings(),
   });
 }
 
-/** 光束发射器（两点之间）。 */
+/**
+ * 光束发射器：沿本地 −Z 轴从原点打到 {@code end}。
+ *
+ * <p>{@code end} 是必填项（Photon2 的默认值是 {@code (0,0,-3)}）；不写的话整条光束没有长度。</p>
+ */
 function beam(name, cfg = {}) {
   const {
     duration = 100,
@@ -409,6 +419,8 @@ function beam(name, cfg = {}) {
     width = 0.2,
     emitRate = 1,
     color: beamColor = null,
+    end = [0, 0, -8],
+    raycast = 'NONE',
     renderer = null,
     extra = {},
   } = cfg;
@@ -419,6 +431,10 @@ function beam(name, cfg = {}) {
     width: constant(width),
     emitRate: constant(emitRate),
     color: beamColor ?? color(-1),
+    end: Lst(5, [F(end[0]), F(end[1]), F(end[2])]),
+    raycast: Str(raycast),
+    raycastBlockMode: Str('VISUAL'),
+    raycastFluidMode: Str('NONE'),
     lights: lights(true),
     uvAnimation: toggle(false),
     renderer: renderer ?? rendererSettings(),

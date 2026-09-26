@@ -174,7 +174,10 @@ public final class VfxClient {
             if (handle == null) {
                 return;
             }
-            if (cue.followCasterRotation()) {
+            if (cue.travel()) {
+                // 飞行特效始终朝着技能方向，不随施法者转身而拐弯
+                handle.executor().setRotationYXZ(yawFromDirection(), pitchFromDirection(), 0.0F);
+            } else if (cue.followCasterRotation()) {
                 Entity caster = ctx.caster();
                 float yaw = caster != null ? caster.getYRot() : yawFromDirection();
                 float pitch = caster != null ? caster.getXRot() : 0.0F;
@@ -192,14 +195,28 @@ public final class VfxClient {
                 handles[index] = null;
                 return;
             }
-            Vec3 pos = anchorPos(cue.anchor());
+            Vec3 pos = cue.travel() ? travelPos(cue) : anchorPos(cue.anchor());
             handle.executor().setPosition(pos);
-            if (cue.followCasterRotation()) {
+            if (cue.followCasterRotation() && !cue.travel()) {
                 Entity caster = ctx.caster();
                 if (caster != null) {
                     handle.executor().setRotationYXZ(caster.getYRot(), caster.getXRot(), 0.0F);
                 }
             }
+        }
+
+        /**
+         * 飞行特效的位置：从技能起点沿技能方向飞向目标点。
+         *
+         * <p>方向用技能下发时的方向、而不是施法者当前朝向 —— 生物在飞行途中转身也不会把已经射出去的矛拐弯，
+         * 这正是「特效必须跟随技能方向」的要求。</p>
+         */
+        private Vec3 travelPos(VfxSkill.Cue cue) {
+            int elapsed = age - cue.startTick();
+            float t = cue.travelProgress(elapsed);
+            Vec3 from = ctx.origin();
+            Vec3 to = ctx.target() != null ? ctx.target() : ctx.origin().add(ctx.direction().scale(12.0));
+            return from.add(to.subtract(from).scale(t));
         }
 
         private Vec3 anchorPos(VfxSkill.Anchor anchor) {
@@ -231,6 +248,11 @@ public final class VfxClient {
         private float yawFromDirection() {
             Vec3 d = ctx.direction();
             return (float) (Math.toDegrees(Math.atan2(-d.x, d.z)));
+        }
+
+        private float pitchFromDirection() {
+            Vec3 d = ctx.direction();
+            return (float) (-Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, d.y)))));
         }
 
         private void stopAll() {

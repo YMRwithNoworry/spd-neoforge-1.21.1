@@ -78,6 +78,15 @@ public final class GrudgeConversionEvents {
         if (killer == victim || !(killer instanceof Mob) || !SpdPrey.isSpdEntity(killer)) {
             return;
         }
+        // 「感染传染」：攻击者 → 受害者 的一条感染流，先把「A 感染了 B」讲清楚，
+        // 紧接着 B 才真的变成怨骸爬噬者。
+        var killerMob = (Mob) killer;
+        com.example.spd.vfx.SpdVfxTriggers.castBetween(
+                killerMob,
+                com.example.spd.vfx.SpdVfxTriggers.INFECTION_CHAIN,
+                killerMob.position().add(0.0, killerMob.getBbHeight() * 0.5, 0.0),
+                victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0),
+                1.0F);
         convert(victim);
     }
 
@@ -100,6 +109,12 @@ public final class GrudgeConversionEvents {
         if (crawler == null) {
             return;
         }
+        // 「伪装爆裂」：受害者看起来还是一只普通动物，直到它从内部被打开。
+        // 这是整条感染链里反差最强的一刻，放在转化发生的位置。
+        com.example.spd.vfx.SpdVfxTriggers.castAt(
+                victim, com.example.spd.vfx.SpdVfxTriggers.MIMIC_BURST,
+                victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0),
+                new net.minecraft.world.phys.Vec3(0, 0, 1), 1.0F);
         // 与 GrudgeFleshChunkEntity#aggregate 的生成方式保持一致（moveTo + setTier + addFreshEntity）。
         crawler.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.getYRot(), 0.0F);
         crawler.setTier(CONVERTED_TIER);

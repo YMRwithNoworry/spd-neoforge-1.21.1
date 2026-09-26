@@ -99,6 +99,24 @@ node tools/fxgen/gen.js                    # 默认写到 src/main/resources/ass
 4. **`physics` 的字段是 `gravity` / `friction`**，没有 `drag`。
 5. **`velocityOverLifetime.orbital` 是 `NumberFunction3`**（三个分量的同构列表），不是标量。
 6. **`Box` 形状本身只有 `emitFrom`**，尺寸靠 `ShapeSetting.scale` 控制。
+7. **`AraPhysicsSetting` 的字段类型很不一样**：`gravity` 是 `Vector3f`（= 3 个 FLOAT 的列表），
+   `damping` / `inertia` / `warmup` / `velocitySmoothing` 是裸 float。
+   给 `gravity` 写一个 `constant` 会报 `Not a list: {data:{number:...},type:"constant"}`，整份 .fx 失效。
+8. **`BeamConfig.color` 要的是 `Color` 复合标签**，直接写 ARGB 整数会报 `Not a map: -16251640`。
+9. **`renderMode` 必须显式写出。** 缺了它 Photon2 会把字段留成 null，渲染时
+   `TileParticleRenderer.computeBillboardQuaternion` 直接 NPE 崩客户端。合法值只有
+   `None / Billboard / Horizontal / Vertical / VerticalBillboard / StretchedBillboard / Model`
+   —— 注意没有 `HorizontalBillboard`。`photonfx.js` 里做了硬校验。
+10. **`Trail` / `AraTrail` 只在会移动的源上才成立。** Photon2 的拖尾是沿根节点的运动轨迹生成带状的；
+    根节点不动时轨迹退化成一个点，生成的四边形会变成**铺满屏幕的巨大半透明矩形**（真机实拍确认）。
+    所以这两种对象只允许挂在技能编排里用 `cueFlying` 的指令上，并且用 `space: Local` 构建。
+7. **`AraPhysicsSetting` 的字段类型很不一样**：`gravity` 是 `Vector3f`（= 3 个 FLOAT 的列表），
+   `damping` / `inertia` / `warmup` / `velocitySmoothing` 是裸 float。
+   给 `gravity` 写一个 `constant` 会报 `Not a list: {data:{number:...},type:"constant"}`。
+8. **`BeamConfig.color` 要的是 `Color` 复合标签**，直接写 ARGB 整数会报 `Not a map: -16251640`。
+9. **`Trail` / `AraTrail` 只在会移动的源上才成立。** Photon2 的拖尾是沿根节点的运动轨迹生成带状的；
+   根节点不动时轨迹退化成一个点，生成的四边形会变成**铺满屏幕的巨大半透明矩形**（真机实拍确认）。
+   所以这两种对象只允许挂在技能编排里用 `cueFlying` 的指令上，并且用 `space: Local` 构建。
 
 ### 校验（必做）
 

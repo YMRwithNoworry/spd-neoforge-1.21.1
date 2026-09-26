@@ -108,6 +108,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         }
         updateFlight();
         syncGrudgeField();
+        updateBossPhases();
         if (this.tickCount % 10 != 0) {
             return;
         }
@@ -147,6 +148,60 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
 
     /** 怨恨领域当前是否已经展开（避免每 tick 重复广播开始/结束）。 */
     private boolean hasGrudgeField;
+
+    /** 已经播报到第几个阶段（0 = 还没进阶段），避免同一个阶段反复播。 */
+    private int bossPhase;
+    /** 血肉重构的冷却（tick）。30 秒一次，免得它被打成筛子时每两下就重构一次。 */
+    private int reconstructionCooldown;
+
+    /**
+     * 觉醒态的 Boss 阶段演出。
+     *
+     * <p>世界级 Boss 需要有「打到某个血线，它换了一种打法」的节奏感，而不只是血条变短：</p>
+     * <ul>
+     *   <li>血量 ≤ 60%：进入第二阶段，放「黑色日蚀」——环境压暗 + 巨大黑球 + 扩散黑环。</li>
+     *   <li>血量 ≤ 30%：进入第三阶段，放「感染神经网络」——把整个场景罩进一张黑色神经网。</li>
+     *   <li>阶段推进期间挨打：交替放「血肉重构」，让玩家看到「它的身体自己长回来了」。</li>
+     * </ul>
+     *
+     * <p>三个技能都是常驻/长演出，服务端只在血线跨越的那一帧广播一次。</p>
+     */
+    private void updateBossPhases() {
+        if (reconstructionCooldown > 0) {
+            reconstructionCooldown--;
+        }
+        float ratio = this.getHealth() / this.getMaxHealth();
+        int wanted = ratio <= 0.30F ? 2 : ratio <= 0.60F ? 1 : 0;
+        if (wanted > bossPhase) {
+            bossPhase = wanted;
+            if (wanted == 1) {
+                com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.BLACK_ECLIPSE, 1.0F);
+            } else {
+                com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.NEURAL_NETWORK, 1.15F);
+            }
+            playWraithSound(SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 0.5F);
+        }
+    }
+
+    /**
+     * 挨了重击之后的再生演出。
+     *
+     * <p>感染生物与普通生物的区别就在这里：普通生物受伤只是掉血，感染生物是<b>身体重构</b>。
+     * 所以这里不改任何血量数值（保持服务端权威的既有伤害/回复逻辑），只补一次视觉事件。</p>
+     */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && amount >= 6.0F && reconstructionCooldown <= 0) {
+            reconstructionCooldown = RECONSTRUCTION_COOLDOWN_TICKS;
+            com.example.spd.vfx.SpdVfxTriggers.cast(
+                    this, com.example.spd.vfx.SpdVfxTriggers.FLESH_RECONSTRUCTION, 1.0F);
+        }
+        return hurt;
+    }
+
+    /** 血肉重构的冷却：30 秒。 */
+    private static final int RECONSTRUCTION_COOLDOWN_TICKS = 600;
 
     /**
      * 持续飞行：有目标时取消重力，把自己缓慢拉到目标眼部上方约两格处悬停，并借由地面寻路滑翔接近；

@@ -392,10 +392,118 @@ function pulseRing(name, cfg = {}) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// 拖尾 / 光束 / 力场
+//
+// 这三种 Photon2 对象是「让特效看起来像有生命的液体与神经」的关键，而不是圆点粒子：
+//   Trail     —— 沿特效根节点的运动轨迹生成带状拖尾（黑潮爬行、神经线）
+//   AraTrail  —— 带物理的粗拖尾，会下垂、会黏（黑液、触手）
+//   Beam      —— 两点之间的光束（连接线、矛的飞行轨迹）
+//   ForceField—— 在范围内给附近粒子施力（恨意领域的“向中心吸引”）
+// ---------------------------------------------------------------------------
+
+/**
+ * 神经线 / 连接线：细、暗、几乎不发光。
+ *
+ * <p><b>只允许挂在会移动的特效上</b>（技能编排里用 {@code cueFlying} 的那种）。
+ * Photon2 的 Trail 是沿根节点的运动轨迹生成带状的：根节点不动时轨迹退化成一个点，
+ * 生成的四边形会变成铺满屏幕的巨大半透明矩形 —— 这个现象在真机上实拍确认过。</p>
+ */
+function nerveRibbon(name, cfg = {}) {
+  const {
+    durationTicks = 100, looping = true, life = 20, minVertexDistance = 0.12,
+    width = 0.09, c = PALETTE.ink, alpha = 0.9, color = null, renderer = null,
+    space = 'Local',
+  } = cfg;
+  return P.trail(name, {
+    duration: durationTicks,
+    looping,
+    time: life,
+    minVertexDistance,
+    widthOverTrail: constant(width),
+    // 拖尾两端都收细，看起来才像一根被拉长的血管而不是一条塑料带
+    colorOverTrail: color ?? gradient([
+      { t: 0.0, color: A(c, 0.0) },
+      { t: 0.12, color: A(c, alpha) },
+      { t: 0.75, color: A(c, alpha * 0.8) },
+      { t: 1.0, color: A(c, 0.0) },
+    ]),
+    renderer: renderer ?? rendererSettings({ slots: [glowSlot()], layer: 'Translucent' }),
+  });
+}
+
+/** 黑液拖尾：粗、会下垂、带物理，是「黏稠液体」的主要视觉承担者。 */
+function liquidRibbon(name, cfg = {}) {
+  const {
+    durationTicks = 60, looping = false, thickness = 0.45, time = 1.0,
+    c = PALETTE.ink, alpha = 0.95, minDistance = 0.03,
+    gravity = -6.0, damping = 0.6, renderer = null, cornerRoundness = 6,
+  } = cfg;
+  return P.araTrail(name, {
+    duration: durationTicks,
+    looping,
+    time,
+    thickness,
+    thicknessOverLength: constant(1),
+    thicknessOverTime: constant(1),
+    // 生命初期最粗最亮，之后收细并在末端淡出
+    colorOverTime: gradient([
+      { t: 0.0, color: A(c, alpha) },
+      { t: 0.4, color: A(c, alpha * 0.85) },
+      { t: 1.0, color: A(c, alpha * 0.25) },
+    ]),
+    initialColor: rgb(...A(c, alpha)),
+    minDistance,
+    gravity,
+    damping,
+    cornerRoundness,
+    renderer: renderer ?? rendererSettings({ slots: [liquidSlot()], layer: 'Translucent' }),
+  });
+}
+
+/** 感染光束：两点之间的能量束（不是激光——用窄而柔的暗红）。 */
+function infectionBeam(name, cfg = {}) {
+  const {
+    durationTicks = 40, looping = true, width = 0.16, emitRate = 1,
+    end = [0, 0, -8], c = PALETTE.inkRed, renderer = null,
+  } = cfg;
+  return P.beam(name, {
+    duration: durationTicks,
+    looping,
+    width,
+    emitRate,
+    end,
+    // 注意：beam 的 color 要的是 Color 复合标签（{data:{number},type:"color"}），
+    // 直接写 ARGB 整数会报「Not a map: -16251640」。
+    color: color(rgb(...A(c, 1))),
+    renderer: renderer ?? rendererSettings({ slots: [glowSlot()], layer: 'Translucent' }),
+  });
+}
+
+/** 向心引力场：半径内的粒子被缓慢吸向中心（恨意领域、神经网络的汇聚）。 */
+function pullField(name, cfg = {}) {
+  const {
+    startRange = 0, endRange = 8, strength = 0.6, drag = 0.05, rotation = 0.12,
+    shape = 'Sphere',
+  } = cfg;
+  return P.forceField(name, {
+    shape,
+    startRange,
+    endRange,
+    direction: [0, 0, 0],
+    gravity: -strength,
+    gravityFocus: 0.5,
+    drag,
+    rotationSpeed: rotation,
+    rotationAttraction: 0.4,
+  });
+}
+
 module.exports = {
   PALETTE, A, Str, I, F, C, B,
   shapeDot, shapeSphere, shapeCone, shapeCircle, shapeCylinder, shapeBox,
   glowSlot, liquidSlot, additiveSlot, fadeInOut, steady, colorOverLifetime,
   coreGlow, droplets, shards, tendrils, shockRing, groundCracks, smoke, embers, pulseRing,
+  nerveRibbon, liquidRibbon, infectionBeam, pullField,
   particle, constant, color, gradient, rgb, textureMaterial, materialSlot, rendererSettings, toggle,
 };
