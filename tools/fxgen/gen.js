@@ -56,10 +56,10 @@ const EFFECTS = {
     }),
     L.particle('charge_inflow_specks', {
       duration: 36, looping: false, maxParticles: 400,
-      emissionRate: 24,
+      emissionRate: 14,
       startLifetime: P.constant(20, 'i'),
       startSpeed: P.constant(0),
-      startSize: [P.constant(0.04, 'd'), P.constant(0.04, 'd'), P.constant(0.04, 'd')],
+      startSize: [P.constant(0.06, 'd'), P.constant(0.06, 'd'), P.constant(0.06, 'd')],
       startColor: P.color(P.rgb(...A(C.danger, 1))),
       shape: L.shapeSphere(2.2, 1),
       velocityOverLifetime: P.toggle(true, {
@@ -71,8 +71,8 @@ const EFFECTS = {
     }),
     // 蓄力：缓慢扩张的黑红能量环
     L.pulseRing('charge_ring', {
-      durationTicks: 34, radius: 2.2, count: 70, lifetime: 30, c: A(C.core, 1), speed: -0.8,
-      size: 0.1, looping: true, interval: 8, maxParticles: 260,
+      durationTicks: 34, radius: 2.2, count: 110, lifetime: 30, c: A(C.core, 1), speed: -0.8,
+      size: 0.2, looping: true, interval: 6, maxParticles: 300,
     }),
     // 「大量液滴被吸向感染核心」：力场负责把附近所有粒子都往中心拉，
     // 比只给每个粒子一个固定的向内初速度更有“正在被吸入”的动态感。
@@ -92,30 +92,37 @@ const EFFECTS = {
   ],
 
   infection_burst_blast: () => [
-    // 爆发：瞬时高亮核心
+    // 爆发第一层：白热核心闪光。这是整个技能最亮的一瞬间，负责把「爆炸发生了」喊出来。
+    // 尺寸刻意克制：0.95 时白色会把黑液 / 暗红两层全盖住，实拍成一颗纯白球；
+    // 现在是「亮而短」，让黑色液滴与暗红能量在它冷却后接管画面。
     L.coreGlow('blast_flash', {
-      durationTicks: 14, bursts: [{ time: 0, count: 40 }], lifetime: 8, speed: 0.6,
-      size: 0.6, color: C.white, maxParticles: 80,
+      durationTicks: 12, bursts: [{ time: 0, count: 38 }], lifetime: 7, speed: 0.5,
+      size: 0.62, color: C.white, maxParticles: 90,
     }),
-    // 黑色液滴四散
+    // 第二层：一圈更小的纯白亮点，落在核心外沿 —— 「少量白色高亮」的感染视觉语言。
+    L.coreGlow('blast_glint', {
+      durationTicks: 12, bursts: [{ time: 0, count: 18 }], lifetime: 7, speed: 2.6,
+      size: 0.16, color: C.white, maxParticles: 40, shape: L.shapeSphere(0.25, 1),
+    }),
+    // 黑色液滴四散：尺寸给足才有「黏稠液体被炸开」的体积感，太小只会变成一地小点。
     L.droplets('blast_drops', {
-      durationTicks: 20, bursts: [{ time: 0, count: 90 }], lifetime: 40, speed: 5.5,
-      size: 0.09, c: A(C.ink, 1), shape: L.shapeSphere(0.35, 1), maxParticles: 260,
+      durationTicks: 22, bursts: [{ time: 0, count: 84 }], lifetime: 44, speed: 5.0,
+      size: 0.15, c: A(C.ink, 1), shape: L.shapeSphere(0.35, 1), maxParticles: 260,
     }),
-    // 黑色碎片
+    // 黑色碎片：高速拉长，负责“碎裂”的方向感
     L.shards('blast_shards', {
-      durationTicks: 20, bursts: [{ time: 0, count: 70 }], lifetime: 30, speed: 8.0,
-      size: 0.06, c: A(C.ink, 1), shape: L.shapeSphere(0.3, 1), maxParticles: 220,
+      durationTicks: 20, bursts: [{ time: 0, count: 64 }], lifetime: 30, speed: 8.0,
+      size: 0.09, c: A(C.ink, 1), shape: L.shapeSphere(0.3, 1), maxParticles: 220,
     }),
     // 暗红能量
     L.coreGlow('blast_energy', {
-      durationTicks: 18, bursts: [{ time: 0, count: 50 }], lifetime: 22, speed: 3.2,
-      size: 0.22, color: C.danger, maxParticles: 200,
+      durationTicks: 18, bursts: [{ time: 0, count: 46 }], lifetime: 24, speed: 3.0,
+      size: 0.26, color: C.danger, maxParticles: 200,
     }),
-    // 少量烟雾
+    // 少量烟雾：刻意压小压稀，否则会把上面几层全糊住（实拍踩过）
     L.smoke('blast_smoke', {
-      durationTicks: 30, emissionRate: 20, lifetime: 70, speed: 0.6, size: 1.0,
-      c: A(C.smoke, 1), shape: L.shapeBox(1.2, 0.4, 1.2), maxParticles: 120,
+      durationTicks: 30, emissionRate: 12, lifetime: 70, speed: 0.6, size: 0.75,
+      c: A(C.smoke, 1), shape: L.shapeBox(1.2, 0.4, 1.2), maxParticles: 80,
     }),
   ],
 
@@ -236,11 +243,13 @@ const EFFECTS = {
   black_tide_wall: () => [
     // 浪墙：抬升的黑色液墙
     L.particle('wall_body', {
-      duration: 20, looping: false, maxParticles: 700,
-      emissionRate: 80,
+      // 尺寸/密度都刻意压过：原来 (1.6, 2.4, 0.5) × 700 个会糊成一整块实心黑方块，
+      // 没有“液体”的边界感。拆得更小更多层 + 外挂触手与液带才有体积。
+      duration: 20, looping: false, maxParticles: 420,
+      emissionRate: 46,
       startLifetime: P.constant(14, 'i'),
       startSpeed: P.constant(0.5),
-      startSize: [P.constant(1.6, 'd'), P.constant(2.4, 'd'), P.constant(0.5, 'd')],
+      startSize: [P.constant(1.05, 'd'), P.constant(1.7, 'd'), P.constant(0.42, 'd')],
       startColor: P.color(P.rgb(...A(C.ink, 1))),
       shape: L.shapeBox(3.0, 1.6, 0.4),
       colorOverLifetime: L.steady(A(C.inkRed, 1), 0.9),
@@ -284,10 +293,17 @@ const EFFECTS = {
     // 锁定：每根触手末端暗红高亮
     L.coreGlow('lock_tips', {
       durationTicks: 26, bursts: [{ time: 0, count: 18 }, { time: 8, count: 18 }, { time: 16, count: 24 }],
-      lifetime: 12, speed: 0.15, size: 0.22, color: A(C.danger, 1), maxParticles: 200,
+      // 数量收一点：加色混合下几十个重叠会从「暗红」堆成刺眼的橙，和感染语言的暗红对不上。
+      lifetime: 12, speed: 0.15, size: 0.22, color: A(C.danger, 1), maxParticles: 120,
       shape: L.shapeCone(50, 2.0, 360),
     }),
     L.pulseRing('lock_ring', { durationTicks: 26, radius: 2.4, count: 80, lifetime: 20, c: A(C.core, 1), speed: -0.6, size: 0.1, looping: true, interval: 8, maxParticles: 240 }),
+    // 触手末端的一点白热：telegraph 必须一眼可见，纯暗红在夜里不够醒目。
+    // 这也是「少量白色高亮」在战斗技能里的落点。
+    L.coreGlow('lock_glint', {
+      durationTicks: 26, bursts: [{ time: 0, count: 12 }, { time: 12, count: 16 }], lifetime: 6, speed: 0.1,
+      size: 0.1, color: C.white, maxParticles: 40, shape: L.shapeCone(50, 2.0, 360),
+    }),
   ],
 
   spears_volley: () => [
@@ -454,7 +470,7 @@ const EFFECTS = {
     L.tendrils('link_thread', { durationTicks: 44, emissionRate: 60, lifetime: 16, speed: 0.35, size: 0.055, c: A(C.ink, 1), shape: L.shapeDot(), maxParticles: 500 }),
     L.particle('link_pulse', {
       duration: 44, looping: true, maxParticles: 260,
-      emissionRate: 24,
+      emissionRate: 14,
       startLifetime: P.constant(12, 'i'),
       startSpeed: P.constant(0.15),
       startSize: [P.constant(0.05, 'd'), P.constant(0.05, 'd'), P.constant(0.05, 'd')],
@@ -650,7 +666,7 @@ const EFFECTS = {
     L.shockRing('net_wave_a', { durationTicks: 44, radius: 16.0, lifetime: 34, c: A(C.ink, 1), count: 280, speed: 11.0, maxParticles: 560 }),
     L.shockRing('net_wave_b', { durationTicks: 44, radius: 12.0, lifetime: 30, c: A(C.core, 1), count: 240, speed: 8.0, maxParticles: 480 }),
     L.coreGlow('net_flash', { durationTicks: 20, bursts: [{ time: 0, count: 60 }], lifetime: 10, speed: 1.2, size: 0.6, color: C.white, maxParticles: 160 }),
-    L.smoke('net_after', { durationTicks: 50, emissionRate: 24, lifetime: 110, speed: 0.4, size: 4.0, c: A(C.smoke, 1), shape: L.shapeCircle(10.0, 360), maxParticles: 200, looping: false }),
+    L.smoke('net_after', { durationTicks: 50, emissionRate: 14, lifetime: 110, speed: 0.4, size: 4.0, c: A(C.smoke, 1), shape: L.shapeCircle(10.0, 360), maxParticles: 200, looping: false }),
   ],
 
   network_shards: () => [

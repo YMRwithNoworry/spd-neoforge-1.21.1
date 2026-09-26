@@ -140,7 +140,10 @@ public final class VfxClientSetup {
         Vec3 origin = player.position().add(flat.scale(6.0)).add(0, 1.0, 0);
         Vec3 target = origin.add(flat.scale(8.0));
         Spd.LOGGER.info("[spd-vfx] 自检播放 {} @ {}", id, origin);
-        handleSkill(id, player, origin, flat, target, 1.0F, 12345L + index, false);
+        // caster 必须传 null：CASTER 锚点取的是「施法者眼睛位置」，而在自检里施法者就是玩家自己 ——
+        // 特效会被生在摄像机内部，截出来的图是一整片糊在镜头上的面片。传 null 时锚点回落到原点，
+        // 也就是前方 6 格那个真实技能位置。
+        handleSkill(id, null, origin, flat, target, 1.0F, 12345L + index, false);
     }
 
     /** 自检时第一次截图的 tick（第二次在 +30），覆盖蓄力与爆发两个阶段。 */
