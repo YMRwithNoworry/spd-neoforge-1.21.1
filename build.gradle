@@ -91,6 +91,11 @@ neoForge {
                     programArgument project.property('vfxSelfTestWorld')
                 }
             }
+            // 开发期用：难度系统自检（见 difficulty/SpdDifficultySelfTest 与 client/SpdDifficultyClientSelfTest）。
+            // 客户端这一侧会自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变。
+            if (project.hasProperty('difficultySelfTest')) {
+                systemProperty 'spd.difficulty.selfTest', 'true'
+            }
         }
 
         server {
@@ -102,6 +107,17 @@ neoForge {
             if (project.hasProperty('serverPort')) {
                 programArgument '--port'
                 programArgument project.property('serverPort')
+            }
+            // 开发期用：难度系统自检。会预置一个非默认档再启动，因此**只有全新存档**才能判定
+            // 「建世界选的档位生效了」这一条。
+            if (project.hasProperty('difficultySelfTest')) {
+                systemProperty 'spd.difficulty.selfTest', 'true'
+            }
+            // 让这次服务端去开一个全新的存档目录 run/<名字>（对应原版的 --world 参数）。
+            // 有了它，跑「建世界选的档位生效了」这条结论就不必先删掉开发用的那个世界。
+            if (project.hasProperty('spdWorld')) {
+                programArgument '--world'
+                programArgument project.property('spdWorld')
             }
         }
         // This run config launches GameTestServer and runs all registered gametests, then exits.

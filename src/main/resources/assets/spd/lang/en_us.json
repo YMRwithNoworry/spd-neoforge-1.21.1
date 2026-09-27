@@ -203,5 +203,17 @@
   "advancements.spd.hatred_chain.title": "Grudge Against Grudge",
   "advancements.spd.hatred_chain.description": "Hatred spreads, and it needs no reason.",
   "advancements.spd.five_grudges.title": "Wreathed in Grudges",
-  "advancements.spd.five_grudges.description": "You can no longer tell which grudges are its, and which are yours."
+  "advancements.spd.five_grudges.description": "You can no longer tell which grudges are its, and which are yours.",
+  "spd.difficulty.option": "SPD Difficulty",
+  "spd.difficulty.joined": "SPD difficulty: %s (see /spd difficulty)",
+  "spd.difficulty.very_easy": "Super Easy",
+  "spd.difficulty.very_easy.info": "Infected mobs have 60% health and half the damage, and spawn rarely. Corpses no longer grow crawlers, fusions are almost unheard of, and it only strikes after three seconds of eye contact.",
+  "spd.difficulty.easy": "A Bit Easy",
+  "spd.difficulty.easy.info": "Infected mobs have 80% health and 75% damage, and spawn a little more rarely. Conversion cap drops to 8, fusions are slower, and it strikes after four seconds.",
+  "spd.difficulty.normal": "Normal",
+  "spd.difficulty.normal.info": "Exactly the numbers this mod shipped with. Five seconds of eye contact means execution.",
+  "spd.difficulty.hard": "A Bit Hard",
+  "spd.difficulty.hard.info": "Infected mobs have 1.4x health and 1.5x damage, conversion cap 32. Fusions are frequent and two of them evolve a crawler; it strikes after seven seconds.",
+  "spd.difficulty.inhuman": "Is This Even Meant For Humans?",
+  "spd.difficulty.inhuman.info": "Infected mobs have 2.5x health and 2.5x damage, and natural spawns are doubled. Conversion cap 64, a single fusion evolves a crawler, and it takes ten seconds of eye contact to strike - while the erosion starts half a second in."
 }

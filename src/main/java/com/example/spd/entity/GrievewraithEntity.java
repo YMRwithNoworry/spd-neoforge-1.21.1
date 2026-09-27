@@ -2,6 +2,8 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.advancement.SpdAdvancements;
+import com.example.spd.difficulty.SpdDifficulty;
+import com.example.spd.difficulty.SpdDifficultyState;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
@@ -144,24 +146,39 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * 怨骸末影<b>模型的眼睛在脚底上方约 3.10 格</b>（见 {@link #EYE_HEIGHT}），站在 2～4 格外时
      * 「眼对眼」的方向要把视角抬高 30°～50°，窄锥会变成「必须抬头望天」才算对视。
      * 所以改成与距离无关的固定余弦并放宽到 41°：手感是「大致看着它」就能建立对视，
-     * 真正的门槛是接下来 5 秒不能移开视线。调大 = 更严格（1.0 表示必须精确对准眼睛）。</p>
+     * 真正的门槛是接下来那一段对视时长（普通档 5 秒，见 {@link #gazeExecuteTicks()}）不能移开视线。
+     * 调大 = 更严格（1.0 表示必须精确对准眼睛）。</p>
      */
     private static final double PLAYER_GAZE_CONE_COS = 0.75D;
 
-    /** 对视建立多少 tick 后开始累积「怨念侵蚀」（屏幕血红扭曲 + 每秒掉血）。 */
-    private static final int GAZE_EROSION_START_TICKS = 20;
+    /**
+     * 对视建立多少 tick 后开始累积「怨念侵蚀」（屏幕血红扭曲 + 每秒掉血）。
+     *
+     * <p>这三个数（起步 / 每级间隔 / 处决时长）都<b>按世界难度取</b>，见
+     * {@link SpdDifficulty#gazeErosionStartTicks()} 等：超简单档要盯满 3 秒才动手、侵蚀也来得晚，
+     * 最难档盯满 10 秒才动手，而侵蚀从第 10 tick 就开始一路加深。取的是方法而不是常量，
+     * 因为玩家中途改档后应当立刻按新档位结算。</p>
+     */
+    private static int gazeErosionStartTicks() {
+        return SpdDifficultyState.current().gazeErosionStartTicks();
+    }
 
     /** 怨念侵蚀每多少 tick 提升一级（对视期间等级一路爬到 {@link GrudgeGazeEffect#MAX_AMPLIFIER}）。 */
-    private static final int GAZE_EROSION_STEP_TICKS = 20;
+    private static int gazeErosionStepTicks() {
+        return SpdDifficultyState.current().gazeErosionStepTicks();
+    }
 
     /**
      * 对视满该 tick 数即发动处决（{@link #performExecute}）。
      *
-     * <p>用户要求把触发条件从「怨骸末影盯住目标 5 秒」翻转成「<b>玩家</b>盯住怨骸末影 5 秒」，
-     * 所以这个计数现在累计的是玩家看它的时长；侵蚀不再像过去那样「5 秒时才第一次挂上」，
-     * 而是从 {@link #GAZE_EROSION_START_TICKS} 起逐级累积。</p>
+     * <p>用户要求把触发条件从「怨骸末影盯住目标 5 秒」翻转成「<b>玩家</b>盯住怨骸末影 5 秒」
+     * （普通档就是 5 秒），所以这个计数现在累计的是玩家看它的时长；侵蚀不再像过去那样
+     * 「5 秒时才第一次挂上」，而是从 {@link #gazeErosionStartTicks()} 起逐级累积。
+     * 时长本身随难度变化，见 {@link SpdDifficulty#gazeExecuteTicks()}。</p>
      */
-    private static final int GAZE_EXECUTE_TICKS = 5 * 20;
+    private static int gazeExecuteTicks() {
+        return SpdDifficultyState.current().gazeExecuteTicks();
+    }
 
     /** 候选玩家的重扫间隔（tick）：两个对视行为目标共用同一份缓存，避免每 tick 查实体。 */
     private static final int GAZE_CANDIDATE_SCAN_TICKS = 10;
@@ -948,8 +965,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * 就够；真正需要 MOVE 旗标的走位交给优先级 3 的 {@link SeekGazeGoal}。</p>
      *
      * <p>节奏：玩家开始看它的第 1 tick 放凝视音效并把 {@code DATA_GAZING} 置真（客户端红眼
-     * 因此点燃，false→true 的那一瞬还会爆燃一次）；第 {@value #GAZE_EROSION_START_TICKS} tick 起
-     * 挂上「怨念侵蚀」并逐级加深；满 {@value #GAZE_EXECUTE_TICKS} tick（5 秒）时把玩家设为目标
+     * 因此点燃，false→true 的那一瞬还会爆燃一次）；按当前难度到点后挂上「怨念侵蚀」并逐级加深；
+     * 盯满当前难度要求的时长（见 {@link #gazeExecuteTicks()}，普通档 5 秒）时把玩家设为目标
      * 并 {@link GrievewraithEntity#performExecute}。视线一断就清零、红眼熄回余烬。</p>
      */
     private static final class GazeGoal extends Goal {
@@ -1017,13 +1034,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             // 对视进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
             this.wraith.setGazing(true);
             if (this.wraith.gazeTicks <= GAZE_CHECK_INTERVAL_TICKS) {
-                // 刚对上眼就播放心跳/嗡鸣（音频约 7.8 秒，覆盖 5 秒对视并在处决后余韵）；
+                // 刚对上眼就播放心跳/嗡鸣（音频约 7.8 秒，覆盖普通档的 5 秒对视并在处决后有余韵）；
                 // 移开视线会清零计时，重新对上眼时重放。
                 this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_GAZE.get(), 1.0F, 1.0F);
             }
             applyErosion(player);
-            if (this.wraith.gazeTicks >= GAZE_EXECUTE_TICKS) {
-                // 5 秒对视达成：这一刻才把玩家变成目标，并立刻兑现处决 / 怨恨收割。
+            if (this.wraith.gazeTicks >= gazeExecuteTicks()) {
+                // 对视时长攒满（普通档 5 秒）：这一刻才把玩家变成目标，并立刻兑现处决 / 怨恨收割。
                 this.wraith.gazeTicks = 0;
                 this.wraith.setGazing(false);
                 this.wraith.setTarget(player);
@@ -1033,11 +1050,12 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
         /** 对视期间持续加深「怨念侵蚀」：驱动屏幕血红扭曲与每秒掉血。 */
         private void applyErosion(Player player) {
-            int elapsed = this.wraith.gazeTicks - GAZE_EROSION_START_TICKS;
-            if (elapsed < 0 || elapsed % GAZE_EROSION_STEP_TICKS != 0) {
+            int step = gazeErosionStepTicks();
+            int elapsed = this.wraith.gazeTicks - gazeErosionStartTicks();
+            if (elapsed < 0 || elapsed % step != 0) {
                 return;
             }
-            int amplifier = Math.min(GrudgeGazeEffect.MAX_AMPLIFIER, elapsed / GAZE_EROSION_STEP_TICKS);
+            int amplifier = Math.min(GrudgeGazeEffect.MAX_AMPLIFIER, elapsed / step);
             player.addEffect(new MobEffectInstance(
                     Spd.GRUDGE_GAZE, GrudgeGazeEffect.REFRESH_TICKS, amplifier, false, true, true));
         }

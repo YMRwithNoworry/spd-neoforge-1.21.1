@@ -39,6 +39,8 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 | `runClient -PvfxSelfTest=<id,id>` | 进世界后自动依次演出指定技能 |
 | `runClient -PvfxStress=<每几 tick>` | 每 N tick 换技能放一次，把运行时并发顶满 |
 | `runClient -PfxSchemaDump=<路径>` | dump Photon2 FX 结构（改生成器前用来确认真实字段名） |
+| `runClient -PdifficultySelfTest` | 难度自检。客户端侧自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变，然后自己退出 |
+| `runServer -PdifficultySelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 难度自检。服务端侧预置一个非默认档再启动（**只有全新存档才能验证「建世界选的档位生效」这一条**，所以配 `-PspdWorld` 让它去开 `run/<存档名>`，不必删掉开发用的那个世界），然后逐条打印：难度读回、改档、怪物属性缩放、自然生成率的两个方向，最后强制落盘 |
 | `runServer -PserverPort=<端口>` | 在别的端口起干净专用服务器（开发机上 25565 常被占用） |
 
 没有单元测试。验证手段是上面这些开发期自检 + 实际进游戏看。CI 只跑 `./gradlew build`（`.github/workflows/build.yml`）。
@@ -107,17 +109,34 @@ NPE 崩客户端、`Trail`/`AraTrail` 只能挂在移动的根节点上否则生
 
 怨骸爬噬者是唯一方向相反的：不主动索敌，见到非模组活体就逃（`ai/FleeForeignCreaturesGoal`），只吃尸体与掉落物
 （`ai/DevourCarrionGoal`，每次吞噬升一阶，最多 3 阶）。两只未满阶的靠近时可**不看体型**融合成高一阶的一只，
-融合满若干次后进化成随机「比较高级」的感染生物。
+融合满若干次（次数与融合概率按难度变化）后进化成随机「比较高级」的感染生物。
 
 `entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时额外长出一只一阶爬噬者。
 **不取消事件**——该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有。
-尸体周围 32 格内已有 16 只爬噬者时停止转化，避免刷怪场无限叠加。
+尸体周围 32 格内已有若干只爬噬者时停止转化（上限按难度取，超简单档为 0 = 关掉），避免刷怪场无限叠加。
 
 ## 怨骸末影的「对视」机制
 
 `entity/GrievewraithEntity`（1334 行，项目最大的类）核心是「它不因为看见玩家就敌视玩家」：先把玩家挪到自己视线
-正前方逼其观看，玩家真看住它并持续 5 秒才动手。对视期间逐级累积 `effect/GrudgeGazeEffect`（屏幕血红扭曲 + 掉血）
+正前方逼其观看，玩家真看住它并持续一段时间才动手（普通档 5 秒，时长与侵蚀节奏按难度变化）。对视期间逐级累积 `effect/GrudgeGazeEffect`（屏幕血红扭曲 + 掉血）
 并同步 `DATA_GAZING`（客户端红眼点燃）。`AwakenedGrievewraithEntity` 是觉醒态（怨恨领域 + 收割）。
+
+## SPD 难度系统（模组自己的难度，与 MC 原版难度无关）
+
+`difficulty/SpdDifficulty` 是五档枚举（超简单 / 有点简单 / 普通 / 有点难 / 这他妈是给人玩的吗），九个数值全写在这一个
+枚举里，是唯一真相来源；**普通档刻意等于加难度之前的源码数值**，所以老存档与既有平衡不受影响。难度按世界存，
+写在主世界 `data/spd_difficulty.dat`（`difficulty/SpdDifficultyState`，读侧走一个 volatile 静态缓存）。
+
+- 消费点：`difficulty/SpdDifficultyEvents`（怪物生命/攻击缩放、自然生成率、建世界接管档位）、`entity/GrudgeConversionEvents`
+  （转化上限）、`entity/GrudgeRemainsCrawlerEntity`（融合概率与进化次数）、`entity/GrievewraithEntity`（对视时长与侵蚀节奏）。
+- **建世界界面里的那一行是全项目唯一的 mixin**（`client/mixin/*` + `spd.mixins.json`，配置里只登记在 `client` 列表）：
+  原版没给模组留扩展点，`CreateWorldScreen$GameTab` 是包内私有内部类，只能在它 `<init>` 的 TAIL 自己加一行。
+  两个坑都踩过：①`@Shadow` **只在目标类本身找字段**，而 `layout` 在父类 `GridLayoutTab` 上 → 必须另写一个接口 mixin
+  `GridLayoutTabAccessor`（`@Accessor`）来取；②mixin 类放在 `client/` 包下，`tools/check-dist-safety.js` 才会跳过它。
+- 客户端选的档位经 `difficulty/SpdDifficultySetup` 这个静态交接棒交给服务端（单人/局域网主机同 JVM）。只有
+  「存档里没有难度数据」**且** 原版触发了 `CreateSpawnPosition`（只在新世界才有）才消费，因此读旧存档绝不会被误改。
+- 改档后 `rescaleLoadedMobs` 会把已加载的怪一并换算；`Mob#setSpawnCancelled` 对**已进入世界**的实体会抛异常，
+  所以取消生成前先判 `isAddedToLevel()`。
 
 ## 其他约定
 

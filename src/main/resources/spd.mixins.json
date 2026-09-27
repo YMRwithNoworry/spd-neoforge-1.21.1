@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.example.spd.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GridLayoutTabAccessor",
+    "CreateWorldScreenGameTabMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
