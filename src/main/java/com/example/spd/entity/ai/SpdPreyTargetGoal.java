@@ -1,5 +1,6 @@
 package com.example.spd.entity.ai;
 
+import com.example.spd.entity.GrievewraithEntity;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,6 +69,11 @@ public class SpdPreyTargetGoal extends Goal {
     public boolean canUse() {
         // 相位错开：不再使用“每 tick 自减”的冷却，避免同 tick 刷出的一群怪同时搜索。
         if ((this.mob.tickCount + this.mob.getId()) % SEARCH_INTERVAL_TICKS != 0) {
+            return false;
+        }
+        // 怨骸末影正在逼某个玩家对视时，别用猎物把它拉走：凝视只要有目标就会结束
+        // （GazeGoal 要求 getTarget() == null），一只路过的牛就能把玩家攒到一半的 5 秒打断。
+        if (this.mob instanceof GrievewraithEntity wraith && wraith.isBusyGazing()) {
             return false;
         }
         // 已经有活着的目标（玩家、村民、铁傀儡……）：原版目标优先，这里绝不抢。

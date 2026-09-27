@@ -176,6 +176,16 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      */
     private static final int GAZE_CHECK_INTERVAL_TICKS = 2;
 
+    /**
+     * 视线断开多久才真的把对视计时清零（tick）。
+     *
+     * <p>一次判定失败就立刻清零太脆：{@code hasLineOfSight} 的射线只要被路过的生物、粒子或玩家
+     * 一瞬间的手抖挡掉一 tick，玩家攒了 4 秒的进度就白费，累积起来就是「它一直盯着我却不还手」。
+     * 所以先给 {@value} tick 的宽限（0.25 秒，肉眼无感），宽限内继续保留进度与红眼，
+     * 过期才按「玩家移开了视线」处理（发「断线」成就、清零、熄火）。</p>
+     */
+    private static final int GAZE_LOST_GRACE_TICKS = 5;
+
     // ---------- 走位：把自己挪进玩家视野 ----------
 
     /** 目标落点在玩家视线正前方多远（格）。 */
@@ -240,6 +250,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /** 对视累计 tick（玩家持续看着它的时长；断视线 / 被反击立即清零）。 */
     private int gazeTicks;
+
+    /** 视线已经断了多久（tick）；超过 {@link #GAZE_LOST_GRACE_TICKS} 才真的清零对视进度。 */
+    private int gazeLostTicks;
 
     /** 当前对视的候选玩家（见 {@link #gazeCandidate()}）；两个对视行为目标共用。 */
     @Nullable
@@ -483,6 +496,17 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     // ---------- 对视：候选玩家与「玩家是否在看我」 ----------
 
     /**
+     * 是否正忙着「逼玩家对视」：当前有对视候选玩家。
+     *
+     * <p>给 {@code SpdPreyTargetGoal} 用的让位开关：那个目标每次索敌都会把最近的猎物直接
+     * {@code setTarget} 下去，而凝视只要有目标就结束（{@link GazeGoal} 要求 {@code getTarget() == null}），
+     * 于是一只路过的牛 / 羊就能把玩家攒到一半的 5 秒对视打断 —— 表现同样是「它盯着我却不动手」。</p>
+     */
+    public boolean isBusyGazing() {
+        return gazeCandidate() != null;
+    }
+
+    /**
      * 该实体能否进入「对视 → 处决」这条链：玩家、活着、同维度、<b>不是旁观者</b>。
      *
      * <p><b>这里刻意不排除创造模式</b>（原版「生物不主动招惹创造玩家」的惯例不适用）：对视是
@@ -629,6 +653,51 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         return !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
                 && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
                 && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
+    }
+
+    /**
+     * 玩家视线正中央的落点：闪现进视野用。
+     *
+     * <p>优先用 {@link #findViewSpot} 的地面落点（看得见、站得住）；玩家在飞、或者正对着一堵墙时
+     * 那段视线上下都扫不到地面，就退而给出视线上的一个空中点 —— 原版 {@code randomTeleport}
+     * 自己会把落点往下贴到最近的地面，所以「闪现到你眼前」这件事仍然成立，也绝不会把它塞进方块里。</p>
+     */
+    @Nullable
+    private Vec3 findViewCenter(Player player) {
+        BlockPos ground = findViewSpot(player);
+        if (ground != null) {
+            return Vec3.atBottomCenterOf(ground);
+        }
+        return player.getEyePosition().add(player.getLookAngle().scale(VIEW_SPOT_MIN_DISTANCE));
+    }
+
+    /**
+     * 闪现到玩家的视线正中央，并立刻转头（含身体朝向）盯住玩家。
+     *
+     * <p>这是「逼玩家看见它」的手段：玩家一旦移开视线，它不再慢吞吞地走过去，而是直接
+     * {@code randomTeleport} 到视线正中，转身正对玩家 —— 于是「不看它就没事」这条退路被堵死，
+     * 玩家要么看它、要么一直被它闪现贴脸。原地会留一块怨渍块，落点有闪现音效。</p>
+     *
+     * <p>两条刻意的克制：这次闪现只在「玩家此刻没在看它」时发生（见 {@link SeekGazeGoal}），
+     * 所以正常对视期间它不会乱动；{@code lookAt(...)} 传 360 表示一 tick 转到位，而不是慢慢扭头，
+     * 免得刚闪现出来还背对着玩家。</p>
+     *
+     * @return 是否真的闪过去了；落点被判为不安全（例如正对墙、方块内）时返回 false，由调用方退回走位
+     */
+    private boolean blinkIntoView(Player player) {
+        Vec3 center = findViewCenter(player);
+        if (center == null) {
+            return false;
+        }
+        // 原地留痕：和怨恨闪现一样，先留一块怨渍块再消失。
+        depositStigma(1);
+        if (!this.randomTeleport(center.x, center.y, center.z, true)) {
+            return false;
+        }
+        this.lookAt(player, 360.0F, 360.0F);
+        this.getLookControl().setLookAt(player, 360.0F, 360.0F);
+        playWraithSound(SpdSounds.GRIEVEWRAITH_BLINK.get(), 1.0F, 0.6F);
+        return true;
     }
 
     /**
@@ -910,6 +979,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void stop() {
             this.wraith.gazeTicks = 0;
+            this.wraith.gazeLostTicks = 0;
             this.wraith.setGazing(false);
         }
 
@@ -927,14 +997,22 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             // 对视是双向的：它也一直盯着玩家。
             this.wraith.getLookControl().setLookAt(player, 30.0F, 30.0F);
             if (!this.wraith.isPlayerLookingAtMe(player)) {
-                // 玩家还没看过来、或者移开了视线：计时清零，红眼熄回余烬。
+                // 视线断了，但先给 GAZE_LOST_GRACE_TICKS 的宽限：原版 hasLineOfSight 的射线会被
+                // 路过的生物 / 粒子 / 玩家一瞬间的手抖打断一 tick，立刻清零会让 5 秒永远攒不满
+                // （表现就是「它一直盯着我却不还手」）。宽限内保留进度与红眼，过期才真的打断。
+                this.wraith.gazeLostTicks += GAZE_CHECK_INTERVAL_TICKS;
+                if (this.wraith.gazeLostTicks < GAZE_LOST_GRACE_TICKS) {
+                    return;
+                }
                 if (this.wraith.gazeTicks > 0 && player instanceof ServerPlayer serverPlayer) {
                     SpdAdvancements.award(serverPlayer, SpdAdvancements.GAZE_BREAK);
                 }
                 this.wraith.gazeTicks = 0;
+                this.wraith.gazeLostTicks = 0;
                 this.wraith.setGazing(false);
                 return;
             }
+            this.wraith.gazeLostTicks = 0;
             this.wraith.gazeTicks += GAZE_CHECK_INTERVAL_TICKS;
             // 对视进行中：眼中的恨火点燃（客户端 Photon2 特效据此播放）。
             this.wraith.setGazing(true);
@@ -966,7 +1044,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * 对视走位：走到玩家视线正前方去，让玩家「一抬头就自然看见它」。
+     * 对视走位：让玩家「一抬头就看见它」—— 玩家没在看它时，直接闪现到玩家视线正中央并转身盯住玩家；
+     * 闪现落点不安全（正对墙、没有安全落脚点）时才退回原来的走位，走到视线正前方去。
      *
      * <p><b>为什么它可以持有 MOVE 旗标</b>（上一版正是栽在旗标上，这里逐条说明）：</p>
      * <ul>
@@ -977,39 +1056,30 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      *   <li>一旦有了目标（对视达成 / 挨打 / 猎物 AI 选中别的生物），下一 tick 的清理阶段就会
      *       结束它并释放 MOVE，而 {@code GoalSelector} 的清理阶段排在更新阶段之前，
      *       所以 {@code MeleeAttackGoal} 能在同一 tick 立刻接管。</li>
-     *   <li>对视已经建立时它<b>继续运行但站定不动</b>：MOVE 旗标一直被占着，
-     *       {@code RandomStrollGoal}(6) 就没法在「对瞪」的时候把怨骸末影领走。</li>
+     *   <li>对视已经建立（{@link GrievewraithEntity#isGazing()}）时它<b>继续运行但站定不动</b>：
+     *       MOVE 旗标一直被占着，{@code RandomStrollGoal}(6) 就没法在「对瞪」的时候把它领走。</li>
      * </ul>
      *
-     * <p>找不到落点或路走不通（玩家对着墙、落点在断路对面）时：先按
-     * {@value #SPOT_RECOMPUTE_INTERVAL} tick 的节奏重算，连续 {@value #SPOT_GIVEUP_ATTEMPTS} 次失败
-     * 后进入 {@value #SPOT_GIVEUP_TICKS} tick 的「放弃精确走位」冷却 —— 冷却期间退化成直线扑向玩家
-     * （正常的追击），冷却结束再重新尝试走位。</p>
+     * <p><b>「一直尝试与我对视」</b>：每 {@value #SPOT_RECOMPUTE_INTERVAL} tick 重算一次，
+     * 只要玩家此刻没在看它（{@code isPlayerLookingAtMe} 为假），就再闪一次到视线正中 ——
+     * 玩家越躲视线，它越往眼前钻；玩家一旦对上眼，它就站定把 5 秒计时跑完。
+     * 旧版的「连续失败 8 次就放弃精确走位、改成直线扑人」已经删掉：那条退路会让它去追人而不是
+     * 继续逼视，与现在的需求相反；闪现本身就是兜底（它不需要路）。</p>
      */
     private static final class SeekGazeGoal extends Goal {
-        /** 隔多少 tick 重算一次落点（也是扫方块的节奏，避免每 tick 扫描）。 */
+        /** 隔多少 tick 重算一次落点（也是扫方块 / 闪现的节奏，避免每 tick 扫描与瞬移）。 */
         private static final int SPOT_RECOMPUTE_INTERVAL = 20;
         /** 距离落点多近算「已经站进它的视野」。 */
         private static final double SPOT_REACHED_SQR = 2.25D;
-        /** 连续失败多少次就放弃精确走位。 */
-        private static final int SPOT_GIVEUP_ATTEMPTS = 8;
-        /** 放弃精确走位、改为直线扑向玩家的时长（tick）。 */
-        private static final int SPOT_GIVEUP_TICKS = 100;
 
         private final GrievewraithEntity wraith;
 
-        /** 当前盯着的落点。 */
+        /** 当前盯着的落点（只用于走位兜底）。 */
         @Nullable
         private BlockPos spot;
 
         /** 上次重算落点的 tick。 */
         private int lastSpotTick;
-
-        /** 连续「算不出落点 / 走不到落点」的次数。 */
-        private int spotFailures;
-
-        /** >0 表示正在放弃精确走位的冷却中。 */
-        private int giveUpTicks;
 
         private SeekGazeGoal(GrievewraithEntity wraith) {
             this.wraith = wraith;
@@ -1030,8 +1100,6 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void stop() {
             this.spot = null;
-            this.spotFailures = 0;
-            this.giveUpTicks = 0;
             this.wraith.getNavigation().stop();
         }
 
@@ -1050,51 +1118,43 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
 
         private void seek(Player player) {
-            if (this.giveUpTicks > 0) {
-                // 放弃精确走位的冷却期：退化成普通的直线追击（仍然是它在主动贴上去，只是不挑位置）。
-                this.giveUpTicks--;
-                if (this.wraith.getNavigation().isDone()) {
-                    this.wraith.getNavigation().moveTo(player, VIEW_SPOT_SPEED);
-                }
-                return;
-            }
-            // 没到重算时间就什么都不做：要么还在走向落点，要么已经站在落点上等玩家抬头。
+            // 没到重算时间就什么都不做：要么刚闪过去站着，要么还在走向落点。
             if (this.wraith.tickCount - this.lastSpotTick < SPOT_RECOMPUTE_INTERVAL) {
                 return;
             }
             this.lastSpotTick = this.wraith.tickCount;
+
+            // 玩家此刻正看着它（视线锥 + 双向视线都通）：站着别动，让 5 秒计时跑完。
+            // 任何走位 / 闪现都只会把它自己带出玩家视线、把进度打回 0，所以这一步排在最前面。
+            if (this.wraith.isPlayerLookingAtMe(player)) {
+                this.spot = null;
+                this.wraith.getNavigation().stop();
+                return;
+            }
+
+            // 玩家没在看它（或者刚移开视线）：直接闪现到视线正中央，逼玩家「一抬头就看见它」。
+            // 这是「它会一直尝试与我对视」的实现 —— 每 SPOT_RECOMPUTE_INTERVAL tick 重试一次，
+            // 玩家越是躲视线，它越是往你眼前钻。
+            if (this.wraith.blinkIntoView(player)) {
+                this.spot = null;
+                return;
+            }
+
+            // 闪现不出去（落点不安全 / 目标维度没区块）：退回原来的走位逻辑。
             BlockPos previous = this.spot;
             BlockPos fresh = this.wraith.findViewSpot(player);
             if (fresh == null) {
                 this.spot = null;
-                countFailure();
                 return;
             }
             this.spot = fresh;
             if (this.wraith.position().distanceToSqr(Vec3.atBottomCenterOf(fresh)) <= SPOT_REACHED_SQR) {
                 // 已经站进玩家视野：原地等它抬头即可。
-                this.spotFailures = 0;
                 return;
             }
             // 落点没变且当前路径还在走：不要每 20 tick 重跑一次 A*，等路径结束或目标落点变化。
             if (this.wraith.getNavigation().isDone() || previous == null || !previous.equals(fresh)) {
-                if (this.wraith.getNavigation()
-                        .moveTo(fresh.getX() + 0.5D, fresh.getY(), fresh.getZ() + 0.5D, VIEW_SPOT_SPEED)) {
-                    this.spotFailures = 0;
-                    return;
-                }
-                countFailure();
-            } else {
-                this.spotFailures = 0;
-            }
-        }
-
-        private void countFailure() {
-            if (++this.spotFailures >= SPOT_GIVEUP_ATTEMPTS) {
-                this.spotFailures = 0;
-                this.spot = null;
-                this.giveUpTicks = SPOT_GIVEUP_TICKS;
-                this.wraith.getNavigation().stop();
+                this.wraith.getNavigation().moveTo(fresh.getX() + 0.5D, fresh.getY(), fresh.getZ() + 0.5D, VIEW_SPOT_SPEED);
             }
         }
     }
