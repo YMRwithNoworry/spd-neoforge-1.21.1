@@ -41,9 +41,16 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 | `runClient -PfxSchemaDump=<路径>` | dump Photon2 FX 结构（改生成器前用来确认真实字段名） |
 | `runClient -PdifficultySelfTest` | 难度自检。客户端侧自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变，然后自己退出 |
 | `runServer -PdifficultySelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 难度自检。服务端侧预置一个非默认档再启动（**只有全新存档才能验证「建世界选的档位生效」这一条**，所以配 `-PspdWorld` 让它去开 `run/<存档名>`，不必删掉开发用的那个世界），然后逐条打印：难度读回、改档、怪物属性缩放、自然生成率的两个方向，最后强制落盘 |
+| `runServer -PcrawlerSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 爬噬者行为自检（`entity/CrawlerSelfTest`）。真的让实体 tick 出来跑四段：不主动攻击 + 躲避模组外生物、只躲模组外的、一阶 + 二阶融合成三阶且体型变大、融合满次数后随机进化。约 3 分钟 |
 | `runServer -PserverPort=<端口>` | 在别的端口起干净专用服务器（开发机上 25565 常被占用） |
 
 没有单元测试。验证手段是上面这些开发期自检 + 实际进游戏看。CI 只跑 `./gradlew build`（`.github/workflows/build.yml`）。
+
+**写服务端自检必看的一条坑**：无人服务器上，出生点附近的区块可能只「加载」而没有「**实体刻**」——
+实体照样能被 `getEntitiesOfClass` 查到、`isAlive` 也是 true，但 `tickCount` 会停在某个数字不动
+（实测卡在 19），于是**依赖 tick 的规则全都测不出来，而且断言会假通过**（"没融合"、"没逃跑"看起来都像
+"规则生效"）。做法是自检开始时对判定点周围区块 `ServerLevel#setChunkForced(true)`（= `/forceload` 的 API 版），
+结束时解除；另外再放一个看门狗，每 40 tick 核对受测实体的 `tickCount` 有没有涨够（见 `entity/CrawlerSelfTest`）。
 
 ## 最重要的架构约束：通用代码不得接触客户端
 

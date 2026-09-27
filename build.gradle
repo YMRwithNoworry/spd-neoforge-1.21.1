@@ -113,6 +113,11 @@ neoForge {
             if (project.hasProperty('difficultySelfTest')) {
                 systemProperty 'spd.difficulty.selfTest', 'true'
             }
+            // 开发期用：怨骸爬噬者的行为自检（见 entity/CrawlerSelfTest）。它要真的让实体 tick 出来，
+            // 因此会占用服务端几分钟：逃跑、跨体型融合、融合满次数后进化各跑一段。
+            if (project.hasProperty('crawlerSelfTest')) {
+                systemProperty 'spd.crawler.selfTest', 'true'
+            }
             // 让这次服务端去开一个全新的存档目录 run/<名字>（对应原版的 --world 参数）。
             // 有了它，跑「建世界选的档位生效了」这条结论就不必先删掉开发用的那个世界。
             if (project.hasProperty('spdWorld')) {

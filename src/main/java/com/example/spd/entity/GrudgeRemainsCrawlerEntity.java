@@ -8,6 +8,7 @@ import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.entity.ai.DevourCarrionGoal;
 import com.example.spd.entity.ai.FleeForeignCreaturesGoal;
 import com.example.spd.vfx.SpdVfxTriggers;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -154,6 +155,23 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     /** 一种进化结果：实体类型 + 权重（权重越大越常见）。 */
     private record EvolutionChoice(Supplier<EntityType<? extends Mob>> type, int weight) {
+    }
+
+    /**
+     * 进化结果池里的实体类型，顺序与权重表一致。
+     *
+     * <p>「这只爬噬者有可能进化成什么」属于内容的一部分，不该只存在于一个私有常量里：开发期自检要按它
+     * 判定进化结果是否合法，将来的图鉴 / 展示也应当能读到同一份名单，而不是各写一份副本。</p>
+     */
+    public static List<EntityType<? extends Mob>> evolutionTypes() {
+        List<EntityType<? extends Mob>> types = new ArrayList<>();
+        for (EvolutionChoice choice : EVOLUTION_POOL) {
+            EntityType<? extends Mob> type = choice.type().get();
+            if (type != null) {
+                types.add(type);
+            }
+        }
+        return List.copyOf(types);
     }
 
     // ---------- 战斗 ----------
