@@ -1,6 +1,16 @@
 {
   "replace": false,
   "values": [
-    "spd:grudge_marrow_log"
+    "spd:grudge_marrow_log",
+    "spd:grudge_marrow_planks",
+    "spd:grudge_marrow_planks_button",
+    "spd:grudge_marrow_planks_door",
+    "spd:grudge_marrow_planks_fence",
+    "spd:grudge_marrow_planks_fence_gate",
+    "spd:grudge_marrow_planks_pressure_plate",
+    "spd:grudge_marrow_planks_slab",
+    "spd:grudge_marrow_planks_stairs",
+    "spd:grudge_marrow_planks_trapdoor",
+    "spd:grudge_marrow_planks_wall"
   ]
 }

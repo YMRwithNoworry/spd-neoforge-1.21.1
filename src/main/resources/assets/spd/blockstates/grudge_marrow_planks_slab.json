@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "spd:block/grudge_marrow_planks_slab"
+    },
+    "type=double": {
+      "model": "spd:block/grudge_marrow_planks"
+    },
+    "type=top": {
+      "model": "spd:block/grudge_marrow_planks_slab_top"
+    }
+  }
+}

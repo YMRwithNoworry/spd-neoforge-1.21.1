@@ -243,15 +243,20 @@ const EFFECTS = {
   black_tide_wall: () => [
     // 浪墙：抬升的黑色液墙
     L.particle('wall_body', {
-      // 尺寸/密度都刻意压过：原来 (1.6, 2.4, 0.5) × 700 个会糊成一整块实心黑方块，
-      // 没有“液体”的边界感。拆得更小更多层 + 外挂触手与液带才有体积。
-      duration: 20, looping: false, maxParticles: 420,
-      emissionRate: 46,
-      startLifetime: P.constant(14, 'i'),
-      startSpeed: P.constant(0.5),
-      startSize: [P.constant(1.05, 'd'), P.constant(1.7, 'd'), P.constant(0.42, 'd')],
+      // 读起来要像「一堵液体」而不是「一个黑方块」，关键在三点：
+      //   1. 每个粒子的尺寸要有随机差异 —— 全部同尺寸 + 都朝摄像机（Billboard）会严丝合缝地
+      //      叠成一个圆角矩形，实拍就是这样，改了几轮尺寸/密度都没用；
+      //   2. 有初速度让它们散开、互相错位；
+      //   3. 数量给足，靠重叠形成连续表面。
+      duration: 20, looping: false, maxParticles: 600,
+      emissionRate: 62,
+      startLifetime: P.constant(13, 'i'),
+      // 速度：1.6 会把液墙吹散成一地孤立液滴（实拍），0.5 又完全不动、糊成一块。
+      // 0.8 是「整片在推进但表面不规则」的那个点。
+      startSpeed: P.constant(0.8),
+      startSize: [P.random(0.45, 0.95), P.random(0.8, 1.5), P.random(0.22, 0.45)],
       startColor: P.color(P.rgb(...A(C.ink, 1))),
-      shape: L.shapeBox(3.0, 1.6, 0.4),
+      shape: L.shapeBox(3.6, 2.0, 0.6),
       colorOverLifetime: L.steady(A(C.inkRed, 1), 0.9),
       renderer: P.rendererSettings({ slots: [L.liquidSlot()], layer: 'Translucent', extra: { cull: false } }),
     }),
@@ -604,8 +609,10 @@ const EFFECTS = {
   // ------------------------------------------------------------------
   network_strands: () => [
     // 神经线缓慢出现，黑色几乎不发光
-    L.tendrils('strand_fan', { durationTicks: 200, emissionRate: 30, lifetime: 120, speed: 0.35, size: 0.07, c: A(C.ink, 1), shape: L.shapeCone(60, 3.0, 360), maxParticles: 700 }),
-    L.tendrils('strand_ground', { durationTicks: 200, emissionRate: 22, lifetime: 110, speed: 0.3, size: 0.06, c: A(C.ink, 1), shape: L.shapeCircle(6.0, 360), maxParticles: 600 }),
+    // 终极技能要有存在感：原来的 0.06～0.07 在正常视距下几乎看不见，
+    // 现在加粗到能读出「一条条神经」的轮廓，并且把地面的那一层也加密。
+    L.tendrils('strand_fan', { durationTicks: 200, emissionRate: 34, lifetime: 120, speed: 0.35, size: 0.13, c: A(C.ink, 1), shape: L.shapeCone(65, 5.0, 360), maxParticles: 700 }),
+    L.tendrils('strand_ground', { durationTicks: 200, emissionRate: 28, lifetime: 110, speed: 0.3, size: 0.11, c: A(C.ink, 1), shape: L.shapeCircle(8.0, 360), maxParticles: 600 }),
     // 网络向内吸引：这是“所有粒子缓慢向中心汇聚”的力场实现
     L.pullField('strand_pull', { startRange: 0, endRange: 8, strength: 0.5, drag: 0.05, rotation: 0.1 }),
   ],
@@ -617,9 +624,9 @@ const EFFECTS = {
       emissionRate: 40,
       startLifetime: P.constant(40, 'i'),
       startSpeed: P.constant(0.4),
-      startSize: [P.constant(0.07, 'd'), P.constant(0.07, 'd'), P.constant(0.07, 'd')],
+      startSize: [P.constant(0.11, 'd'), P.constant(0.11, 'd'), P.constant(0.11, 'd')],
       startColor: P.color(P.rgb(...A(C.danger, 1))),
-      shape: L.shapeCone(60, 3.0, 360),
+      shape: L.shapeCone(65, 5.0, 360),
       colorOverLifetime: L.fadeInOut(C.danger, 1.0, 0.0),
       renderer: P.rendererSettings({ slots: [L.glowSlot()], layer: 'Translucent' }),
     }),

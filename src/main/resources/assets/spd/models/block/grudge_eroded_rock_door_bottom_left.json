@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "spd:block/grudge_eroded_rock",
+    "top": "spd:block/grudge_eroded_rock"
+  }
+}

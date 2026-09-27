@@ -86,16 +86,53 @@
 | 孕怨蚀岩 | `spd:cyst` | 镐 / 石 | 掉落自身 | 怨蚀蠹虫可将普通石头侵蚀成此方块；附近怨蚀蠹虫受伤时会被引爆并释放虫群 |
 | 怨祠砖 | `spd:grudge_shrine_bricks` | 镐 / 石 | 掉落自身 | 属性基于砂岩，是当前唯一被 `spd:infectious_blocks` 标签识别的方块（该标签现仅用于刷怪与怨缠藤附着）；**不具有感染扩散能力**，放置时有 30% 概率在正上方长出一节怨缠藤 |
 
+> **石料通用兼容**：`lingering_regret`、`grudge_eroded_rock`、`grudge_abyssal_deepslate`、`grudge_stigma`、`cyst`、`grudge_abyssal_rock` 统一加入 `#spd:infected_stones`，并作为原版原石（cobblestone）和石头（stone）的替代品接入工作台：`#minecraft:stone_crafting_materials`、`#minecraft:stone_tool_materials` 已合并该标签；23 个硬编码 `minecraft:cobblestone` / `minecraft:stone` 的原版合成配方已用 `#spd:cobblestone_substitutes` / `#spd:stone_substitutes` 覆盖。石切与熔炼配方不在本次兼容范围内。
+
+#### 怨蚀石衍生方块
+
+以 `spd:grudge_eroded_rock`（怨蚀岩）为基础，按木质衍生方块的做法补齐一套石质建材。所有方块模型都复用 `spd:block/grudge_eroded_rock` 一张基础贴图，通过 blockstate / model JSON 把楼梯、台阶、墙、栅栏、栅栏门、门、活板门、按钮、压力板各自的面映射到该贴图；门的物品栏图标则使用独立的门形贴图 `spd:item/grudge_eroded_rock_door`。方块与物品均已注册，并加入对应的原版方块标签与创造模式物品栏。
+
+| 名称 | 注册 ID | 合成 |
+| --- | --- | --- |
+| 怨蚀石楼梯 | `spd:grudge_eroded_rock_stairs` | 6 个 `#spd:stone_substitutes` → 4 个 |
+| 怨蚀石台阶 | `spd:grudge_eroded_rock_slab` | 3 个 `#spd:stone_substitutes` → 6 个 |
+| 怨蚀石墙 | `spd:grudge_eroded_rock_wall` | 6 个 `#spd:stone_substitutes` → 6 个 |
+| 怨蚀石栅栏 | `spd:grudge_eroded_rock_fence` | 4 个 `#spd:stone_substitutes` + 2 根木棍 → 3 个 |
+| 怨蚀石栅栏门 | `spd:grudge_eroded_rock_fence_gate` | 4 个 `#spd:stone_substitutes` + 2 根木棍 → 1 个 |
+| 怨蚀石门 | `spd:grudge_eroded_rock_door` | 6 个 `#spd:stone_substitutes` → 3 个 |
+| 怨蚀石活板门 | `spd:grudge_eroded_rock_trapdoor` | 6 个 `#spd:stone_substitutes` → 2 个 |
+| 怨蚀石按钮 | `spd:grudge_eroded_rock_button` | 1 个 `#spd:stone_substitutes` → 1 个 |
+| 怨蚀石压力板 | `spd:grudge_eroded_rock_pressure_plate` | 2 个 `#spd:stone_substitutes` → 1 个 |
+
 ### 植物与装饰
 
 | 名称 | 注册 ID | 获取与掉落 | 特性 |
 | --- | --- | --- | --- |
 | 怨髓原木 | `spd:grudge_marrow_log` | 斧挖掘，掉落自身 | 可沿 X、Y、Z 轴放置；属性基于橡木原木，属于原木及可燃原木标签 |
+| 怨髓木板 | `spd:grudge_marrow_planks` | 斧挖掘，掉落自身 | 由 1 个怨髓原木合成 4 个；属性基于橡木木板，并加入 `#minecraft:planks` |
 | 恨芒叶 | `spd:grudge_leaves` | 锄挖掘，当前始终掉落自身 | 属性基于橡树树叶，使用 `cutout_mipped` 透明渲染，属于原版树叶标签 |
 | 怨缠藤 | `spd:grudge_entangling_vine` | 掉落自身 | 十字透明模型；只能放在怨祠砖或同类藤蔓上方，每 30 秒向上生长一节，最高 16 节 |
 | 怨纤草 | `spd:grudge_fine_grass` | 掉落自身 | 13 像素高的十字透明模型，生存条件沿用原版灌木类方块 |
 | 怨簇矮草 | `spd:grudge_short_grass` | 掉落自身 | 9 像素高的十字透明模型，生存条件沿用原版灌木类方块 |
 | 怨棘 | `spd:grudge_thorns` | 仅使用剪刀时掉落自身 | 十字透明模型；接触者每秒受到 1 点伤害，并获得缓慢 II 5 秒及怨恨 30 秒 |
+
+#### 怨髓木板衍生方块
+
+以 `spd:grudge_marrow_planks`（怨髓木板）为基础，按原版木质衍生建材补齐楼梯、台阶、墙、栅栏、栅栏门、门、活板门、按钮、压力板。所有方块模型都复用 `spd:block/grudge_marrow_planks` 一张基础贴图，门的物品栏图标使用独立门形贴图 `spd:item/grudge_marrow_planks_door`。方块与物品均已注册，加入 `#minecraft:planks`、通用/木质方块标签与创造模式物品栏。
+
+> **普通木板兼容**：怨髓木板已加入 `#minecraft:planks`；同时原版所有硬编码具体木板（`minecraft:*_planks`）的工作台配方（楼梯、台阶、门、活板门、栅栏、栅栏门、按钮、压力板、船、告示牌等，共 108 个）已覆盖为使用 `#minecraft:planks`，因此怨髓木板可直接替代原版任意木板参与这些合成。
+
+| 名称 | 注册 ID | 合成 |
+| --- | --- | --- |
+| 怨髓木楼梯 | `spd:grudge_marrow_planks_stairs` | 6 个木板 → 4 个 |
+| 怨髓木台阶 | `spd:grudge_marrow_planks_slab` | 3 个木板 → 6 个 |
+| 怨髓木墙 | `spd:grudge_marrow_planks_wall` | 6 个木板 → 6 个 |
+| 怨髓木栅栏 | `spd:grudge_marrow_planks_fence` | 4 个木板 + 2 根木棍 → 3 个 |
+| 怨髓木栅栏门 | `spd:grudge_marrow_planks_fence_gate` | 4 个木板 + 2 根木棍 → 1 个 |
+| 怨髓木门 | `spd:grudge_marrow_planks_door` | 6 个木板 → 3 个 |
+| 怨髓木活板门 | `spd:grudge_marrow_planks_trapdoor` | 6 个木板 → 2 个 |
+| 怨髓木按钮 | `spd:grudge_marrow_planks_button` | 1 个木板 → 1 个 |
+| 怨髓木压力板 | `spd:grudge_marrow_planks_pressure_plate` | 2 个木板 → 1 个 |
 
 ### 功能方块
 
@@ -324,6 +361,21 @@
 
 - 清除方式：被火烧或接触岩浆，或玩家身上带有 `spd:purified`（净水）效果时靠近它（半径 6 格），都会让它永久消失，不再聚合。它没有生命值，普通攻击与爆炸都打不散，只有上述两种方式能清掉它。
 
+### 赤臂裂口者
+
+| 项目 | 内容 |
+| --- | --- |
+| 实体 ID | `spd:crimson_ripper` |
+| 刷怪蛋 ID | `spd:crimson_ripper_spawn_egg` |
+| 生成注入 | 怨林、怨渊海刷怪表（地面刷怪，权重 30、每次 1 只，群系标签 `spd:crimson_ripper_spawns`） |
+| 基础属性 | 生命 25、攻击力 13、攻击击退 1.0（约 5 格）、移速 0.30 |
+| 模型 / 动画 / 贴图 | 用户提供的 `crimson_ripper.geo.json`、`crimson_ripper.png`，`idle` / `walk` / `attack` / `spit` 四段动画 |
+
+- **近距离攻击**：目标进入 4 格内时使用近战；每次命中造成 13 点伤害，并借由 `Attributes.ATTACK_KNOCKBACK = 1.0` 把目标拍飞约 5 格。
+- **远距离喷吐**：目标在 4 格以外时使用喷吐。喷出的粘液弹命中造成 2 点伤害，并附加 5 秒缓慢 II、5 秒虚弱 II、5 秒中毒 I；有 30% 概率额外造成 30 秒黑暗 I。
+- 与模组其他怪物一样，会主动猎杀非 `spd` 命名空间的生物，同时也会攻击玩家。
+- 贴图使用用户提供的 `assets/spd/textures/entity/crimson_ripper.png`（256×256）。
+
 ### 怨骸末影
 
 | 项目 | 内容 |
@@ -340,7 +392,7 @@
 
 **凝视的 AI 旗标**：`GazeGoal` **故意不声明 `Goal.Flag.LOOK`**。声明了就会把 `MeleeAttackGoal`（需要 MOVE + LOOK）永久挡在门外——凝视只要有目标就一直满足 `canUse`，LOOK 旗标被长期占用，而 `GoalSelector` 只允许优先级更高的目标抢占旗标，`MeleeAttackGoal` 优先级更低，于是永远无法启动，表现就是**只会闪现/处决、从不近战**。凝视是并行的被动行为，直接调 `LookControl` 即可。
 
-**眼中的恨火（Photon2）**：眼睛位置由模型几何量得（头骨 cube 的 y 为 48～56 单位、前表面 z = −11 单位，即原点上方约 3.25 格、身前 0.66 格，两眼左右各偏 0.16 格）。这里**不用原版粒子**，而是用 **Photon2** 这个 GPU 粒子/特效引擎：给每只眼睛各挂一个 `EntityEffectExecutor`——Photon2 专为模组提供的“把特效钉在实体上”的 API，它会把特效根节点固定在 `entity.getEyePosition()` 上并按 `AutoRotate.LOOK` 跟随视线旋转。两眼的世界坐标偏移由我们自己每 tick 写入（`offset` 是世界轴对齐的、不随实体旋转，所以必须按朝向算），并乘上 `getScale()` 以适配觉醒态的 1.5 倍体型。表现分两档：平时只是暗红的余烬（缩放 0.55），一旦凝视锁定就烧起来（缩放 1.0），配合已有的 `grudge_gaze` 屏幕扭曲与凝视音效形成“被盯上”的压迫感。特效资源是 `assets/spd/fx/hatefire_eyes.fx`（常驻余烬）与 `hatefire_eyes_flare.fx`（**点燃瞬间的一次性爆燃**，锁定开始时每只眼睛放一次——这一次“突然烧起来”是压迫感的关键）。格式是 Photon2 自己的 **gzip 压缩 NBT**，正常应由它的编辑器导出；这两个文件是**离线生成**的：用 Photon2 自己的序列化 API 构造后写盘，再按 `FXHelper.loadFX` 的同一条路径（`NbtIo.readCompressed` + `FX.deserializeNBT`）读回校验过，独立复核也确认了根标签、关键字段与贴图引用。粒子贴图用的是 Photon2 自带的 `photon:textures/particle/circle.png`（柔边白色圆点），没有新增任何美术素材。若文件缺失，代码只在日志里警告一次并安静跳过，不会崩游戏。
+**眼中的恨火（Photon2）**：眼睛位置由模型几何量得（头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位；但头和 cube 都带 22.5° 的 X 轴旋转，最终眼睛中心在脚底上方约 3.10 格、身前约 0.84 格，再留约 0.1 格前向余量避免与脸部三角面深度打架，两眼左右各偏 0.16 格）。这里**不用原版粒子**，而是用 **Photon2** 这个 GPU 粒子/特效引擎：给每只眼睛各挂一个 `EntityEffectExecutor`——Photon2 专为模组提供的“把特效钉在实体上”的 API，它会把特效根节点固定在 `entity.getEyePosition()` 上并按 `AutoRotate.LOOK` 跟随视线旋转。两眼的世界坐标偏移由我们自己每 tick 写入（`offset` 是世界轴对齐的、不随实体旋转，所以必须按朝向算），并乘上 `getScale()` 以适配觉醒态的 1.5 倍体型。表现分两档：平时只是暗红的余烬（缩放 0.85），一旦凝视锁定就烧起来（缩放 1.0），配合已有的 `grudge_gaze` 屏幕扭曲与凝视音效形成“被盯上”的压迫感。特效资源是 `assets/spd/fx/hatefire_eyes.fx`（常驻余烬）与 `hatefire_eyes_flare.fx`（**点燃瞬间的一次性爆燃**，锁定开始时每只眼睛放一次——这一次“突然烧起来”是压迫感的关键）。格式是 Photon2 自己的 **gzip 压缩 NBT**，正常应由它的编辑器导出；这两个文件是**离线生成**的：用 Photon2 自己的序列化 API 构造后写盘，再按 `FXHelper.loadFX` 的同一条路径（`NbtIo.readCompressed` + `FX.deserializeNBT`）读回校验过，独立复核也确认了根标签、关键字段与贴图引用。粒子贴图用的是 Photon2 自带的 `photon:textures/particle/circle.png`（柔边白色圆点），没有新增任何美术素材。若文件缺失，代码只在日志里警告一次并安静跳过，不会崩游戏。
 
 **怨恨凝视**（核心机制，把原版“不要看它”反转成“玩家盯住它才会挨打”）：怨骸末影默认对玩家中立，不会因为看见玩家就开打。它靠两个行为目标把对视演出来——`SeekGazeGoal` 每 20 tick 重算一次「玩家视线正中央」的落点：玩家此刻没在看它时就直接**闪现**过去（落点优先取视线正前方约 4 格处站得住的地面格；玩家在飞、或正对着一堵墙时退为视线上的一个点，由原版 `randomTeleport` 自己往下贴到最近的地面），闪现落位后立刻 `lookAt(..., 360, 360)` 转身正对玩家，原地留一块怨渍块并播闪现音效；只有落点被判为不安全时才退回「走过去」的老逻辑。**玩家躲视线也没用**：它每秒都会再闪回你眼前 —— 这就是「它会一直尝试与我对视」。`GazeGoal` 每 2 tick 做一次「玩家是否正在看我」的双向判定（固定 41° 视线锥 + 「玩家→它」「它→玩家」两次射线），并累计玩家已经看了它多久；对视期间它站定不动（任何走位 / 闪现都只会把自己带出玩家视线、把计时打回 0）。
 
@@ -535,7 +587,7 @@ spd:grudge_abyssal_deepslate
 
 | 类别 | 内容 |
 | --- | --- |
-| 怪物 | 怨骸僵尸权重 95、蜘蛛/苦力怕/骷髅各 100（怨骸僵尸只有站在怨祠斑块等感染方块上才能落地）；怨骸爬噬者也已加入地面刷怪（权重 60、每次 1～3 只） |
+| 怪物 | 怨骸僵尸权重 95、蜘蛛/苦力怕/骷髅各 100（怨骸僵尸只有站在怨祠斑块等感染方块上才能落地）；怨骸爬噬者也已加入地面刷怪（权重 60、每次 1～3 只）；赤臂裂口者权重 30、每次 1 只（群系标签 `spd:crimson_ripper_spawns`） |
 | 被动 | 羊、猪、鸡、牛 |
 | 环境 | 蝙蝠 |
 | 地下水生 | 发光鱿鱼 |
@@ -613,6 +665,7 @@ spd:grudge_abyssal_deepslate
 | 怨渊溺尸 | 怨渊海刷怪表权重 70（另有全局主世界注入权重 35，Y≤30） |
 | 怨骸守卫者 | 怨渊海刷怪表权重 25（水中、Y≤40） |
 | 怨骸爬噬者 | 怨渊海刷怪表权重 60（地面刷怪，每次 1～3 只，群系标签 `spd:grudge_remains_crawler_spawns`） |
+| 赤臂裂口者 | 怨渊海刷怪表权重 30（地面刷怪，每次 1 只，群系标签 `spd:crimson_ripper_spawns`） |
 | 原版生物 | 鳕鱼、鱿鱼、海豚、发光鱿鱼、蝙蝠，沿用原版深海刷怪表 |
 
 ### 怨骸守卫者
@@ -620,7 +673,6 @@ spd:grudge_abyssal_deepslate
 | 项目 | 内容 |
 | --- | --- |
 | 实体 ID | `spd:grudge_guardian` |
-| 刷怪蛋 ID | `spd:grudge_guardian_spawn_egg` |
 | 基础属性 | 继承原版溺尸；最大生命 40、攻击 5、护甲 6、抗击退 0.6 |
 | 模型 | 复用怨渊溺尸的 GeckoLib 骨骼与动画，使用独立的金属化贴图 |
 | 特性 | 命中生物时直接施加 20 秒两级“溺怨”，把玩家更快推向幻觉状态 |
@@ -723,9 +775,20 @@ spd:hateful_diamond_ore          spd:hateful_iron_ore
 spd:hateful_lapis_ore            spd:hateful_gold_ore
 spd:lingering_regret             spd:hateful_dirt
 spd:hateful_grass_block          spd:grudge_flesh_jaw
-spd:grudge_marrow_log            spd:grudge_leaves
+spd:grudge_marrow_log            spd:grudge_marrow_planks
+spd:grudge_marrow_planks_stairs  spd:grudge_marrow_planks_slab
+spd:grudge_marrow_planks_wall    spd:grudge_marrow_planks_fence
+spd:grudge_marrow_planks_fence_gate spd:grudge_marrow_planks_door
+spd:grudge_marrow_planks_trapdoor spd:grudge_marrow_planks_button
+spd:grudge_marrow_planks_pressure_plate
+spd:grudge_leaves
 spd:grudge_quicksand             spd:cyst
 spd:grudge_eroded_rock           spd:grudge_abyssal_deepslate
+spd:grudge_eroded_rock_stairs    spd:grudge_eroded_rock_slab
+spd:grudge_eroded_rock_wall      spd:grudge_eroded_rock_fence
+spd:grudge_eroded_rock_fence_gate spd:grudge_eroded_rock_door
+spd:grudge_eroded_rock_trapdoor  spd:grudge_eroded_rock_button
+spd:grudge_eroded_rock_pressure_plate
 spd:grudge_soil                  spd:grudge_stigma
 spd:scarlet_grudge_ore           spd:grudge_entangling_vine
 spd:grudge_fine_grass            spd:grudge_short_grass
@@ -769,10 +832,14 @@ spd:mold_zombie                  spd:mold_zombie_spawn_egg
 spd:mold_husk                    spd:mold_husk_spawn_egg
 spd:abyssal_drowned              spd:abyssal_drowned_spawn_egg
 spd:abyssal_eroded_silverfish    spd:abyssal_eroded_silverfish_spawn_egg
-spd:grudge_guardian              spd:grudge_guardian_spawn_egg
+spd:grudge_guardian              （无刷怪蛋）
 spd:grudge_remains_crawler       spd:grudge_remains_crawler_spawn_egg
+spd:crimson_ripper               spd:crimson_ripper_spawn_egg
+spd:crimson_spit
 spd:grudge_flesh_chunk
 ```
+
+> **刷怪蛋贴图**：现有 8 个刷怪蛋（僵尸 / 尸壳 / 溺尸 / 蠹虫 / 爬噬者 / 怨骸末影 / 觉醒态 / 赤臂裂口者）已各自改用独立的刷怪蛋贴图，不再共享同一基础贴图再做调色。`grudge_guardian` 按前次要求不提供刷怪蛋。
 
 ### 世界生成 ID
 

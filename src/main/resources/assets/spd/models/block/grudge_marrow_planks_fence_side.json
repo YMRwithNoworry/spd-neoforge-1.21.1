@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_side",
+  "textures": {
+    "texture": "spd:block/grudge_marrow_planks"
+  }
+}

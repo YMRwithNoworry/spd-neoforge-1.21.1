@@ -134,11 +134,16 @@ public final class VfxClientSetup {
         }
         int into = (selfTestTick - 40) % perSkill;
         String id = ids[index].trim();
-        if (into == SCREENSHOT_AT_TICK || into == SCREENSHOT_AT_TICK + 30) {
-            // 在演出的两个关键时刻各截一张图（蓄力中 / 爆发后）：这样“屏幕有没有被染色”
-            // “特效应不应该看得见”“亮部够不够亮”都能被人直接看到，而不是靠猜。
-            grabScreenshot("vfx-" + id + "-t" + into);
-            return;
+        // 截图时机按技能**自身时长**取比例，而不是写死 t26/t56。
+        // 写死的话长技能（神经网络 240 tick、伪装爆裂 100 tick）的关键时刻永远截不到 ——
+        // 伪装爆裂要到第 84 tick 才炸开，t56 那张图里当然什么都没有。
+        VfxSkill skill = com.example.spd.vfx.SpdVfxSkills.get(id);
+        int duration = skill != null ? skill.durationTicks() : 80;
+        for (int phase = 0; phase < SHOT_PHASES.length; phase++) {
+            if (into == Math.max(6, Math.round(duration * SHOT_PHASES[phase]))) {
+                grabScreenshot("vfx-" + id + "-p" + (phase + 1));
+                return;
+            }
         }
         if (into != 0) {
             return;
@@ -198,8 +203,8 @@ public final class VfxClientSetup {
         }
     }
 
-    /** 自检时第一次截图的 tick（第二次在 +30），覆盖蓄力与爆发两个阶段。 */
-    private static final int SCREENSHOT_AT_TICK = 26;
+    /** 截图时机（占技能总时长的比例）：蓄力 / 爆发 / 残留 三个阶段各一张。 */
+    private static final float[] SHOT_PHASES = {0.35F, 0.62F, 0.88F};
 
     /** 把当前画面存到游戏目录下的 {@code vfx-selftest/} 里。 */
     private static void grabScreenshot(String name) {

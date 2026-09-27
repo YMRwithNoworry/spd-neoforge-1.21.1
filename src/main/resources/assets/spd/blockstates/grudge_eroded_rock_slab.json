@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "spd:block/grudge_eroded_rock_slab"
+    },
+    "type=double": {
+      "model": "spd:block/grudge_eroded_rock"
+    },
+    "type=top": {
+      "model": "spd:block/grudge_eroded_rock_slab_top"
+    }
+  }
+}

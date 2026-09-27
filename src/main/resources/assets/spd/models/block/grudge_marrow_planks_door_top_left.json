@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left",
+  "textures": {
+    "bottom": "spd:block/grudge_marrow_planks",
+    "top": "spd:block/grudge_marrow_planks"
+  }
+}

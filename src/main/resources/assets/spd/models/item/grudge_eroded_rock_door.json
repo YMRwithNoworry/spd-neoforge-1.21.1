@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "spd:item/grudge_eroded_rock_door"
+  }
+}
