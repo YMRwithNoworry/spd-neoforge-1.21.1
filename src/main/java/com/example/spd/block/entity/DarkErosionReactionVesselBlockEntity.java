@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -50,11 +52,39 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     /** 怨棘 → 怨凝粒的配比；对外可见，供配方查看器（EMI）复用同一份数据。 */
     public static final int THORNS_PER_CONDENSATE = 4;
 
-    /** 黯金沉泥的产矿概率：30% 出 1 个模组矿石，70% 什么都不出（PLAN §5.3 改动点 1）。 */
-    public static final float ORE_OUTPUT_CHANCE = 0.3F;
+    // ---------- 黯金沉泥的副产物表（对外可见，EMI 页面直接复用同一份数据） ----------
 
-    /** 黯金沉泥的产矿表：赤怨矿脉 + 六种恨意矿 = 7 种，等概率（数组长度即种类数）。 */
-    private static final Item[] ORE_OUTPUTS = {
+    /** 黯金沉泥是否出货：80% 出 1 种副产物，20% 什么都不出。 */
+    public static final float BYPRODUCT_CHANCE = 0.8F;
+
+    /** 稀有副产物：钻石 5%、下界合金锭 1%，两者每次固定只出 1 个。 */
+    public static final float DIAMOND_CHANCE = 0.05F;
+
+    public static final float NETHERITE_CHANCE = 0.01F;
+
+    /** 稀有两档的产出物。 */
+    public static final Item DIAMOND_BYPRODUCT = Items.DIAMOND;
+
+    public static final Item NETHERITE_BYPRODUCT = Items.NETHERITE_INGOT;
+
+    /**
+     * 常见副产物的合计概率 = 80% − 5% − 1% = 74%，由 {@link #COMMON_BYPRODUCTS} 的 11 种平分
+     * （每种约 6.7%），每次出 1～2 个。
+     */
+    public static final float COMMON_BYPRODUCT_CHANCE = BYPRODUCT_CHANCE - DIAMOND_CHANCE - NETHERITE_CHANCE;
+
+    /** 常见副产物每次的产出上限（1 ～ 2 个）。 */
+    private static final int COMMON_BYPRODUCT_MAX_COUNT = 2;
+
+    /**
+     * 常见副产物：4 种原版材料（金锭 / 铁锭 / 青金石 / 红石）+ 模组原有的 7 种矿石
+     * （赤怨矿脉与六种恨意矿）= 11 种，等概率（数组长度即种类数）。
+     */
+    private static final Item[] COMMON_BYPRODUCTS = {
+            Items.GOLD_INGOT,
+            Items.IRON_INGOT,
+            Items.LAPIS_LAZULI,
+            Items.REDSTONE,
             Spd.SCARLET_GRUDGE_ORE_ITEM.get(),
             Spd.HATEFUL_EMERALD_ORE_ITEM.get(),
             Spd.HATEFUL_REDSTONE_ORE_ITEM.get(),
@@ -65,12 +95,12 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     };
 
     /**
-     * 黯金沉泥可能产出的矿石清单（等概率）。
+     * 常见副产物清单（等概率，每次 1～2 个）。
      *
      * <p>返回不可变副本，配方查看器的 EMI 页面直接复用这里，避免出现第二份会漂移的硬编码列表。</p>
      */
-    public static java.util.List<Item> oreOutputs() {
-        return java.util.List.of(ORE_OUTPUTS);
+    public static java.util.List<Item> commonByproducts() {
+        return java.util.List.of(COMMON_BYPRODUCTS);
     }
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
@@ -149,7 +179,8 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private void completeProcess() {
-        // 改动点 5：黯金沉泥在消耗输入之后才掷骰，30% 出 1 个模组矿石（7 种等概率），70% 无产出。
+        // 改动点 5：黯金沉泥在消耗输入之后才掷骰 —— 80% 出 1 种副产物（钻石 5%、下界合金锭 1%、
+        // 其余 74% 由 11 种常见副产物平分，常见的那档每次 1～2 个），20% 无产出。
         ItemStack input = getItem(INPUT_SLOT);
         if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
             input.shrink(1);
@@ -157,8 +188,8 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
                 setItem(INPUT_SLOT, ItemStack.EMPTY);
             }
             setChanged();
-            if (level != null && level.random.nextFloat() < ORE_OUTPUT_CHANCE) {
-                ItemStack rolled = ORE_OUTPUTS[level.random.nextInt(ORE_OUTPUTS.length)].getDefaultInstance();
+            ItemStack rolled = rollByproduct();
+            if (rolled != null) {
                 for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
                     if (getItem(slot).isEmpty()) {
                         setItem(slot, rolled);
@@ -201,6 +232,37 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         }
     }
 
+    /**
+     * 掷一次副产物骰。
+     *
+     * <p>一次加工最多出 <b>1 种</b>副产物：先按 {@link #BYPRODUCT_CHANCE} 判断是否出货，掷中后再
+     * 在「钻石 {@value #DIAMOND_CHANCE}」/「下界合金锭 {@value #NETHERITE_CHANCE}」/
+     * 「常见副产物 {@link #COMMON_BYPRODUCT_CHANCE}」三档之间二选一，常见的那档每次 1～2 个。</p>
+     *
+     * @return 掷中的副产物；空手的那 20% 返回 {@code null}
+     */
+    @Nullable
+    private ItemStack rollByproduct() {
+        if (this.level == null) {
+            return null;
+        }
+        RandomSource random = this.level.random;
+        float roll = random.nextFloat();
+        if (roll < COMMON_BYPRODUCT_CHANCE) {
+            ItemStack stack =
+                    COMMON_BYPRODUCTS[random.nextInt(COMMON_BYPRODUCTS.length)].getDefaultInstance();
+            stack.setCount(1 + random.nextInt(COMMON_BYPRODUCT_MAX_COUNT));
+            return stack;
+        }
+        if (roll < COMMON_BYPRODUCT_CHANCE + DIAMOND_CHANCE) {
+            return DIAMOND_BYPRODUCT.getDefaultInstance();
+        }
+        if (roll < BYPRODUCT_CHANCE) {
+            return NETHERITE_BYPRODUCT.getDefaultInstance();
+        }
+        return null;
+    }
+
     private ItemStack getProcessResult() {
         if (getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
             return Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
@@ -212,10 +274,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
                 && getItem(INPUT_SLOT).getCount() >= THORNS_PER_CONDENSATE) {
             return Spd.GRUDGE_CONDENSATE.get().getDefaultInstance();
         }
-        // 改动点 3：黯金沉泥只在这里给一个“代表物”（赤怨矿脉），保证旧路径不会因为结果为空而失效；
+        // 改动点 3：黯金沉泥只在这里给一个“代表物”（金锭），保证旧路径不会因为结果为空而失效；
         // 实际产出由 completeProcess() 的掷骰分支接管（PLAN §5.3 改动点 3）。
         if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-            return ORE_OUTPUTS[0].getDefaultInstance();
+            return COMMON_BYPRODUCTS[0].getDefaultInstance();
         }
         return ItemStack.EMPTY;
     }

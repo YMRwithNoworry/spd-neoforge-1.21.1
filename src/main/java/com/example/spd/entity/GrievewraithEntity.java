@@ -78,7 +78,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  *
  * <p>目标：玩家只有在①对视满 5 秒被处决，或②主动攻击它（{@link #hurt} 立刻还手）时才会成为它的目标；
- * 非本模组生物仍由 {@link SpdPreyTargetGoal} 负责。</p>
+ * 非本模组生物仍由 {@link SpdPreyTargetGoal} 负责。<b>创造模式的玩家同样适用</b>（只有旁观者被排除）：
+ * 否则「对视」这条唯一的敌对路径在创造模式里等于不存在 —— 表现为它盯着你一眼也不动手，
+ * 而且创造模式的无敌让伤害本来就进不去，玩家能看到的只剩「瞪完就走」。</p>
  *
  * <p>变种由同步的 {@code variant} 值区分（0 默认 / 1 溺怨 / 2 烬怨 / 3 藤怨），只有贴图与少量行为不同；
  * 贴图选择在 {@code GrievewraithRenderer} 里完成。觉醒态（Boss）是 {@link AwakenedGrievewraithEntity}。</p>
@@ -481,7 +483,24 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     // ---------- 对视：候选玩家与「玩家是否在看我」 ----------
 
     /**
-     * 当前「对视」的候选玩家：{@link #FOLLOW_RANGE} 内、怨骸末影看得见、且不是创造 / 旁观模式的最近玩家。
+     * 该实体能否进入「对视 → 处决」这条链：玩家、活着、同维度、<b>不是旁观者</b>。
+     *
+     * <p><b>这里刻意不排除创造模式</b>（原版「生物不主动招惹创造玩家」的惯例不适用）：对视是
+     * 怨骸末影<b>唯一</b>的目标来源，把创造玩家挡在门外等于让整个核心机制在创造模式里不存在 ——
+     * 玩家只会看到「它盯着我看，却永远不动手」，调试、录像时全都会撞上这一条。
+     * 凝视本身必须是玩家主动对上的（站着不理它什么事都不会发生），所以放开创造模式是安全的；
+     * 创造模式的无敌照旧由原版 {@code Player.hurt} 保证，伤害仍然进不去。</p>
+     */
+    private boolean canBeGazed(Entity candidate) {
+        return candidate instanceof Player player
+                && player.isAlive()
+                && !player.isRemoved()
+                && !player.isSpectator()
+                && player.level() == this.level();
+    }
+
+    /**
+     * 当前「对视」的候选玩家：{@link #FOLLOW_RANGE} 内、怨骸末影看得见、且符合 {@link #canBeGazed} 的最近玩家。
      *
      * <p>结果缓存 {@value #GAZE_CANDIDATE_SCAN_TICKS} tick 由 {@link GazeGoal} 与 {@link SeekGazeGoal}
      * 共用：两边都要这份数据，而实体查询本身没必要每 tick 做一次。两次重扫之间只做廉价的
@@ -500,13 +519,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             this.gazeCandidateScanTick = this.tickCount;
             Player nearest = this.level()
                     .getNearestPlayer(
-                            this.getX(),
-                            this.getY(),
-                            this.getZ(),
-                            FOLLOW_RANGE,
-                            candidate -> candidate instanceof Player player
-                                    && !player.isCreative()
-                                    && !player.isSpectator());
+                            this.getX(), this.getY(), this.getZ(), FOLLOW_RANGE, this::canBeGazed);
             this.gazeCandidate = nearest != null && isValidGazeCandidate(nearest) ? nearest : null;
             return this.gazeCandidate;
         }
@@ -521,12 +534,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /** 只做无射线检测的廉价有效性检查。 */
     private boolean isCheaplyValidGazeCandidate(Player player) {
-        return player.isAlive()
-                && !player.isRemoved()
-                && !player.isCreative()
-                && !player.isSpectator()
-                && player.level() == this.level()
-                && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE;
+        return canBeGazed(player) && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE;
     }
 
     /** 候选玩家是否仍然有效：通过廉价检查后，再确认怨骸末影看得见它。 */
@@ -561,7 +569,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * <p>原版 {@code TargetGoal#canContinueToUse} 会在目标跑出 FOLLOW_RANGE 时放弃并
      * {@code setTarget(null)}，而这里的目标是 {@link GazeGoal} 直接设上去的，没有那条规则 ——
      * 不补的话玩家一旦被对视盯上就被永生追杀。所以自己补一次：玩家跑出 FOLLOW_RANGE、死亡、
-     * 进创造 / 旁观或换维度就失去兴趣，回到「寻找对视」状态；玩家下次再靠近会重新开始对视。</p>
+     * 进旁观或换维度就失去兴趣，回到「寻找对视」状态；玩家下次再靠近会重新开始对视。</p>
+     *
+     * <p>判断用的是 {@link #canBeGazed} 而<b>不是</b> {@code canAttack}：后者对创造模式和和平难度
+     * 一律返回 false，于是处决刚打完、下一 tick 就被这里清掉目标，表现是「它瞪完我一眼又变回雕像」。
+     * 创造玩家现在会一直留在它的目标列表里，被它追、被它挥刀（伤害照旧被原版创造无敌吞掉）。</p>
      *
      * <p>玩家主动打过它就<b>不</b>在这里清：那种目标由 {@code HurtByTargetGoal}（继承原版
      * {@code TargetGoal} 的距离规则）负责维护与收尾，这里插手只会两边互相打架。</p>
@@ -573,7 +585,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (this.getLastHurtByMob() == player) {
             return;
         }
-        if (this.canAttack(player) && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE) {
+        if (canBeGazed(player) && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE) {
             return;
         }
         this.setTarget(null);
@@ -757,11 +769,22 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (attacker instanceof Player player && player.hasEffect(Spd.PURIFIED)) {
             adjusted *= PURIFIED_DAMAGE_MULTIPLIER;
         }
-        // 挨打打断对视（红眼随之熄灭）。
-        this.gazeTicks = 0;
-        this.setGazing(false);
-        // 反击：谁打我我就立刻打回去，不用等 5 秒对视。canAttack 会挡掉创造 / 旁观 / 死亡目标。
-        if (attacker instanceof LivingEntity living && living != this && living.isAlive() && this.canAttack(living)) {
+        // 挨打打断对视：只有「正在被它盯着的那位」还手才算打断。
+        //
+        // 原来这里是任何一次 hurt 都清零，而怨骸末影自己就会周期性受伤 —— 白天被阳光烫
+        // （每 20 tick 2 点）、溺怨变种离水（每 20 tick 1 点）、站在怨棘上（每秒 1 点），
+        // 任何一条都会让玩家的 5 秒计时每 20 tick 被打回 0，于是核心机制看起来完全失效：
+        // 「它一直盯着我，却从不还手」。环境伤害、别的生物打的，都不该算玩家打断了凝视。
+        if (attacker != null && attacker == this.gazeCandidate) {
+            this.gazeTicks = 0;
+            this.setGazing(false);
+        }
+        // 反击：谁打我我就立刻打回去，不用等 5 秒对视。
+        // 判断同样放宽到 canBeGazed（创造模式的玩家也能把它打醒），其余生物照旧走原版 canAttack。
+        if (attacker instanceof LivingEntity living
+                && living != this
+                && living.isAlive()
+                && (this.canAttack(living) || canBeGazed(living))) {
             this.setTarget(living);
         }
         return super.hurt(source, adjusted);

@@ -21,12 +21,15 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>反应釜的加工表是<b>硬编码在方块实体里</b>的（没有走原版的 {@code RecipeType}），所以 EMI 默认
  * 看不到它。这里把同一份数据（{@link DarkErosionReactionVesselBlockEntity#PROCESS_TIME}、
- * {@link DarkErosionReactionVesselBlockEntity#ORE_OUTPUT_CHANCE}、
+ * {@link DarkErosionReactionVesselBlockEntity#BYPRODUCT_CHANCE}、
+ * {@link DarkErosionReactionVesselBlockEntity#DIAMOND_CHANCE}、
+ * {@link DarkErosionReactionVesselBlockEntity#NETHERITE_CHANCE}、
  * {@link DarkErosionReactionVesselBlockEntity#THORNS_PER_CONDENSATE}、
- * {@link DarkErosionReactionVesselBlockEntity#oreOutputs()}）映射成 EMI 配方，避免出现第二份会漂移的硬编码。</p>
+ * {@link DarkErosionReactionVesselBlockEntity#commonByproducts()}）映射成 EMI 配方，
+ * 避免出现第二份会漂移的硬编码。</p>
  *
- * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字；黯金沉泥那条有 7 种可能产出，
- * 用 4 列的网格排版，并在每个产出格上标注单种概率。</p>
+ * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字；黯金沉泥那条有 13 种可能产出
+ * （2 种稀有 + 11 种常见），用 4 列的网格排版，并在每个产出格上标注它自己的概率与数量。</p>
  */
 public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
@@ -47,9 +50,13 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
     private final List<EmiStack> outputs;
     private final List<Component> notes;
 
-    /** 追加到每个产出格提示里的文字（例如单种矿石的概率）；没有则为 null。 */
-    @Nullable
-    private final Component outputTooltip;
+    /**
+     * 与 {@link #outputs} 一一对应的产出格提示（例如该种副产物的概率与数量）。
+     *
+     * <p>黯金沉泥的产出分三档概率（钻石 5% / 下界合金锭 1% / 常见每种约 6.7%），所以提示必须
+     * 逐格给，不能再像以前那样整条配方共用一条。空列表表示不挂提示。</p>
+     */
+    private final List<Component> outputTooltips;
 
     private ReactionVesselEmiRecipe(
             ResourceLocation id,
@@ -57,13 +64,13 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
             EmiIngredient input,
             List<EmiStack> outputs,
             List<Component> notes,
-            @Nullable Component outputTooltip) {
+            List<Component> outputTooltips) {
         this.id = id;
         this.category = category;
         this.input = input;
         this.outputs = List.copyOf(outputs);
         this.notes = List.copyOf(notes);
-        this.outputTooltip = outputTooltip;
+        this.outputTooltips = List.copyOf(outputTooltips);
     }
 
     /**
@@ -89,7 +96,7 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 Spd.GRUDGE_THORNS_ITEM.get(),
                 DarkErosionReactionVesselBlockEntity.THORNS_PER_CONDENSATE,
                 Spd.GRUDGE_CONDENSATE.get()));
-        recipes.add(oreRoll(category));
+        recipes.add(byproductRoll(category));
         return recipes;
     }
 
@@ -102,23 +109,35 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 EmiStack.of(input, inputCount),
                 List.of(EmiStack.of(output)),
                 commonNotes(),
-                null);
+                List.of());
     }
 
     /**
-     * 黯金沉泥：30% 概率产出 7 种模组矿石中的 1 种（等概率），70% 无产出。
+     * 黯金沉泥：80% 概率产出下列副产物中的 1 种，20% 无产出。
+     *
+     * <p>出货之后再分三档：钻石 5%、下界合金锭 1%（两种都只出 1 个），其余 74% 由 11 种常见副产物
+     * 平分（每种约 6.7%，每次 1～2 个）。稀有那两种排在最前面，概率与常见档不同，因此每个产出格
+     * 挂自己的提示，而不是整条配方共用一条。</p>
      */
-    private static EmiRecipe oreRoll(EmiRecipeCategory category) {
-        List<Item> ores = DarkErosionReactionVesselBlockEntity.oreOutputs();
-        List<EmiStack> outputs = new ArrayList<>(ores.size());
-        for (Item ore : ores) {
-            outputs.add(EmiStack.of(ore));
+    private static EmiRecipe byproductRoll(EmiRecipeCategory category) {
+        List<Item> commons = DarkErosionReactionVesselBlockEntity.commonByproducts();
+        float eachCommonChance = DarkErosionReactionVesselBlockEntity.COMMON_BYPRODUCT_CHANCE / commons.size();
+
+        List<EmiStack> outputs = new ArrayList<>(commons.size() + 2);
+        List<Component> outputTooltips = new ArrayList<>(commons.size() + 2);
+        addRare(outputs, outputTooltips, DarkErosionReactionVesselBlockEntity.DIAMOND_BYPRODUCT,
+                DarkErosionReactionVesselBlockEntity.DIAMOND_CHANCE);
+        addRare(outputs, outputTooltips, DarkErosionReactionVesselBlockEntity.NETHERITE_BYPRODUCT,
+                DarkErosionReactionVesselBlockEntity.NETHERITE_CHANCE);
+        for (Item common : commons) {
+            outputs.add(EmiStack.of(common));
+            outputTooltips.add(Component.translatable(
+                    "emi.spd.reaction_vessel.each_range", percent(eachCommonChance)));
         }
-        float eachChance = DarkErosionReactionVesselBlockEntity.ORE_OUTPUT_CHANCE / ores.size();
 
         List<Component> notes = new ArrayList<>();
         notes.add(Component.translatable(
-                "emi.spd.reaction_vessel.chance", percent(DarkErosionReactionVesselBlockEntity.ORE_OUTPUT_CHANCE)));
+                "emi.spd.reaction_vessel.chance", percent(DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE)));
         notes.add(Component.translatable("emi.spd.reaction_vessel.nothing"));
         notes.addAll(commonNotes());
 
@@ -128,7 +147,14 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 EmiStack.of(Spd.DARK_GOLD_SILT_ITEM.get()),
                 outputs,
                 notes,
-                Component.translatable("emi.spd.reaction_vessel.each", percent(eachChance)));
+                outputTooltips);
+    }
+
+    /** 追加一种“稀有副产物”的产出格与它的概率提示。 */
+    private static void addRare(
+            List<EmiStack> outputs, List<Component> tooltips, Item item, float chance) {
+        outputs.add(EmiStack.of(item));
+        tooltips.add(Component.translatable("emi.spd.reaction_vessel.rare", percent(chance)));
     }
 
     private static List<Component> commonNotes() {
@@ -143,8 +169,17 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
         return ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "reaction_vessel/" + slug);
     }
 
+    /**
+     * 把概率写成百分比文字。
+     *
+     * <p>11 种常见副产物平分 74% 是 6.7272…%，四舍五入会滑成「7%」（乘起来对不上 74%），
+     * 所以不能整除的档位保留一位小数。</p>
+     */
     private static String percent(float ratio) {
-        return Math.round(ratio * 100.0F) + "%";
+        float pct = ratio * 100.0F;
+        return Math.abs(pct - Math.round(pct)) < 0.05F
+                ? Math.round(pct) + "%"
+                : String.format(java.util.Locale.ROOT, "%.1f%%", pct);
     }
 
     // ---------- EmiRecipe ----------
@@ -204,8 +239,8 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
             int row = i / OUTPUTS_PER_ROW;
             SlotWidget slot = widgets.addSlot(
                     this.outputs.get(i), outputsX + column * (SLOT + GAP), PAD + row * (SLOT + GAP));
-            if (this.outputTooltip != null) {
-                slot.appendTooltip(this.outputTooltip);
+            if (i < this.outputTooltips.size()) {
+                slot.appendTooltip(this.outputTooltips.get(i));
             }
         }
 
