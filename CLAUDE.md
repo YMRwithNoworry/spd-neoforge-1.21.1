@@ -1,0 +1,140 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目概览
+
+**SPD** 是 Minecraft 1.21.1 / NeoForge 21.1.244 的感染类模组（Mod ID `spd`，Java 21，包名 `com.example.spd`）。
+视觉语言：黑色液态金属、暗红感染核心、神经/血管/触手/裂纹、少量白色高亮。
+
+`AGENTS.md` 里有目录约定与硬性规则，本文件补充「构建/验证命令」与「需要读多个文件才能看懂的大图」。
+
+## 构建与运行
+
+JDK 在 `D:\MC\jdk`（项目要求 Java 21）。Gradle 用项目自带的 `gradlew.bat`。
+
+```bash
+JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
+```
+
+常用运行配置：
+
+```bash
+./gradlew.bat runClient
+```
+
+```bash
+./gradlew.bat runServer -PserverPort=25577
+```
+
+```bash
+./gradlew.bat runData
+```
+
+验证用的属性开关（都定义在 `build.gradle` 的 client run 里，传了才生效，平时不执行任何代码）：
+
+| 命令 | 作用 |
+|---|---|
+| `runClient -PvalidateVfx` | 用 Photon2 真实加载路径校验全部 `.fx`，结果写日志。**改过 `.fx` 必跑** |
+| `runClient -PvfxSelfTest=<id,id>` | 进世界后自动依次演出指定技能 |
+| `runClient -PvfxStress=<每几 tick>` | 每 N tick 换技能放一次，把运行时并发顶满 |
+| `runClient -PfxSchemaDump=<路径>` | dump Photon2 FX 结构（改生成器前用来确认真实字段名） |
+| `runServer -PserverPort=<端口>` | 在别的端口起干净专用服务器（开发机上 25565 常被占用） |
+
+没有单元测试。验证手段是上面这些开发期自检 + 实际进游戏看。CI 只跑 `./gradlew build`（`.github/workflows/build.yml`）。
+
+## 最重要的架构约束：通用代码不得接触客户端
+
+专用服务器会加载 `com.example.spd` 下的通用类。一旦这些类的常量池里出现 Photon2 或 MC 客户端类，服务器链接方法时就
+`NoClassDefFoundError`。因此所有 Photon2 引用被隔离在：
+
+- `client/vfx/*` —— 真正引用 Photon2 的客户端实现
+- `fx/*Dispatcher` —— 只有一个函数接口的转发点（`SkillVfxDispatcher`、`EyeFxDispatcher`）。
+  客户端在 `FMLClientSetupEvent` 里 `setHandler(...)` 注册实现；未安装（服务器/未初始化）时静默 no-op。
+
+**`tools/check-dist-safety.js` 就是这条约束的守门人**：用 `javap` 扫 `build/classes/java/main`，跳过 `client/` 包，
+发现 `com/lowdragmc/photon`、`net/minecraft/client/`、`com/lowdragmc/ldlib2/client` 任何一处引用即 fail。
+
+```bash
+JAVAP=D:/MC/jdk/jdk-21.0.2/bin/javap.exe node tools/check-dist-safety.js
+```
+
+另一条硬性约束：**不要把本模组的类放进 `com.lowdragmc.*` 包**——模组模块与 Photon2 模块会同时导出该包，
+ModLauncher 直接以 `ResolutionException: Modules spd and photon export package ...` 启动失败。
+
+## 技能 VFX 系统（项目最复杂的部分，先读 `docs/VFX.md`）
+
+链路是单向的，服务端只广播事实：
+
+```
+服务端 SpdVfxTriggers.cast(...) → SkillVfxBroadcaster.broadcast(...)
+   ├─ S2C SkillVfxPayload（技能id/施法者/原点/方向/目标/威力/随机种子）
+   └─ 单人模式本机 SkillVfxDispatcher.play(...)
+        ↓ 客户端
+   SkillVfxClientHandler → SkillVfxDispatcher → VfxClientSetup.handleSkill
+        ├─ VfxClient       技能编排播放（预兆/蓄力/爆发/残留）
+        ├─ VfxRuntime      Photon2 运行时缓存 + 生命周期 + 限流
+        └─ VfxPostFx       屏幕边缘层（vignette / 暗红脉冲 / 黑闪）
+```
+
+加一个技能要动三处，播放代码不用改：
+1. `vfx/SpdVfxSkills` 加一段编排（这个类**不引用 Photon2 类型**，服务端命令也安全地按 id 查它）
+2. `client/vfx/VfxEffects` 登记资源 id
+3. `tools/fxgen/gen.js` 加对应 `.fx` 定义
+
+`.fx` 是 Photon2 自己的 gzip 压缩 NBT，**不要手改二进制**：
+
+```bash
+node tools/fxgen/gen.js
+```
+
+改完必须 `./gradlew.bat runClient -PvalidateVfx` 校验——这是唯一能挡住「字段名写错 → 技能没特效但不报错」的手段。
+`docs/VFX.md` 第 4 节记了 10 条已踩过的 Photon2 结构坑（`type` 必须与 `data` 平级、`renderMode` 必须显式写出否则
+NPE 崩客户端、`Trail`/`AraTrail` 只能挂在移动的根节点上否则生成铺满屏幕的巨型面片……），改生成器前先看那里。
+`build/fxschema.txt` 是随仓库保留的结构快照。
+
+运行时限流：同一个 `.fx` 最多 6 个并发运行时，全局最多 96 个（`VfxRuntime.MAX_TOTAL`），超出直接丢弃。
+
+## 实体行为的两套「命名空间判定」，语义不同，不要合并
+
+- `entity/ai/SpdPrey` —— 猎物判定。模组除怨骸爬噬者外**所有怪物**都敌视一切非 `spd` 命名空间的 `Mob`，
+  **包括牛/羊/猪/村民**等被动生物；玩家不是 `Mob`，永不被选中。
+  配对的 `ai/SpdPreyTargetGoal` **刻意没用**原版 `NearestAttackableTargetGoal`（那条路要过 `TargetingConditions`
+  的战斗条件与旗标抢占，语义与「模组外一切都是猎物」相反）：它每 20 tick 做一次谓词查询，把最近猎物直接
+  `setTarget` 下去，然后交给该生物原有的近战目标去追打。已有存活目标时完全不动，避免抢掉原有智能。
+- `entity/GrudgeSense` —— 怨恨值，只认 `spd` 命名空间下的 `Monster`，用于「攻击感染生物累积敌对度」。
+  **当前没有 AI 消费它**，只负责记录（累积、衰减、持久化在玩家数据里）。
+
+怨骸爬噬者是唯一方向相反的：不主动索敌，见到非模组活体就逃（`ai/FleeForeignCreaturesGoal`），只吃尸体与掉落物
+（`ai/DevourCarrionGoal`，每次吞噬升一阶，最多 3 阶）。两只未满阶的靠近时可**不看体型**融合成高一阶的一只，
+融合满若干次后进化成随机「比较高级」的感染生物。
+
+`entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时额外长出一只一阶爬噬者。
+**不取消事件**——该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有。
+尸体周围 32 格内已有 16 只爬噬者时停止转化，避免刷怪场无限叠加。
+
+## 怨骸末影的「对视」机制
+
+`entity/GrievewraithEntity`（1334 行，项目最大的类）核心是「它不因为看见玩家就敌视玩家」：先把玩家挪到自己视线
+正前方逼其观看，玩家真看住它并持续 5 秒才动手。对视期间逐级累积 `effect/GrudgeGazeEffect`（屏幕血红扭曲 + 掉血）
+并同步 `DATA_GAZING`（客户端红眼点燃）。`AwakenedGrievewraithEntity` 是觉醒态（怨恨领域 + 收割）。
+
+## 其他约定
+
+- **世界生成**：两座群系（怨林 `spd:grudge_grove`、怨渊海 `spd:abyssal_grudge_sea`）通过 TerraBlender
+  `Regions.register` 注入主世界，注册在 `Spd.commonSetup` 的 `enqueueWork` 里（必须在方块注册完成后）。
+  地表与岩石替换由 `SpdSurfaceRules` 的命名空间规则完成（TerraBlender 让命名空间规则先于原版求值，仅在返回
+  `null` 时回退原版，所以深板岩分层与基岩曲线都用原版随机名复刻以保证边界逐块一致）。
+- **数据包为主**：绝大多数内容（配方、战利品表、成就、群系、特征）是 `src/main/resources/data/spd/` 下的 JSON，
+  **没有 datagen 输出**（`src/generated/` 不存在）。改内容优先改 JSON。
+- **配方查看器只适配反应釜**：`DarkErosionReactionVesselBlockEntity` 的加工表是硬编码的、没有原版 `RecipeType`，
+  所以由 `compat/emi` 下的 `@EmiEntrypoint` 插件手动登记类别。EMI 是 `compileOnly` + 开发期 `localRuntime`，
+  不会成为发布产物依赖。硬塞的掉落（如剪刀修剪抱有恨意的草方块掉怨绒）需要补 `data/spd/direct_drops/` 的 spoof 表；
+  「确实不掉落物品」的生物补**空**战利品表才能在 EMI Loot 里显示。
+- **已知不兼容**：`particle_core` 性能模组与 Photon2 冲突（它的 Particle mixin 读 vanilla 的 `Particle.level`
+  字段，而 Photon2 把 level 存在自己的 `realLevel` 里，vanilla 字段恒为 null → NPE）。检测到它时
+  `VfxClientSetup` 与 `GrievewraithEyeFx` 会整体禁用特效并写明原因，而不是把客户端崩掉。
+- **音效**必须是 Ogg Vorbis（JOrbis 不认 MP3），放 `assets/spd/sounds/`，由 `assets/spd/sounds.json` 映射。
+- **提交信息用中文**，围绕「为什么」写一句。
+- `WIKI.md` 是面向玩家的完整内容百科（方块/物品/生物/群系/成就的注册 ID 与数值全都对过源码），
+  查「某个 id 现在叫什么、数值是多少」先翻它。`PLAN.md` 是早期设计文档，**以源码为准**。
