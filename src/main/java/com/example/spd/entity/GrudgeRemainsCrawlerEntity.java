@@ -2,10 +2,15 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.advancement.SpdAdvancements;
+import com.example.spd.difficulty.SpdDifficulty;
+import com.example.spd.difficulty.SpdDifficultyState;
 import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.entity.ai.DevourCarrionGoal;
-import com.example.spd.entity.ai.SenseGrudgeTargetGoal;
+import com.example.spd.entity.ai.FleeForeignCreaturesGoal;
+import com.example.spd.vfx.SpdVfxTriggers;
 import java.util.List;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,22 +19,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -45,23 +48,27 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * 怨骸爬噬者：在残骸堆里长大的小型清道夫。
  *
- * <p>被拆成四段行为：</p>
+ * <p>行为被拆成五段：</p>
  * <ul>
  *   <li><b>残骸趋性</b>：{@link DevourCarrionGoal} 让它主动爬向怨渍块、怨绒与死亡生物的掉落物并吞噬，
  *       每次吞噬升一阶（最多 {@link #MAX_TIER} 阶）并回满血。</li>
- *   <li><b>仇恨感知</b>：{@link SenseGrudgeTargetGoal} 不看视觉，只按 {@link GrudgeSense} 里玩家累积的
- *       怨恨值/是否携带感染材料决定敌对；玩家平静时它会保持中立并缓慢远离。</li>
- *   <li><b>群体融合</b>：两只未满阶的个体靠近时有概率合并成更高一阶的一只，融合瞬间短暂无敌并放出
- *       范围怨恨脉冲。</li>
- *   <li><b>战斗</b>：撕咬附加 {@code spd:grudge_injection}（持续掉血 + 维持怨恨状态）；自身受击时
- *       有概率甩出血肉碎块；死亡时不掉尸体，而是炸裂成 2～4 个血肉碎块。</li>
+ *   <li><b>躲避模外活体</b>：{@link FleeForeignCreaturesGoal} 让它跑开<b>一切不属于 {@code spd}
+ *       命名空间的活体</b>（原版动物 / 原版怪物 / 其它模组的生物，以及玩家）。它<b>没有任何主动索敌</b>：
+ *       目标选择器里只剩「被打之后还手」，所以永远不会主动发起战斗。</li>
+ *   <li><b>群体融合</b>：两只未融满的个体靠近时有概率合并成更高一阶的一只——
+ *       <b>不看体型</b>，一阶可以和二阶、三阶合并，结果取两者中较高的一阶 +1；融合瞬间短暂无敌
+ *       并放出范围怨恨脉冲。</li>
+ *   <li><b>进化</b>：融合满<b>当前难度</b>要求的次数（超简单 5 次 ～ 最难档 1 次）后进入进化前摇，
+ *       「比较高级」的感染生物，见 {@link #EVOLUTION_POOL}。</li>
+ *   <li><b>还手</b>：撕咬附加 {@code spd:grudge_injection}（持续掉血 + 维持怨恨状态）。这是它唯一
+ *       的攻击手段，且只在被别的生物打中之后才会发生。</li>
  * </ul>
  */
 public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEntity {
 
     // ---------- 基础属性 ----------
 
-    /** 最高阶数。 */
+    /** 最高阶数（＝三个融合等级的上限）。 */
     public static final int MAX_TIER = 3;
 
     /** 一阶的生命值上限，每升一阶 +4。 */
@@ -70,10 +77,15 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     /** 移动速度：原版蠹虫是 0.25，这里取 0.28（"比蠹虫快一点"）。 */
     private static final double MOVEMENT_SPEED = 0.28D;
 
-    /** 攻击力 2 点。 */
+    /** 攻击力 2 点。它不主动出击，这个数值只用于「被打之后还手」。 */
     private static final double ATTACK_DAMAGE = 2.0D;
 
+    /** 体型倍率：一 / 二 / 三阶 = 0.85 / 1.15 / 1.45（每融合一次都能看出变大）。 */
+    private static final double SCALE_PER_TIER = 0.3D;
+
     private static final String NBT_TIER = "SpdTier";
+    private static final String NBT_FUSION_COUNT = "SpdFusionCount";
+    private static final String NBT_EVOLVE_TICKS = "SpdEvolveTicks";
 
     // ---------- 进食 ----------
 
@@ -82,14 +94,67 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     private static final int CARRION_SEARCH_VERTICAL = 1;
     private static final float DEVOUR_HEAL = BASE_HEALTH / 2.0F;
 
+    // ---------- 躲避 ----------
+
+    /** 发现模组外活体的横向距离（格）。 */
+    private static final double FLEE_TRIGGER_RANGE = 8.0D;
+
+    /** 逃到该距离之外就停下来（格）。比触发距离大，避免在边界上反复起停。 */
+    private static final double FLEE_KEEP_DISTANCE = 14.0D;
+
+    /** 逃跑时的寻路速度倍率（基础移速 0.28，乘 1.3 明显快过平时的漫游）。 */
+    private static final double FLEE_SPEED = 1.3D;
+
     // ---------- 融合 ----------
 
     private static final int FUSION_CHECK_INTERVAL_TICKS = 40;
     private static final double FUSION_RANGE = 2.5D;
-    private static final float FUSION_CHANCE = 0.3F;
     private static final int FUSION_INVULNERABLE_TICKS = 60;
     private static final double FUSION_PULSE_RADIUS = 4.0D;
     private static final int FUSION_PULSE_GRUDGE_TICKS = 6 * 20;
+
+    // ---------- 进化 ----------
+
+    /**
+     * 融合多少次之后进化 —— <b>按当前难度取</b>（见 {@link SpdDifficulty#crawlerFusionsToEvolve()}）。
+     *
+     * <p>从超简单的 5 次一路降到最难档的 1 次（融合一次就进化），所以这个方法在每次判定时现取，
+     * 不能在构造时缓存：玩家中途改档后，已经在场上的爬噬者应当立刻按新档位结算。</p>
+     */
+    private static int fusionsToEvolve() {
+        return SpdDifficultyState.current().crawlerFusionsToEvolve();
+    }
+
+    /**
+     * 融合次数的上限，用于读档时的 clamp。
+     *
+     * <p>取全档最大值而不是当前档的值：存档里的次数是在<b>当时那一档</b>下攒的，从超简单（要融 5 次）
+     * 调回普通档时，一只已经融了 4 次的爬噬者不该因为上界变成 3 就被抹掉进度。</p>
+     */
+    private static final int MAX_FUSIONS = SpdDifficulty.maxFusionsToEvolve();
+
+    /** 进化前摇：这段时间本体定住、无敌，只在原地"吸"粒子。 */
+    private static final int EVOLVE_CHARGE_TICKS = 30;
+
+    /** 进化前摇期间的粒子间隔（tick）。 */
+    private static final int EVOLVE_CHARGE_PARTICLE_INTERVAL = 4;
+
+    /**
+     * 进化结果池：只收「比爬噬者高一级」的感染生物，权重写在数据里方便调平衡。
+     *
+     * <p>刻意不收的两类：<b>觉醒态</b>（150 点生命的 Boss，不该由一只食腐生物随机刷出来）与
+     * <b>怨骸僵尸 / 怨烬尸壳</b>（基础感染生物，算不上"比较高级"）。想把觉醒态做成稀有结果，
+     * 往这张表里加一条即可。</p>
+     */
+    private static final List<EvolutionChoice> EVOLUTION_POOL = List.of(
+            new EvolutionChoice(Spd.GRIEVEWRAITH::get, 30),
+            new EvolutionChoice(Spd.CRIMSON_RIPPER::get, 30),
+            new EvolutionChoice(Spd.GRUDGE_GUARDIAN::get, 20),
+            new EvolutionChoice(Spd.ABYSSAL_DROWNED::get, 20));
+
+    /** 一种进化结果：实体类型 + 权重（权重越大越常见）。 */
+    private record EvolutionChoice(Supplier<EntityType<? extends Mob>> type, int weight) {
+    }
 
     // ---------- 战斗 ----------
 
@@ -105,8 +170,14 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     /** 当前阶数：1～{@link #MAX_TIER}。 */
     private int tier = 1;
 
+    /** 已经融合过多少次：0～{@link #MAX_FUSIONS}。融合满当前难度要求的次数即进化。 */
+    private int fusionCount;
+
     /** 融合后的无敌剩余时间。 */
     private int fusionInvulnerableTicks;
+
+    /** 进化前摇剩余时间；大于 0 表示正处于进化中（此时本体定住且无敌）。 */
+    private int evolveChargeTicks;
 
     /** 已经被融合消耗掉的标记，避免同一只被结算两次。 */
     private boolean consumedByFusion;
@@ -127,6 +198,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     public int getTier() {
         return this.tier;
+    }
+
+    /** 已经融合过的次数（0～{@link #MAX_FUSIONS}）。 */
+    public int getFusionCount() {
+        return this.fusionCount;
     }
 
     /**
@@ -154,11 +230,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     }
 
     private double tierScale() {
-        return 0.85D + 0.15D * (this.tier - 1);
+        return 0.85D + SCALE_PER_TIER * (this.tier - 1);
     }
 
     /**
-     * 体型随阶数放大：一阶 0.85、二阶 1.0、三阶 1.15。
+     * 体型随阶数放大：一阶 0.85、二阶 1.15、三阶 1.45。
      *
      * <p>必须覆写 {@code getScale()} 而不是 {@code getDimensions(Pose)} —— 后者在
      * {@code LivingEntity} 里是 {@code final}，且它的实现本身就是
@@ -176,7 +252,12 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
+        // 只保留「被打之后还手」：没有任何主动索敌目标（原来的 SenseGrudgeTargetGoal 已删除），
+        // 所以它在没有被攻击时永远不会有 getTarget()，也就永远不会主动开战。
         this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0D, false));
+        // 躲避一切模组外活体（含玩家）。比进食（5）优先：逃跑时不会顺路捡垃圾。
+        this.goalSelector.addGoal(
+                4, new FleeForeignCreaturesGoal(this, FLEE_TRIGGER_RANGE, FLEE_KEEP_DISTANCE, FLEE_SPEED));
         this.goalSelector.addGoal(
                 5,
                 new DevourCarrionGoal(
@@ -184,18 +265,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         // 60 tick（原版 RandomStrollGoal 默认 120）：漫游只是填充行为，进食由 DevourCarrionGoal
         // 独立驱动；间隔太小会让每只爬噬者每几 tick 就跑一次 getPos + A* 寻路。
         this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D, 60));
-        // 玩家平静时缓慢远离（比追击慢得多，所以只是"保持距离"而不是逃跑）
-        this.goalSelector.addGoal(
-                7,
-                new AvoidEntityGoal<>(
-                        this,
-                        Player.class,
-                        8.0F,
-                        1.0D,
-                        1.2D,
-                        entity -> entity instanceof Player player && GrudgeSense.isCalm(player)));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new SenseGrudgeTargetGoal(this));
     }
 
     @Override
@@ -212,13 +282,19 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             }
         }
 
+        // 进化前摇期间本体定住不动（setNoAi 会挡掉全部行为目标），只推进前摇。
+        if (this.evolveChargeTicks > 0) {
+            tickEvolutionCharge();
+            return;
+        }
+
         // 玩家靠近清道夫即可解锁“残骸中的清道夫”，不需要真的攻击它。
         if (this.tickCount % 20 == 0) {
             SpdAdvancements.awardNearby(
                     this.level(), this.getX(), this.getY(), this.getZ(), 24.0D, SpdAdvancements.CRAWLER_SEEN);
         }
 
-        if (this.tier < MAX_TIER
+        if (this.fusionCount < fusionsToEvolve()
                 && !this.consumedByFusion
                 && this.isAlive()
                 && this.tickCount % FUSION_CHECK_INTERVAL_TICKS == 0) {
@@ -264,6 +340,13 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     // ---------- 群体融合 ----------
 
+    /**
+     * 与附近任意一只「还没融满」的同类合并。
+     *
+     * <p>两条规则都来自需求：<b>融合不看体型</b>——一阶可以和二阶、三阶合并，结果取两者中较高的
+     * 一阶再 +1（所以小个体"吞掉"大个体同样成立）；以及<b>融合满当前难度要求的次数后
+     * 进化</b>——第 3 次融合不再产出爬噬者，而是原地进入进化前摇。</p>
+     */
     private void tryFuse() {
         List<GrudgeRemainsCrawlerEntity> partners = this.level()
                 .getEntitiesOfClass(
@@ -272,18 +355,21 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                         other -> other != this
                                 && other.isAlive()
                                 && !other.consumedByFusion
-                                && other.tier < MAX_TIER
+                                && other.evolveChargeTicks <= 0
+                                && other.fusionCount < fusionsToEvolve()
                                 // 只让 UUID 较小的一方发起，避免两只同时结算
                                 && other.getUUID().compareTo(this.getUUID()) > 0);
         if (partners.isEmpty()) {
             return;
         }
-        if (this.random.nextFloat() >= FUSION_CHANCE) {
+        if (this.random.nextFloat() >= SpdDifficultyState.current().crawlerFusionChance()) {
             return;
         }
 
         GrudgeRemainsCrawlerEntity partner = partners.get(0);
         int fusedTier = Math.min(MAX_TIER, Math.max(this.tier, partner.tier) + 1);
+        int requiredFusions = fusionsToEvolve();
+        int fusedFusions = Math.min(requiredFusions, Math.max(this.fusionCount, partner.fusionCount) + 1);
         Vec3 middle = this.position().add(partner.position()).scale(0.5D);
 
         GrudgeRemainsCrawlerEntity fused = Spd.GRUDGE_REMAINS_CRAWLER.get().create(this.level());
@@ -296,6 +382,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
         fused.moveTo(middle.x, middle.y, middle.z, this.getYRot(), 0.0F);
         fused.setTier(fusedTier);
+        fused.fusionCount = fusedFusions;
         fused.fusionInvulnerableTicks = FUSION_INVULNERABLE_TICKS;
         fused.setInvulnerable(true);
 
@@ -303,6 +390,10 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         fused.releaseGrudgePulse();
         SpdAdvancements.awardNearby(
                 this.level(), middle.x, middle.y, middle.z, 32.0D, SpdAdvancements.CRAWLER_FUSION);
+
+        if (fusedFusions >= requiredFusions) {
+            fused.beginEvolution();
+        }
 
         this.discard();
         partner.discard();
@@ -355,6 +446,118 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         }
     }
 
+    // ---------- 进化 ----------
+
+    /**
+     * 进入进化前摇：定住、无敌，随后由 {@link #tickEvolutionCharge()} 结算。
+     *
+     * <p>{@code setNoAi(true)} 是"定住"的手段：它同时挡掉全部行为目标与寻路，避免进化到一半还在
+     * 逃跑或捡垃圾。因此这个状态必须能被存档正确恢复（否则读档会留下一只永远不动的爬噬者），
+     * 前摇剩余时间一并写进 NBT。</p>
+     */
+    private void beginEvolution() {
+        this.evolveChargeTicks = EVOLVE_CHARGE_TICKS;
+        this.setInvulnerable(true);
+        this.setNoAi(true);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.level()
+                .playSound(
+                        null, this.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 1.1F, 0.6F);
+    }
+
+    /** 前摇每 tick 一次：粒子越吸越宽，读数归零时正式进化。 */
+    private void tickEvolutionCharge() {
+        this.evolveChargeTicks--;
+        if (this.level() instanceof ServerLevel server
+                && this.evolveChargeTicks % EVOLVE_CHARGE_PARTICLE_INTERVAL == 0
+                && this.evolveChargeTicks > 0) {
+            double progress = 1.0D - (double) this.evolveChargeTicks / EVOLVE_CHARGE_TICKS;
+            double radius = 0.4D + 1.2D * progress;
+            server.sendParticles(
+                    ParticleTypes.SCULK_SOUL,
+                    this.getX(),
+                    this.getY() + 0.2D,
+                    this.getZ(),
+                    10,
+                    radius,
+                    0.15D,
+                    radius,
+                    0.0D);
+            server.sendParticles(
+                    ParticleTypes.ASH,
+                    this.getX(),
+                    this.getY() + 0.4D,
+                    this.getZ(),
+                    12,
+                    radius,
+                    0.3D,
+                    radius,
+                    0.02D);
+        }
+        if (this.evolveChargeTicks <= 0) {
+            evolve();
+        }
+    }
+
+    /**
+     * 进化结算：按 {@link #EVOLUTION_POOL} 权重随机换成一只高级感染生物。
+     *
+     * <p>兜底很重要：任何一种结果创建失败时，都把这只三阶爬噬者原样留在原地（解除无敌、恢复 AI），
+     * 而不是让两只融合体凭空消失。</p>
+     */
+    private void evolve() {
+        this.evolveChargeTicks = 0;
+        this.setNoAi(false);
+        if (!(this.level() instanceof ServerLevel server)) {
+            this.discard();
+            return;
+        }
+
+        Mob evolved = createEvolvedMob(server);
+        if (evolved == null) {
+            this.setInvulnerable(false);
+            this.fusionInvulnerableTicks = FUSION_INVULNERABLE_TICKS;
+            return;
+        }
+
+        BlockPos pos = this.blockPosition();
+        evolved.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+        // 进化出来的个体是「事件产物」，不参与自然消失，否则玩家赶到时就只剩一堆粒子了。
+        evolved.setPersistenceRequired();
+        evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
+        server.addFreshEntity(evolved);
+
+        // 新身体在"血肉重构"的演出里成型（与觉醒态挨重击时的再生同一套特效），再接爆发音效与粒子。
+        SpdVfxTriggers.cast(evolved, SpdVfxTriggers.FLESH_RECONSTRUCTION, 1.0F);
+        server.sendParticles(
+                ParticleTypes.SCULK_SOUL, this.getX(), this.getY() + 0.4D, this.getZ(), 60, 0.6D, 0.4D, 0.6D, 0.05D);
+        server.sendParticles(
+                ParticleTypes.ASH, this.getX(), this.getY() + 0.4D, this.getZ(), 40, 0.6D, 0.4D, 0.6D, 0.06D);
+        server.playSound(null, pos, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.0F, 1.0F);
+        SpdAdvancements.awardNearby(
+                this.level(), this.getX(), this.getY(), this.getZ(), 32.0D, SpdAdvancements.CRAWLER_TIER3);
+
+        this.discard();
+    }
+
+    /** 按权重随机挑一种高级感染生物并创建；类型还没注册好时返回 null（由调用方兜底）。 */
+    @Nullable
+    private Mob createEvolvedMob(ServerLevel server) {
+        int totalWeight = 0;
+        for (EvolutionChoice choice : EVOLUTION_POOL) {
+            totalWeight += choice.weight();
+        }
+        int roll = this.random.nextInt(Math.max(1, totalWeight));
+        for (EvolutionChoice choice : EVOLUTION_POOL) {
+            roll -= choice.weight();
+            if (roll < 0) {
+                EntityType<? extends Mob> type = choice.type().get();
+                return type == null ? null : type.create(server);
+            }
+        }
+        return null;
+    }
+
     // ---------- 战斗 ----------
 
     @Override
@@ -379,6 +582,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(NBT_TIER, this.tier);
+        tag.putInt(NBT_FUSION_COUNT, this.fusionCount);
+        tag.putInt(NBT_EVOLVE_TICKS, this.evolveChargeTicks);
     }
 
     @Override
@@ -387,6 +592,17 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         if (tag.contains(NBT_TIER)) {
             this.tier = Mth.clamp(tag.getInt(NBT_TIER), 1, MAX_TIER);
             applyTierAttributes();
+        }
+        if (tag.contains(NBT_FUSION_COUNT)) {
+            this.fusionCount = Mth.clamp(tag.getInt(NBT_FUSION_COUNT), 0, MAX_FUSIONS);
+        }
+        if (tag.contains(NBT_EVOLVE_TICKS)) {
+            this.evolveChargeTicks = Math.max(0, tag.getInt(NBT_EVOLVE_TICKS));
+        }
+        // 前摇中存档的个体：把"定住 + 无敌"一并恢复，否则重新载入后会带着 NoAI 却不再进化。
+        if (this.evolveChargeTicks > 0) {
+            this.setInvulnerable(true);
+            this.setNoAi(true);
         }
     }
 

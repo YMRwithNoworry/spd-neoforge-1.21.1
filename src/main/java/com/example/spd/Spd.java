@@ -913,7 +913,8 @@ public final class Spd {
             event.getEntity().addEffect(new MobEffectInstance(HATRED, HatredEffect.DURATION_TICKS));
         }
 
-        // 玩家攻击感染生物 → 累积“怨恨值”，怨骸爬噬者据此锁定目标（PLAN §仇恨感知）。
+        // 玩家攻击感染生物 → 累积“怨恨值”（GrudgeSense）。怨骸爬噬者已按需求改成"不主动攻击、
+        // 见到模组外活体就逃"，因此当前没有 AI 消费这个值，但数值照旧累积，供后续内容读取。
         if (attackerEntity instanceof Player player
                 && attackerEntity != event.getEntity()
                 && GrudgeSense.isInfectedMob(event.getEntity())) {

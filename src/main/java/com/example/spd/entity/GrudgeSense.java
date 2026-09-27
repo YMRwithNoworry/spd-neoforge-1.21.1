@@ -12,14 +12,21 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * “怨恨值”读写与查询：怨骸爬噬者的仇恨感知所依赖的唯一数据源。
+ * “怨恨值”读写与查询：玩家对感染生物做过什么的唯一记录点。
  *
- * <p>爬噬者不看视觉，只按玩家身上累积的怨恨值决定是否敌对：</p>
+ * <p>数值在玩家<b>攻击感染生物</b>（本模组命名空间下的一切 {@link Monster}）时累积，另外只要
+ * 身上携带感染材料（物品标签 {@code spd:infectious_materials}）也会被 {@link #isHostileTowards}
+ * 视为“不平静”。与视觉无关，因此不依赖视线：</p>
  * <ul>
- *   <li>玩家攻击感染生物（本模组命名空间下的一切 {@link Monster}）会累积怨恨值；</li>
- *   <li>玩家身上携带感染材料（物品标签 {@code spd:infectious_materials}）会被直接锁定；</li>
+ *   <li>玩家攻击感染生物累积 {@link #GRUDGE_PER_HIT} 点，达到 {@link #HOSTILE_THRESHOLD} 即算敌对；</li>
+ *   <li>身上带着感染材料会被直接判为敌对；</li>
  *   <li>怨恨值随时间缓慢衰减，因此玩家停手一段时间后就能重新回到“平静”状态。</li>
  * </ul>
+ *
+ * <p><b>当前没有 AI 消费它</b>：怨骸爬噬者按需求改成了“不主动攻击、见到模组外活体就逃”的纯食腐
+ * 生物，原来那套「按怨恨值锁定玩家」的目标 AI（{@code SenseGrudgeTargetGoal}）已随之删除。
+ * 也就是说这个类现在只负责<b>记录</b>：怨恨值仍在按上面的规则累积与衰减，接口原样保留，
+ * 供后续内容（新的敌意 AI、HUD、成就……）直接读取。</p>
  *
  * <p>数值存放在玩家的持久化数据里，衰减用“上次结算的游戏刻”惰性计算，不需要额外的 tick 监听器。</p>
  */
@@ -75,7 +82,10 @@ public final class GrudgeSense {
     }
 
     /**
-     * 爬噬者是否应该把该玩家当作目标。
+     * 该玩家是否算「不平静」：怨恨值已到阈值，或身上带着感染材料。
+     *
+     * <p>创造与旁观模式永远返回 false。这是给敌意/警觉类 AI 准备的统一判定（当前没有调用者，
+     * 见类注释）。</p>
      */
     public static boolean isHostileTowards(Player player) {
         if (player.isCreative() || player.isSpectator()) {
@@ -87,9 +97,10 @@ public final class GrudgeSense {
     /**
      * 玩家背包（含副手与快捷栏）里是否带着感染材料。
      *
-     * <p>这个判定会被怨骸爬噬者的两个目标/避让 AI <b>每 tick 各问一次</b>，而一次全背包扫描是
-     * 37 个槽位。因此把结果按 {@link #INFECTIOUS_CACHE_TICKS} tick 缓存在玩家持久化数据里，
-     * 把背包扫描次数降到 1/20；代价只是拾取/丢下感染材料后最多 20 tick 才被察觉。</p>
+     * <p>一次全背包扫描是 37 个槽位，所以结果按 {@link #INFECTIOUS_CACHE_TICKS} tick 缓存在玩家的
+     * 持久化数据里，把扫描次数降到 1/20；代价只是拾取/丢下感染材料后最多 20 tick 才被察觉。
+     * 这个缓存原本是为爬噬者每 tick 各问一次的两个 AI 准备的；那些 AI 已按需求删除，缓存保留下来
+     * 是为了让这个方法无论被谁、以什么频率调用都是安全的。</p>
      */
     public static boolean carriesInfectiousMaterials(Player player) {
         CompoundTag data = player.getPersistentData();
