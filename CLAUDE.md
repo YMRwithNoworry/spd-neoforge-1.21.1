@@ -42,6 +42,9 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 | `runClient -PdifficultySelfTest` | 难度自检。客户端侧自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变，然后自己退出 |
 | `runServer -PdifficultySelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 难度自检。服务端侧预置一个非默认档再启动（**只有全新存档才能验证「建世界选的档位生效」这一条**，所以配 `-PspdWorld` 让它去开 `run/<存档名>`，不必删掉开发用的那个世界），然后逐条打印：难度读回、改档、怪物属性缩放、自然生成率的两个方向，最后强制落盘 |
 | `runServer -PcrawlerSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 爬噬者行为自检（`entity/CrawlerSelfTest`）。真的让实体 tick 出来跑四段：不主动攻击 + 躲避模组外生物、只躲模组外的、一阶 + 二阶融合成三阶且体型变大、融合满次数后随机进化。约 3 分钟 |
+| `runClient -PbloodRainShot -PvfxSelfTestWorld=<存档名>` | 血雨视觉自检。进世界后本地打开血雨，第 100/200/320 tick 各截一张图（`run/screenshots/blood-rain-t*.png`）并打印每个发射器真实粒子数，然后自己退出。同一次运行还会从后台线程打一发技能（跨线程播放的回归测试） |
+| `runClient -PmusicSelfTest -PvfxSelfTestWorld=<存档名>` | 怨林环境音乐自检（`client/SpdMusicSelfTest`）。验群系 `effects.music` 接对没有、用游戏自己的 JOrbis 把整个 .ogg 解一遍、再真的播一次看引擎里有没有它 |
+| `runServer -PweatherSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 血雨天气自检（`weather/BloodRainSelfTest`）。自己在测试点铺一块感染地种一根怨缠藤，先干等 20 秒确认不长，再开一场血雨确认疯长；同时验对照点（非感染地形）不疯长、`/spd weather` 开关生效 |
 | `runServer -PserverPort=<端口>` | 在别的端口起干净专用服务器（开发机上 25565 常被占用） |
 
 没有单元测试。验证手段是上面这些开发期自检 + 实际进游戏看。CI 只跑 `./gradlew build`（`.github/workflows/build.yml`）。
@@ -51,6 +54,22 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 （实测卡在 19），于是**依赖 tick 的规则全都测不出来，而且断言会假通过**（"没融合"、"没逃跑"看起来都像
 "规则生效"）。做法是自检开始时对判定点周围区块 `ServerLevel#setChunkForced(true)`（= `/forceload` 的 API 版），
 结束时解除；另外再放一个看门狗，每 40 tick 核对受测实体的 `tickCount` 有没有涨够（见 `entity/CrawlerSelfTest`）。
+
+
+**另外三条踩过的坑（都会静默失败或直接崩）**：
+
+- **网络包的处理函数必须极薄。** `RegisterPayloadHandlersEvent` 分发时会解析方法引用，于是被引用的类在
+  **专用服务器**上也会被加载校验：处理函数所在类只要有 `VfxRuntime.Handle[]` 这类字段或 `Minecraft` 相关签名，
+  就会顺着链到 Photon2 / `ClientLevel`，服务器直接 `Attempted to load class net/minecraft/client/... for invalid
+  dist DEDICATED_SERVER` 起不来。做法见 `client/vfx/BloodRainClientHandler`：一个方法、零字段，真正的逻辑塞进
+  lambda —— lambda 的目标方法句柄要等包里真正到达客户端才解析。
+- **1.21 的声音事件是注册表项**，不是只写 `sounds.json` 就存在。群系 JSON 的 `effects.music.sound` 会在服务端
+  加载数据包时解析，漏注册会让**整个群系解析失败、世界都进不去**（报 `Failed to get element
+  ResourceKey[minecraft:sound_event / ...]`）。必须像 `sound/SpdSounds` 那样用 `DeferredRegister<SoundEvent>`
+  注册，`sounds.json` 只负责把事件映射到 .ogg 文件。
+- **单人模式里的「本机直接播」是跨线程的**：`SkillVfxBroadcaster#localOnly` 在集成服务端线程上直接调客户端播放，
+  而演出列表只有渲染线程在推进 → `ConcurrentModificationException`（真实存档里被怪放技能打崩过）。
+  `VfxClientSetup#handleSkill` 现在把非主线程的调用转到客户端主线程，集合也换成了并发安全实现。
 
 ## 最重要的架构约束：通用代码不得接触客户端
 
@@ -144,6 +163,37 @@ NPE 崩客户端、`Trail`/`AraTrail` 只能挂在移动的根节点上否则生
   「存档里没有难度数据」**且** 原版触发了 `CreateSpawnPosition`（只在新世界才有）才消费，因此读旧存档绝不会被误改。
 - 改档后 `rescaleLoadedMobs` 会把已加载的怪一并换算；`Mob#setSpawnCancelled` 对**已进入世界**的实体会抛异常，
   所以取消生成前先判 `isAddedToLevel()`。
+
+## 血雨天气与「感染地形疯长」
+
+血雨是本模组自己的主世界天气（与 MC 原版的雨/雷暴互不干扰，可以同时下）：
+
+- **服务端权威**：`weather/SpdBloodRain` 自己抽签、自己计时（平均二十分钟一场、每场 2～5 分钟、结束后静默 3 分钟，
+  雷暴时概率提高）。**瞬时状态而不是存档属性**——服务器重启重新抽签，这点与难度系统刻意相反。
+  手动控制：`/spd weather status|bloodrain [秒]|clear`（改档需要权限 2）。
+- **客户端表现**：单独一条 S2C 链路 `BloodRainPayload(active, intensity)` → `fx/BloodRainFxDispatcher` →
+  `client/vfx/BloodRainClient`。**刻意不走技能广播**：技能是"谁在哪里放了一次"，血雨是"这个世界现在的天气"，
+  每个客户端只在自己身边铺雨幕；走技能链路的话 128 格内每个玩家的施法都会发给所有人，同一个客户端会把雨叠 N 份。
+  雨滴是 Photon2 的世界空间粒子（`.fx` 由 `tools/fxgen` 生成：`blood_rain_omen/drops/mist/splash`），
+  雨幕每 tick 跟着本地玩家平移，已在半空的雨滴留在原地。
+- **疯长**：`weather/BloodRainGrowth` 在血雨期间每秒在玩家周围采样，命中**感染地形**上的模组植物才催一次。
+  藤蔓直接调 `GrudgeEntanglingVineBlock.growOne(...)`（爬完最上面那一节再长一格）；感染草调它自己的 `randomTick`
+  加速蔓延；其它植物按概率往旁边扩散一株。**不要**用 `level.scheduleTick(pos, vine, 1)` 去"催"藤蔓：原版的方块刻
+  调度对同一格会去重，实测排 6 次只长 1 格。
+- **感染地形的判定**：脚下是 `spd:infected_terrain` 里的方块，**或者**身处两座感染群系之一。用方块而不只看群系，
+  是让玩家自己铺的感染地（与怨渊海床）同样算数，也让自检能随便找块地搭场景验证。
+- **藤蔓的野外生成率**：`grudge_grove_vines`（configured + placed feature，用 `would_survive` 谓词只落在能活的格子上）
+  已挂进怨林的地表装饰。可攀附的方块由 `spd:infected_terrain` 描述 —— 它**刻意与 `spd:infectious_blocks` 分开**：
+  后者还兼作模组生物的生成判据，一并扩大会顺带改掉刷怪平衡。
+
+## 怨林群系环境音乐
+
+`spd:music.grudge_grove`（`assets/spd/sounds/music/grudge_grove.ogg`，约 176 秒）挂在怨林群系的 `effects.music` 上，
+`min_delay` / `max_delay` 都是 0 —— 原版 `MusicManager` 在上一首失效的那一 tick 就会重开，所以听感上是无缝循环；
+`replace_current_music: true` 保证进怨林时原版的森林音乐会让位。
+
+**别只加 `sounds.json`**：1.21 的声音事件是注册表项，群系 JSON 在服务端也要解析它，漏注册会让群系整个加载失败
+（见上文三条坑）。事件登记在 `sound/SpdSounds`，`sounds.json` 里的 `stream: true` 让它按流式解码而不是整段读进内存。
 
 ## 其他约定
 
