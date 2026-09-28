@@ -91,6 +91,24 @@ neoForge {
                     programArgument project.property('vfxSelfTestWorld')
                 }
             }
+            // 开发期用：血雨视觉自检（见 client/vfx/BloodRainClient）。进世界后本地打开血雨，
+            // 第 100/200/320 tick 各截一张图并打印每个发射器的真实粒子数，第 400 tick 自己退出。
+            if (project.hasProperty('bloodRainShot')) {
+                systemProperty 'spd.vfx.bloodRainShot', 'true'
+                if (project.hasProperty('vfxSelfTestWorld')) {
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('vfxSelfTestWorld')
+                }
+            }
+            // 开发期用：怨林环境音乐自检（见 client/SpdMusicSelfTest）。真的播一次音乐再检查它还活着，
+            // 用来确认这个 .ogg 是游戏能解码的 Ogg Vorbis，并确认群系 effects.music 接对了。
+            if (project.hasProperty('musicSelfTest')) {
+                systemProperty 'spd.music.selfTest', 'true'
+                if (project.hasProperty('vfxSelfTestWorld')) {
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('vfxSelfTestWorld')
+                }
+            }
             // 开发期用：难度系统自检（见 difficulty/SpdDifficultySelfTest 与 client/SpdDifficultyClientSelfTest）。
             // 客户端这一侧会自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变。
             if (project.hasProperty('difficultySelfTest')) {
@@ -117,6 +135,11 @@ neoForge {
             // 因此会占用服务端几分钟：逃跑、跨体型融合、融合满次数后进化各跑一段。
             if (project.hasProperty('crawlerSelfTest')) {
                 systemProperty 'spd.crawler.selfTest', 'true'
+            }
+            // 开发期用：血雨天气自检（见 weather/BloodRainSelfTest）。会自己在测试点铺一块感染地，
+            // 先干等 20 秒确认不长，再开一小时血雨确认疯长，最后验 /spd weather 的开关。
+            if (project.hasProperty('weatherSelfTest')) {
+                systemProperty 'spd.weather.selfTest', 'true'
             }
             // 让这次服务端去开一个全新的存档目录 run/<名字>（对应原版的 --world 参数）。
             // 有了它，跑「建世界选的档位生效了」这条结论就不必先删掉开发用的那个世界。

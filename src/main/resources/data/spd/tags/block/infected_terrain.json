@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "#spd:infectious_blocks",
+    "spd:hateful_grass_block",
+    "spd:hateful_dirt",
+    "spd:grudge_soil",
+    "spd:grudge_stigma",
+    "spd:grudge_eroded_rock",
+    "spd:grudge_marrow_log",
+    "spd:grudge_abyssal_deepslate",
+    "spd:grudge_abyssal_rock",
+    "spd:dark_gold_silt",
+    "spd:bloodmarrow_coral_block",
+    "spd:cyst",
+    "spd:grudge_flesh_jaw"
+  ]
+}

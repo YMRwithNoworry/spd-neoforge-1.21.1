@@ -83,6 +83,12 @@ public final class VfxEffects {
     public static final ResourceLocation NETWORK_DETONATION = id("network_detonation");
     public static final ResourceLocation NETWORK_SHARDS = id("network_shards");
 
+    /** 血雨天气（常驻环境层，由 weather/SpdBloodRain 驱动，不是技能）。 */
+    public static final ResourceLocation BLOOD_RAIN_OMEN = id("blood_rain_omen");
+    public static final ResourceLocation BLOOD_RAIN_DROPS = id("blood_rain_drops");
+    public static final ResourceLocation BLOOD_RAIN_MIST = id("blood_rain_mist");
+    public static final ResourceLocation BLOOD_RAIN_SPLASH = id("blood_rain_splash");
+
     private VfxEffects() {
     }
 
@@ -140,6 +146,10 @@ public final class VfxEffects {
         map.put(NETWORK_CORE, "神经网络·核心");
         map.put(NETWORK_DETONATION, "神经网络·全场爆发");
         map.put(NETWORK_SHARDS, "神经网络·碎片");
+        map.put(BLOOD_RAIN_OMEN, "血雨·天色压下来");
+        map.put(BLOOD_RAIN_DROPS, "血雨·雨幕");
+        map.put(BLOOD_RAIN_MIST, "血雨·贴地血雾");
+        map.put(BLOOD_RAIN_SPLASH, "血雨·落地溅射");
         return map;
     }
 }

@@ -18,6 +18,35 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const { PALETTE: C, A } = L;
 
+/**
+ * 血雨专用的发射体积：把盒子抬到玩家上方，粒子在世界空间里自由下落。
+ *
+ * <p>与技能的图层不同，血雨是<b>常驻环境层</b>：它跟着玩家走，但粒子一旦生成就留在世界里，
+ * 所以 simulationSpace 用 World（Local 会让雨滴跟着玩家"平移"，玩家一走雨就斜得不像雨）。
+ * Box 形状的尺寸走 ShapeSetting.scale，位置靠 position 抬高 —— 见 layers.js 的 shapeBox 注释。</p>
+ */
+const rainBox = (x, y, z, offsetY) => L.C({
+  position: P.fn3(P.constant(0, 'd'), P.constant(offsetY, 'd'), P.constant(0, 'd')),
+  rotation: P.fn3(0),
+  scale: P.fn3(P.constant(x, 'd'), P.constant(y, 'd'), P.constant(z, 'd')),
+  shape: L.C({ data: L.C({ emitFrom: L.Str('Volume') }), type: L.Str('box') }),
+});
+
+/** 雨滴：细长、竖直、被重力拽着往下掉（StretchedBillboard 把速度方向拉成条）。 */
+const rainDrop = (name, cfg) => L.particle(name, Object.assign({
+  looping: true,
+  simulationSpace: 'World',
+  startSpeed: P.constant(0.4),
+  startSize: [P.constant(0.06, 'd'), P.constant(0.06, 'd'), P.constant(0.06, 'd')],
+  startColor: P.color(P.rgb(...A(C.inkRed, 0.85))),
+  physics: P.toggle(true, { gravity: P.constant(-9.8), friction: P.constant(0.0) }),
+  colorOverLifetime: L.fadeInOut(C.inkRed, 0.8, 0.0),
+  renderer: P.rendererSettings({
+    slots: [L.liquidSlot()], layer: 'Translucent',
+    extra: { renderMode: 'StretchedBillboard', velocityScale: 0.9, lengthScale: 2.4, cull: false },
+  }),
+}, cfg));
+
 /** 所有技能 → 特效 id → 对象列表。 */
 const EFFECTS = {
 
@@ -681,7 +710,106 @@ const EFFECTS = {
     L.shards('net_shards', { durationTicks: 40, bursts: [{ time: 0, count: 90 }], lifetime: 34, speed: 7.0, size: 0.07, c: A(C.ink, 1), shape: L.shapeSphere(4.0, 1), maxParticles: 320 }),
     L.droplets('net_shard_drops', { durationTicks: 40, bursts: [{ time: 0, count: 70 }], lifetime: 44, speed: 5.0, size: 0.08, c: A(C.ink, 1), shape: L.shapeSphere(4.0, 1), maxParticles: 300 }),
   ],
+
+  // ------------------------------------------------------------------
+  // 11 血雨天气：常驻环境层（不是技能，由 weather/SpdBloodRain 驱动）
+  //    预兆 → 正雨 → 地面血雾 / 溅射，四份资源叠出"在血里淋着"的观感。
+  // ------------------------------------------------------------------
+  blood_rain_omen: () => [
+    // 天色先压下来：头顶一层几乎不动的暗红纱幕
+    L.particle('omen_veil', {
+      duration: 80, looping: true, maxParticles: 20,
+      emissionRate: 3,
+      startLifetime: P.constant(70, 'i'),
+      startSpeed: P.constant(0.5),
+      startSize: [P.constant(11.0, 'd'), P.constant(11.0, 'd'), P.constant(11.0, 'd')],
+      startColor: P.color(P.rgb(...A(C.inkRed, 0.55))),
+      simulationSpace: 'World',
+      shape: rainBox(40, 2, 40, 18),
+      colorOverLifetime: L.fadeInOut(C.ink, 0.4, 0.0),
+      renderer: P.rendererSettings({
+        slots: [L.liquidSlot()], layer: 'Translucent',
+        extra: { renderMode: 'Horizontal', cull: false },
+      }),
+    }),
+    // 第一滴血：稀疏、但每一滴都看得清
+    rainDrop('omen_first_drops', {
+      duration: 80, maxParticles: 200,
+      emissionRate: 30,
+      startLifetime: P.constant(30, 'i'),
+      startSize: [P.constant(0.09, 'd'), P.constant(0.09, 'd'), P.constant(0.09, 'd')],
+      shape: rainBox(26, 20, 26, 8),
+    }),
+  ],
+
+  blood_rain_drops: () => [
+    // 正雨：18×26×18 的柱体跟着玩家，粒子在世界空间下落
+    rainDrop('rain_drops_a', {
+      duration: 200, maxParticles: 620,
+      emissionRate: 190,
+      startLifetime: P.constant(30, 'i'),
+      shape: rainBox(26, 20, 26, 8),
+    }),
+    // 远景层：更小更淡、落得更慢，制造"雨幕有厚度"的纵深
+    rainDrop('rain_drops_far', {
+      duration: 200, maxParticles: 420,
+      emissionRate: 90,
+      startLifetime: P.constant(46, 'i'),
+      startSize: [P.constant(0.04, 'd'), P.constant(0.04, 'd'), P.constant(0.04, 'd')],
+      startColor: P.color(P.rgb(...A(C.ink, 0.6))),
+      colorOverLifetime: L.fadeInOut(C.ink, 0.5, 0.0),
+      shape: rainBox(46, 24, 46, 10),
+    }),
+  ],
+
+  blood_rain_mist: () => [
+    // 贴地血雾：低、宽、慢，负责"空气里全是血"的底子
+    L.particle('rain_mist_low', {
+      duration: 200, looping: true, maxParticles: 150,
+      emissionRate: 16,
+      startLifetime: P.constant(70, 'i'),
+      startSpeed: P.constant(0.25),
+      startSize: [P.constant(3.2, 'd'), P.constant(3.2, 'd'), P.constant(3.2, 'd')],
+      startColor: P.color(P.rgb(...A(C.inkRed, 0.4))),
+      simulationSpace: 'World',
+      shape: rainBox(24, 2.5, 24, 0.8),
+      colorOverLifetime: L.fadeInOut(C.inkRed, 0.3, 0.0),
+      renderer: P.rendererSettings({ slots: [L.liquidSlot()], layer: 'Translucent', extra: { cull: false } }),
+    }),
+  ],
+
+  blood_rain_splash: () => [
+    // 落地溅射：贴地一层小液滴，随机向上炸开后又被重力拽回
+    L.particle('splash_drops', {
+      duration: 200, looping: true, maxParticles: 260,
+      emissionRate: 110,
+      startLifetime: P.constant(11, 'i'),
+      startSpeed: P.constant(2.0),
+      startSize: [P.constant(0.05, 'd'), P.constant(0.05, 'd'), P.constant(0.05, 'd')],
+      startColor: P.color(P.rgb(...A(C.core, 0.9))),
+      simulationSpace: 'World',
+      shape: rainBox(20, 0.3, 20, 0.15),
+      physics: P.toggle(true, { gravity: P.constant(-9.8), friction: P.constant(0.0) }),
+      colorOverLifetime: L.fadeInOut(C.core, 0.9, 0.0),
+      renderer: P.rendererSettings({ slots: [L.liquidSlot()], layer: 'Translucent' }),
+    }),
+    // 溅起的白高光：极少量，让"打在血里"有亮点
+    L.particle('splash_sparkle', {
+      duration: 200, looping: true, maxParticles: 90,
+      emissionRate: 26,
+      startLifetime: P.constant(8, 'i'),
+      startSpeed: P.constant(1.4),
+      startSize: [P.constant(0.03, 'd'), P.constant(0.03, 'd'), P.constant(0.03, 'd')],
+      startColor: P.color(P.rgb(...A(C.white, 0.5))),
+      simulationSpace: 'World',
+      shape: rainBox(16, 0.3, 16, 0.15),
+      physics: P.toggle(true, { gravity: P.constant(-9.8), friction: P.constant(0.0) }),
+      colorOverLifetime: L.fadeInOut(C.white, 0.5, 0.0),
+      renderer: P.rendererSettings({ slots: [L.glowSlot()], layer: 'Translucent' }),
+    }),
+  ],
 };
+
 
 // ---------------------------------------------------------------------------
 

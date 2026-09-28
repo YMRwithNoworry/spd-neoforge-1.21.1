@@ -101,6 +101,42 @@ public final class VfxPostFx {
         REQUESTS.add(new Request(skill.id(), weight, pulseSpeed, origin, 0));
     }
 
+    /** 血雨在屏幕效果表里的条目 id（不是技能，所以用一个不可能与技能重名的前缀）。 */
+    private static final String RAIN_REQUEST_ID = "$spd:blood_rain";
+
+    /**
+     * 血雨：常驻、极缓的暗红压边。
+     *
+     * <p>走的是与技能同一套条目表，所以多技能同时开大时照样按权重融合、封顶 —— 血雨只是"一直存在的
+     * 那一条"，不会把玩家晃瞎（权重上限 0.55，比日蚀/领域还低）。</p>
+     */
+    public static void beginRain(float intensity) {
+        if (!VfxLayerConfig.isEnabled(VfxLayerConfig.LAYER_POST)) {
+            return;
+        }
+        for (Request request : REQUESTS) {
+            if (request.skillId.equals(RAIN_REQUEST_ID)) {
+                // 已经是常驻状态：把它从淡出里拉回来（服务端会周期性重发状态）
+                request.fading = false;
+                return;
+            }
+        }
+        if (REQUESTS.size() >= MAX_REQUESTS) {
+            return;
+        }
+        float weight = Math.min(0.55F, 0.28F + 0.22F * intensity);
+        REQUESTS.add(new Request(RAIN_REQUEST_ID, weight, 0.03F, Vec3.ZERO, 0));
+    }
+
+    /** 血雨结束：让它平滑淡出。 */
+    public static void stopRain() {
+        for (Request request : REQUESTS) {
+            if (request.skillId.equals(RAIN_REQUEST_ID)) {
+                request.fading = true;
+            }
+        }
+    }
+
     /** 技能结束：让对应的屏幕效果平滑淡出。 */
     public static void stopSkill(String skillId) {
         for (Request request : REQUESTS) {

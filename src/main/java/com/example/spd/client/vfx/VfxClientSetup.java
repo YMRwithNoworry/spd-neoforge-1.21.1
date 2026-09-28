@@ -1,6 +1,7 @@
 package com.example.spd.client.vfx;
 
 import com.example.spd.Spd;
+import com.example.spd.fx.BloodRainFxDispatcher;
 import com.example.spd.fx.SkillVfxDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,14 @@ public final class VfxClientSetup {
      * 如果限流或生命周期有问题，这里必然暴露（运行时数失控 / 卡帧 / 泄漏）。</p>
      */
     private static final int STRESS_INTERVAL = Integer.getInteger("spd.vfx.stress", 0);
+    /**
+     * 开发期血雨视觉自检：进世界后在本地强行打开血雨并截图（不走服务端）。
+     *
+     * <p>看的是三件事：雨够不够密、颜色会不会糊住视野、地面有没有溅射。截图落在
+     * {@code screenshots/blood-rain-t*.png}，同时按发射器打印真实粒子数。</p>
+     */
+    private static final boolean BLOOD_RAIN_SHOT =
+            Boolean.parseBoolean(System.getProperty("spd.vfx.bloodRainShot", "false"));
     /** 自检/压力模式共用的「进世界之后的 tick 数」，只用来定日志节奏。 */
     private static int tickClock;
     private static int selfTestTick;
@@ -60,9 +69,11 @@ public final class VfxClientSetup {
             return;
         }
         SkillVfxDispatcher.setHandler(VfxClientSetup::handleSkill);
+        BloodRainFxDispatcher.setHandler((active, intensity) -> BloodRainClient.setState(active, intensity));
         NeoForge.EVENT_BUS.addListener(VfxClientSetup::onClientTick);
         NeoForge.EVENT_BUS.addListener(VfxClientSetup::onRenderGui);
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unload) -> {
+            BloodRainClient.clear();
             VfxRuntime.clearAll();
             VfxClient.clear();
             VfxPostFx.clear();
@@ -80,7 +91,7 @@ public final class VfxClientSetup {
         if (minecraft.level == null) {
             return;
         }
-        boolean selfTest = !SELFTEST.isEmpty() || STRESS_INTERVAL > 0;
+        boolean selfTest = !SELFTEST.isEmpty() || STRESS_INTERVAL > 0 || BLOOD_RAIN_SHOT;
         if (minecraft.isPaused() && !selfTest) {
             return;
         }
@@ -91,9 +102,12 @@ public final class VfxClientSetup {
             minecraft.options.pauseOnLostFocus = false;
         }
         VfxClient.tick();
+        // 血雨：状态由服务端下发，这里只负责维持"跟着本地玩家"的雨幕。
+        BloodRainClient.tick();
         VfxPostFx.tick();
         runSelfTest(minecraft);
         runStressTest(minecraft);
+        runBloodRainShot(minecraft);
         // 每 20 tick 打一次「特效 id → 每个发射器实际粒子数」，排查粒子暴增 / 运行时泄漏用。
         if (selfTest && tickClock % 20 == 0) {
             VfxRuntime.debugDump("t" + tickClock);
@@ -203,6 +217,76 @@ public final class VfxClientSetup {
         }
     }
 
+    /**
+     * 开发期血雨视觉自检（{@code -Dspd.vfx.bloodRainShot=true}）。
+     *
+     * <p>本地直接打开血雨，不去麻烦服务端：这条自检只关心"雨长什么样"。第 40 tick 打开、
+     * 第 100 / 200 / 320 tick 各截一张（前奏 / 正雨 / 稳定后），第 400 tick 收工退出客户端，
+     * 这样 {@code runClient} 这个任务自己会结束。</p>
+     */
+    private static void runBloodRainShot(Minecraft minecraft) {
+        if (!BLOOD_RAIN_SHOT || minecraft.player == null) {
+            return;
+        }
+        if (tickClock == 25 && minecraft.level != null) {
+            // 诊断：世界里有"没有渲染器"的实体时，LevelRenderer 会在渲染时直接 NPE 崩客户端。
+            // 原版实体都有渲染器，所以这一定是某个模组实体没登记渲染器 —— 直接点名。
+            var dispatcher = minecraft.getEntityRenderDispatcher();
+            int bad = 0;
+            for (Entity entity : minecraft.level.entitiesForRendering()) {
+                if (dispatcher.getRenderer(entity) == null) {
+                    bad++;
+                    Spd.LOGGER.error("[spd-vfx] 无渲染器的实体：{} @ {}", 
+                            net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()),
+                            entity.position());
+                }
+            }
+            Spd.LOGGER.info("[spd-vfx] 实体渲染器诊断：{} 个实体没有渲染器（有的话上面已逐条点名）", bad);
+        }
+        if (tickClock == 40) {
+            // 夜里截图只能看到一片黑，判断不了颜色；正午才看得清"血"是不是血。
+            if (minecraft.level != null) {
+                minecraft.level.setDayTime(6000L);
+            }
+            var server = minecraft.getSingleplayerServer();
+            if (server != null) {
+                for (var level : server.getAllLevels()) {
+                    level.setDayTime(6000L);
+                }
+            }
+            Spd.LOGGER.info("[spd-vfx] 血雨自检：打开");
+            BloodRainClient.setState(true, 1.0F);
+        }
+        if (tickClock == 100 || tickClock == 200 || tickClock == 320) {
+            grabScreenshot("blood-rain-t" + tickClock);
+            VfxRuntime.debugDump("blood-rain-t" + tickClock);
+        }
+        if (tickClock == 150) {
+            // 回归测试：单人模式里集成服务端会从**服务端线程**直接请求本机播放（localOnly），
+            // 这里用一条后台线程模拟它。没做跨线程收敛之前，这里必然把客户端打成
+            // ConcurrentModificationException（VfxClient.tick 遍历时列表被改）。
+            Thread probe = new Thread(() -> {
+                Spd.LOGGER.info("[spd-vfx] 跨线程播放探针：开火");
+                com.example.spd.fx.SkillVfxDispatcher.play(
+                        "infection_burst", minecraft.player, Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO,
+                        1.0F, 4242L, false);
+            }, "spd-vfx-cross-thread-probe");
+            probe.setDaemon(true);
+            probe.start();
+        }
+        if (tickClock == 180) {
+            Spd.LOGGER.info("[spd-vfx] 跨线程播放探针：客户端仍然活着（演出 {} 个）", VfxClient.activeSkills());
+        }
+        if (tickClock == 360) {
+            Spd.LOGGER.info("[spd-vfx] 血雨自检：{}", BloodRainClient.describe());
+            BloodRainClient.setState(false, 1.0F);
+        }
+        if (tickClock == 400) {
+            Spd.LOGGER.info("[spd-vfx] 血雨自检：结束，退出客户端");
+            minecraft.stop();
+        }
+    }
+
     /** 截图时机（占技能总时长的比例）：蓄力 / 爆发 / 残留 三个阶段各一张。 */
     private static final float[] SHOT_PHASES = {0.35F, 0.62F, 0.88F};
 
@@ -228,14 +312,26 @@ public final class VfxClientSetup {
             float power,
             long seed,
             boolean stop) {
-        if (stop) {
-            VfxClient.stopSkill(skillId, caster);
-            VfxPostFx.stopSkill(skillId);
+        // 单人模式里集成服务端会把广播"本机直接播"一次（SkillVfxBroadcaster#localOnly），那是在
+        // **服务端线程**上调用进来的，而演出列表只有渲染线程在推进 —— 两个线程同时动一个 ArrayList
+        // 就是 ConcurrentModificationException（实测在真实存档里被怪放技能打崩过）。
+        // 这里统一改到客户端主线程执行，跨线程入口一次性收干净。
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!minecraft.isSameThread()) {
+            minecraft.execute(() -> handleSkill(skillId, caster, origin, direction, target, power, seed, stop));
             return;
         }
-        VfxSkill skill = com.example.spd.vfx.SpdVfxSkills.get(skillId);
+        // 技能 id 走网络时会带命名空间（"infection_chain" 被规范成 "minecraft:infection_chain"），
+        // 而编排表用的是不带命名空间的 id；不归一化的话多人游戏里所有技能都会"未知技能 id"被丢掉。
+        String id = skillId.startsWith("minecraft:") ? skillId.substring("minecraft:".length()) : skillId;
+        if (stop) {
+            VfxClient.stopSkill(id, caster);
+            VfxPostFx.stopSkill(id);
+            return;
+        }
+        VfxSkill skill = com.example.spd.vfx.SpdVfxSkills.get(id);
         if (skill == null) {
-            Spd.LOGGER.warn("[spd-vfx] 未知技能 id {}，忽略", skillId);
+            Spd.LOGGER.warn("[spd-vfx] 未知技能 id {}，忽略", id);
             return;
         }
         VfxClient.play(skill, new VfxClient.Context(
