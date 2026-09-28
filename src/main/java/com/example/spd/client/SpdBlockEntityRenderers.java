@@ -34,6 +34,9 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(
                 Spd.GRUDGE_REMAINS_CRAWLER.get(),
                 GrudgeRemainsCrawlerRenderer::new);
+        // 怨骸守卫者：渲染器早就写好了，但这里一直漏登记 —— 结果任何存档里只要有一只守卫者，
+        // 客户端渲染它时就会 EntityRenderDispatcher NPE 崩掉（实测：进存档第一帧就崩）。
+        event.registerEntityRenderer(Spd.GRUDGE_GUARDIAN.get(), GrudgeGuardianRenderer::new);
         event.registerEntityRenderer(
                 Spd.GRUDGE_FLESH_CHUNK.get(),
                 GrudgeFleshChunkRenderer::new);

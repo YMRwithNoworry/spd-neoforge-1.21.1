@@ -41,7 +41,8 @@ public final class VfxRuntime {
     /** 已经确认加载失败的资源，避免重复尝试。 */
     private static final Map<ResourceLocation, Boolean> MISSING = new HashMap<>();
 
-    private static final Deque<Handle> ACTIVE = new ArrayDeque<>();
+    /** 活动运行时。同样是并发安全集合：跨线程（服务端线程直接播本机特效）进来也不会撞坏遍历。 */
+    private static final List<Handle> ACTIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private VfxRuntime() {
     }
@@ -163,16 +164,13 @@ public final class VfxRuntime {
 
     /** 清理已经结束或已经失效的句柄。 */
     private static void sweep() {
-        Iterator<Handle> it = ACTIVE.iterator();
-        while (it.hasNext()) {
-            Handle handle = it.next();
-            if (!handle.isAlive()) {
-                if (!handle.dead) {
-                    handle.dead = true;
-                }
-                it.remove();
+        ACTIVE.removeIf(handle -> {
+            if (handle.isAlive()) {
+                return false;
             }
-        }
+            handle.dead = true;
+            return true;
+        });
     }
 
     /** 退出世界 / 切换维度时调用：销毁全部运行时。 */

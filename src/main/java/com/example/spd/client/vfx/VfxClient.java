@@ -21,7 +21,14 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class VfxClient {
 
-    private static final List<Run> RUNS = new ArrayList<>();
+    /**
+     * 正在演出的技能。
+     *
+     * <p>用 CopyOnWriteArrayList 而不是 ArrayList：单人模式里集成服务端会从<b>服务端线程</b>直接把
+     * 本机播放请求打进来（见 {@code VfxClientSetup#handleSkill} 的跨线程说明），而渲染线程每 tick 都在
+     * 遍历它。入口已经统一到主线程，这里再保一层，任何漏掉的跨线程调用也不会把客户端打崩。</p>
+     */
+    private static final List<Run> RUNS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private VfxClient() {
     }
@@ -59,18 +66,17 @@ public final class VfxClient {
         RUNS.add(new Run(skill, ctx));
     }
 
-    /** 客户端每 tick 推进所有演出。 */
+    /**
+     * 客户端每 tick 推进所有演出。
+     *
+     * <p>用 {@code removeIf} 而不是迭代器 + {@code it.remove()}：RUNS 现在是并发安全集合，
+     * 它的迭代器是快照、<b>不支持移除</b>（实测会抛 UnsupportedOperationException 把客户端打崩）。</p>
+     */
     public static void tick() {
         if (RUNS.isEmpty()) {
             return;
         }
-        Iterator<Run> it = RUNS.iterator();
-        while (it.hasNext()) {
-            Run run = it.next();
-            if (!run.tick()) {
-                it.remove();
-            }
-        }
+        RUNS.removeIf(run -> !run.tick());
     }
 
     /** 退出世界时清空。 */
