@@ -9,10 +9,10 @@
     "water_color": 2697513,
     "water_fog_color": 1052688,
     "music": {
-      "sound": "minecraft:music.overworld.forest",
-      "min_delay": 12000,
-      "max_delay": 24000,
-      "replace_current_music": false
+      "sound": "spd:music.grudge_grove",
+      "min_delay": 0,
+      "max_delay": 0,
+      "replace_current_music": true
     },
     "particle": {
       "options": { "type": "minecraft:ash" },
@@ -35,7 +35,7 @@
     ["spd:hateful_dirt_ore", "minecraft:ore_gravel", "minecraft:ore_granite_upper", "minecraft:ore_granite_lower", "minecraft:ore_diorite_upper", "minecraft:ore_diorite_lower", "minecraft:ore_andesite_upper", "minecraft:ore_andesite_lower", "minecraft:ore_tuff", "spd:ore_coal_upper", "spd:ore_coal_lower", "spd:ore_iron_upper", "spd:ore_iron_middle", "spd:ore_iron_small", "spd:ore_gold", "spd:ore_gold_lower", "spd:ore_redstone", "spd:ore_redstone_lower", "spd:ore_diamond", "spd:ore_diamond_medium", "spd:ore_diamond_large", "spd:ore_diamond_buried", "spd:ore_lapis", "spd:ore_lapis_buried", "spd:ore_copper", "minecraft:underwater_magma", "minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel", "spd:scarlet_grudge_ore", "spd:hateful_iron_ore", "spd:hateful_gold_ore", "spd:hateful_redstone_ore", "spd:hateful_lapis_ore", "spd:hateful_diamond_ore", "spd:hateful_emerald_ore"],
     [],
     ["minecraft:spring_water", "minecraft:spring_lava"],
-    ["spd:grudge_grove_trees", "spd:grudge_grove_shrine_patch", "spd:grudge_grove_plants", "spd:grudge_grove_short_grass", "spd:grudge_grove_thorns", "spd:grievewraith_nest"],
+    ["spd:grudge_grove_trees", "spd:grudge_grove_shrine_patch", "spd:grudge_grove_plants", "spd:grudge_grove_short_grass", "spd:grudge_grove_thorns", "spd:grudge_grove_vines", "spd:grievewraith_nest"],
     ["minecraft:freeze_top_layer"]
   ],
   "has_precipitation": true,

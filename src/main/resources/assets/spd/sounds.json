@@ -34,5 +34,13 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "music.grudge_grove": {
+    "sounds": [
+      {
+        "name": "spd:music/grudge_grove",
+        "stream": true
+      }
+    ]
   }
 }

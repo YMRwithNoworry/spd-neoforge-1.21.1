@@ -39,6 +39,17 @@ public final class SpdSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_DEATH =
             register("entity.grievewraith.death");
 
+    /**
+     * 怨林群系的环境音乐（循环播放）。
+     *
+     * <p>1.21 里声音事件是<b>注册表</b>（{@code minecraft:sound_event}），不是只写 sounds.json 就有的：
+     * 群系 JSON 的 {@code effects.music.sound} 指向的是一个注册表 id，服务端加载群系时也要解析得到它
+     * ——只加 sounds.json 的话注册表里没有这一项，群系直接解析失败，世界都进不去（实测踩过）。
+     * sounds.json 那份只负责把事件映射到 .ogg 文件。</p>
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_GRUDGE_GROVE =
+            register("music.grudge_grove");
+
     private SpdSounds() {
     }
 
