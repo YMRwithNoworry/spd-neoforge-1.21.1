@@ -64,8 +64,7 @@
 - **雨里的感染地形会疯长**：怨缠藤一节一节往上窜（平时 30 秒才长一格），怨恨草把周围的怨恨土更快吃成草，
   细怨草 / 短怨草 / 怨棘 / 怨痕会往旁边扩散。**只有感染地形上的模组植物**会这样 —— 判定看脚下是不是感染方块，
   或者你人是不是站在怨林 / 怨渊海里。
-- 血雨的视觉是 Photon2 实时粒子：天色压下来的纱幕、正面雨幕、贴地血雾、落地溅射，屏幕边缘会压一层暗红。
-  粒子跟着你走，但已经落下的雨滴留在世界里。
+- 血雨**没有粒子表现**（原来的 Photon2 雨幕已随整套特效移除）：开始与结束时会在聊天栏提示一句，进服时若正在下雨也会补一句。
 ## 生存流程概览
 
 1. 挖掘“遗恨”获得“留痕”，两个留痕可制作一个“怨骨柄”。
@@ -443,11 +442,11 @@
 
 **凝视的 AI 旗标**：`GazeGoal` **故意不声明 `Goal.Flag.LOOK`**。声明了就会把 `MeleeAttackGoal`（需要 MOVE + LOOK）永久挡在门外——凝视只要有目标就一直满足 `canUse`，LOOK 旗标被长期占用，而 `GoalSelector` 只允许优先级更高的目标抢占旗标，`MeleeAttackGoal` 优先级更低，于是永远无法启动，表现就是**只会闪现/处决、从不近战**。凝视是并行的被动行为，直接调 `LookControl` 即可。
 
-**眼中的恨火（Photon2）**：眼睛位置由模型几何量得（头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位；但头和 cube 都带 22.5° 的 X 轴旋转，最终眼睛中心在脚底上方约 3.10 格、身前约 0.84 格，再留约 0.1 格前向余量避免与脸部三角面深度打架，两眼左右各偏 0.16 格）。这里**不用原版粒子**，而是用 **Photon2** 这个 GPU 粒子/特效引擎：给每只眼睛各挂一个 `EntityEffectExecutor`——Photon2 专为模组提供的“把特效钉在实体上”的 API，它会把特效根节点固定在 `entity.getEyePosition()` 上并按 `AutoRotate.LOOK` 跟随视线旋转。两眼的世界坐标偏移由我们自己每 tick 写入（`offset` 是世界轴对齐的、不随实体旋转，所以必须按朝向算），并乘上 `getScale()` 以适配觉醒态的 1.5 倍体型。表现分两档：平时只是暗红的余烬（缩放 0.85），一旦凝视锁定就烧起来（缩放 1.0），配合已有的 `grudge_gaze` 屏幕扭曲与凝视音效形成“被盯上”的压迫感。特效资源是 `assets/spd/fx/hatefire_eyes.fx`（常驻余烬）与 `hatefire_eyes_flare.fx`（**点燃瞬间的一次性爆燃**，锁定开始时每只眼睛放一次——这一次“突然烧起来”是压迫感的关键）。格式是 Photon2 自己的 **gzip 压缩 NBT**，正常应由它的编辑器导出；这两个文件是**离线生成**的：用 Photon2 自己的序列化 API 构造后写盘，再按 `FXHelper.loadFX` 的同一条路径（`NbtIo.readCompressed` + `FX.deserializeNBT`）读回校验过，独立复核也确认了根标签、关键字段与贴图引用。粒子贴图用的是 Photon2 自带的 `photon:textures/particle/circle.png`（柔边白色圆点），没有新增任何美术素材。若文件缺失，代码只在日志里警告一次并安静跳过，不会崩游戏。
+**眼中的恨火（原 Photon2 特效，已移除）**：怨骸末影的眼睛位置由模型几何量得（头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位；头和 cube 都带 22.5° 的 X 轴旋转，最终眼睛中心在脚底上方约 3.10 格、身前约 0.84 格，两眼左右各偏 0.16 格）。这里原本用 Photon2 在两只眼睛上各挂一个常驻特效（平时是暗红余烬、凝视锁定时点燃）——该特效现已随整套 Photon2 一起移除，凝视时只剩音效与“怨念侵蚀”的屏幕扭曲。这段几何数据保留下来是因为它是模型事实，将来若要用原版粒子重做眼睛高亮可以直接用。
 
 **怨恨凝视**（核心机制，把原版“不要看它”反转成“玩家盯住它才会挨打”）：怨骸末影默认对玩家中立，不会因为看见玩家就开打。它靠两个行为目标把对视演出来——`SeekGazeGoal` 每 20 tick 重算一次「玩家视线正中央」的落点：玩家此刻没在看它时就直接**闪现**过去（落点优先取视线正前方约 4 格处站得住的地面格；玩家在飞、或正对着一堵墙时退为视线上的一个点，由原版 `randomTeleport` 自己往下贴到最近的地面），闪现落位后立刻 `lookAt(..., 360, 360)` 转身正对玩家，原地留一块怨渍块并播闪现音效；只有落点被判为不安全时才退回「走过去」的老逻辑。**玩家躲视线也没用**：它每秒都会再闪回你眼前 —— 这就是「它会一直尝试与我对视」。`GazeGoal` 每 2 tick 做一次「玩家是否正在看我」的双向判定（固定 41° 视线锥 + 「玩家→它」「它→玩家」两次射线），并累计玩家已经看了它多久；对视期间它站定不动（任何走位 / 闪现都只会把自己带出玩家视线、把计时打回 0）。
 
-节奏：对上眼第 1 tick 播凝视音效并点亮红眼（客户端 Photon2 特效）；随后逐级挂上「怨念侵蚀」（掉血 + 屏幕血红扭曲，等级一路爬到 IV），侵蚀的起步与加深节奏随难度变化；**盯满该难度要求的时长**（普通 5 秒、超简单 3 秒、最难档 10 秒，见《SPD 难度》）时把玩家设为目标并立刻**处决闪现**（瞬移到背后，14 点伤害 + 3 秒「心智侵蚀」），此后按普通近战追杀。
+节奏：对上眼第 1 tick 播凝视音效；随后逐级挂上「怨念侵蚀」（掉血 + 屏幕血红扭曲，等级一路爬到 IV），侵蚀的起步与加深节奏随难度变化；**盯满该难度要求的时长**（普通 5 秒、超简单 3 秒、最难档 10 秒，见《SPD 难度》）时把玩家设为目标并立刻**处决闪现**（瞬移到背后，14 点伤害 + 3 秒「心智侵蚀」），此后按普通近战追杀。
 
 打断规则（四条都是踩过的坑）：
 
@@ -929,8 +928,8 @@ spd:infectious_materials
 
 - **SPD 难度系统**（见《SPD 难度》）：难度本身是 `difficulty/SpdDifficulty` 一个枚举，五档的九个数值全写在那里，是唯一真相来源；存档写在主世界的 `data/spd_difficulty.dat`（`difficulty/SpdDifficultyState`，普通档 = 加难度之前的源码数值，所以旧存档不受影响）。消费点在 `difficulty/SpdDifficultyEvents`（怪物属性缩放 / 自然生成率 / 建世界接管档位）与怨骸转化、爬噬者融合、怨骸末影对视三处。**建世界界面那一行是唯一一处 mixin**：原版没给模组留扩展点，`CreateWorldScreen$GameTab` 是包内私有的内部类，只能在它构造完成时自己加一行（`client/mixin/*`，配置里只登记在 `client` 列表，专用服务器不加载；布局字段在父类上，所以另有一个 `GridLayoutTabAccessor` 接口 mixin）。客户端选的档位通过 `difficulty/SpdDifficultySetup` 这个静态交接棒传给服务端，并且只有「存档里本来没有难度数据 **且** 原版触发 `CreateSpawnPosition`（只在新世界）」时才消费，因此读旧存档永远不会被误改。
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
-- **Photon2**（`com.lowdragmc.photon:photon-neoforge-1.21.1`，LowDragMC 的 GPU 粒子/特效引擎）作为**必需依赖**声明在 `neoforge.mods.toml` 里、`side="CLIENT"`（专用服务器不需要装）。2.2.6 的 POM 依赖的正是本项目已在用的 ldlib2 2.2.35，不会拉进第二份 LDLib2；它自己还要求 kilagraph ≥ 21.1.0.14。红眼特效是纯客户端的，所以通用代码里**不出现任何 Photon2 类的引用**：实体只通过 `com.example.spd.fx.EyeFxDispatcher` 转发，真正的实现 `client/GrievewraithEyeFx` 在 `FMLClientSetupEvent` 里把处理函数注册进去——否则专用服务器在链接实体方法时就会去找只有客户端的 Photon2 类。
-- **已知不兼容（particle_core）**：`particle_core` 这个性能模组的 Particle mixin 会直接读 vanilla 的 `Particle.level` **字段**，而 Photon2 的 `FXObject` 覆写了 `setLevel/getLevel`、把 level 存在自己的 `realLevel` 字段里，vanilla 那个字段因此**始终是 null** → 粒子引擎 tick 时抛 `NullPointerException`（崩溃点 `particle_core_getCachedState`）。这是 **Photon2 与 particle_core 的冲突**，任何 Photon2 特效都会触发，不是本模组集成方式的问题。为免每次被凝视都把客户端崩掉，检测到 `particle_core` 时会**自动禁用红眼特效**并在日志里写明原因；玩家移除 particle_core 后特效自动恢复。
+- **Photon2 已移除**：模组曾经用它做技能特效、红眼与血雨雨幕（连同 com.lowdragmc.photon 依赖、53 份 .fx 资源与离线生成器 tools/fxgen 一起删掉了）。现在剩下的“表现”只有原版粒子（ServerLevel#sendParticles）、音效与状态同步；通用代码里不再引用任何客户端特效库。
+- **particle_core 冲突已成历史**：那个性能模组曾与 Photon2 冲突（它直接读 vanilla 的 Particle.level 字段，而 Photon2 把 level 存在自己的 realLevel 里 → NPE）。Photon2 移除后这条冲突不再存在，装不装 particle_core 都可以。
 - **模组生物默认敌视非模组生物**：除**怨骸爬噬者**（它是吃尸体与掉落物的食腐生物，不加这项敌意，反而会用同一套判定**躲开**非模组活体，见《怨骸爬噬者 · 行为基调》）外，模组的全部怪物（怨骸僵尸 / 怨烬尸壳 / 怨渊溺尸 / 怨蚀蠹虫 / 怨骸守卫者 / 怨骸末影及其觉醒态）都会主动攻击**所有非 `spd` 命名空间的生物**——按用户要求**包括牛、羊、猪、村民等被动生物**。共用的判定与目标写在 `entity/ai/SpdPrey`（命名空间判定 + `isValidPrey`）与 `entity/ai/SpdPreyTargetGoal`。后者**没有**用原版的 `NearestAttackableTargetGoal`：那条路要经过 `TargetingConditions` 的战斗条件（`canAttack` / `canAttackType` / `!isAlliedTo`）与旗标抢占，而这些规则本是为“同类不互殴 / 打不了恶魂”设计的，与“模组外一切都是猎物”相反，出问题时也难以定位。现在它自己实现最小逻辑——每 20 tick 用谓词做一次实体查询，把最近的猎物直接 `setTarget` 下去，之后交给该生物**原有的近战行为目标**去追打（那些行为目标本来就只看 `getTarget()`，与目标是怎么选出来的无关）。为避免抢掉原有智能：生物已有存活目标时完全不动（玩家/村民/铁傀儡优先）、一次赋值后立即结束（只短暂占用 TARGET 旗标）、搜索距离取 `min(FOLLOW_RANGE, 16)` 格、垂直只查 8 格；并用实体 id 做相位错开，避免同批刷出的怪在同一 tick 一起查询实体。
 - **击杀转化为怨骸爬噬者**：上述模组生物击杀非模组生物时，会在尸体位置**额外**长出一只**一阶**（tier 1，与血肉碎块重新聚合时一致）怨骸爬噬者，并播放一套 SCULK 粒子与音效。规则写在 `entity/GrudgeConversionEvents`（`LivingDeathEvent`，事件驱动、无每 tick 扫描）：击杀者必须是 `spd` 的 `Mob`，受害者必须是非 `spd` 的 `Mob` 且**永远不包括玩家**；**不取消事件、掉落照常**（该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有）。为避免刷怪场把实体数量无限叠高，尸体周围 32 格内已有若干只爬噬者时不再继续转化，这个上限**按难度取**（普通 16、有点难 32、最难档 64；超简单档为 0 = 整条转化链关掉），见《SPD 难度》；普通战斗不受影响。因为 `LivingEntity#handleEntityEvent` 在客户端也会调用 `die()`，入口处挡掉了客户端，否则会凭空生成实体。
 - 配方查看器适配只针对反应釜：其加工表硬编码在 `DarkErosionReactionVesselBlockEntity` 中，没有原版 `RecipeType`，所以由 `com.example.spd.compat.emi` 下的 `@EmiEntrypoint` 插件手动登记 EMI 类别与配方（数据源直接复用方块实体的公开常量与 `oreOutputs()`，避免第二份硬编码漂移）。EMI 为 `compileOnly` + 开发期 `localRuntime`，并在 `neoforge.mods.toml` 里声明为 `optional` / `CLIENT`。

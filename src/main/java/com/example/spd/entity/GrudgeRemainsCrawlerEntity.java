@@ -7,7 +7,6 @@ import com.example.spd.difficulty.SpdDifficultyState;
 import com.example.spd.effect.GrudgeInjectionEffect;
 import com.example.spd.entity.ai.DevourCarrionGoal;
 import com.example.spd.entity.ai.FleeForeignCreaturesGoal;
-import com.example.spd.vfx.SpdVfxTriggers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -545,8 +544,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
         server.addFreshEntity(evolved);
 
-        // 新身体在"血肉重构"的演出里成型（与觉醒态挨重击时的再生同一套特效），再接爆发音效与粒子。
-        SpdVfxTriggers.cast(evolved, SpdVfxTriggers.FLESH_RECONSTRUCTION, 1.0F);
+        // 新身体在原地成型：粒子与音效照旧（Photon2 的"血肉重构"演出已按需求移除）。
         server.sendParticles(
                 ParticleTypes.SCULK_SOUL, this.getX(), this.getY() + 0.4D, this.getZ(), 60, 0.6D, 0.4D, 0.6D, 0.05D);
         server.sendParticles(

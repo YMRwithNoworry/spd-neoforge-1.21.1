@@ -8,7 +8,6 @@ import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
 import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.entity.ai.SpdPreyTargetGoal;
-import com.example.spd.fx.EyeFxDispatcher;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import java.util.List;
@@ -377,9 +376,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         super.tick();
         if (this.level().isClientSide) {
             spawnAmbientParticles();
-            // 红眼特效：经 EyeFxDispatcher 间接转发给客户端的 Photon2 实现，
-            // 这样通用代码里不会出现任何客户端类引用（专用服务器不会去找 Photon2 的客户端类）。
-            EyeFxDispatcher.dispatch(this);
+            // 红眼特效（Photon2）已按需求整体移除，客户端只剩原版粒子与音效。
             return;
         }
         if (this.roarTicks > 0) {
@@ -468,9 +465,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         }
         this.roarTicks = 30;
-        // 处决是「感染爆发」最适合的载体：瞬移到背后 + 高额伤害的那一瞬间，
-        // 让客户端播一次完整的预兆→蓄力→爆发→残留演出。
-        com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.INFECTION_BURST, 1.0F);
+        // 处决的「感染爆发」技能演出随 Photon2 一起移除，伤害与效果照旧。
         target.hurt(this.damageSources().mobAttack(this), EXECUTE_DAMAGE);
         target.addEffect(new MobEffectInstance(
                 Spd.MIND_EROSION, MindErosionEffect.DURATION_TICKS, 0, false, true, true));
@@ -497,17 +492,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     private void setGazing(boolean value) {
-        boolean was = isGazing();
         this.entityData.set(DATA_GAZING, value);
-        // 凝视是「Boss 只是看着你」的演出：开始/结束各发一次事件，客户端的眼睛特效与
-        // 屏幕边缘的极轻微变化由 Photon2 与客户端后处理负责，服务端只广播事实。
-        if (value != was) {
-            if (value) {
-                com.example.spd.vfx.SpdVfxTriggers.gazeStart(this);
-            } else {
-                com.example.spd.vfx.SpdVfxTriggers.gazeStop(this);
-            }
-        }
+        // DATA_GAZING 仍然同步给客户端（它记录"这只末影正在对视"这个事实），
+        // 原先消费它的红眼 Photon2 特效已按需求移除，现在没有客户端消费者。
     }
 
     // ---------- 对视：候选玩家与「玩家是否在看我」 ----------
@@ -763,10 +750,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             living.hurt(this.damageSources().mobAttack(this), DIVE_SHOCKWAVE_DAMAGE);
         }
         server.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.2D, this.getZ(), 8, 1.0D, 0.2D, 1.0D, 0.05D);
-        // 俯冲落地 = 一次贴地冲击：黑潮的「爬行 → 抬升 → 拍击」正好对上这个动作。
-        com.example.spd.vfx.SpdVfxTriggers.cast(
-                this, com.example.spd.vfx.SpdVfxTriggers.BLACK_TIDE, 1.0F,
-                target.position());
+        // 俯冲落地的「黑潮」演出随 Photon2 一起移除，冲击波伤害与怨痕沉积照旧。
         depositStigma(3 + this.random.nextInt(2));
         if (getVariant() == VARIANT_ASHEN) {
             BlockPos center = this.blockPosition();

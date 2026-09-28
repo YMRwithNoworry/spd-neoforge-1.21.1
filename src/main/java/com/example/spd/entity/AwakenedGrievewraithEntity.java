@@ -136,14 +136,9 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         if (wantsField == this.hasGrudgeField) {
             return;
         }
+        // 怨恨领域的 Photon2 演出（含屏幕后处理）已按需求整体移除；
+        // hasGrudgeField 仍然记录"领域已展开"这个状态，玩法判定不受影响。
         this.hasGrudgeField = wantsField;
-        if (wantsField) {
-            com.example.spd.vfx.SpdVfxTriggers.cast(
-                    this, com.example.spd.vfx.SpdVfxTriggers.HATRED_FIELD, 1.0F);
-        } else {
-            com.example.spd.vfx.SpdVfxTriggers.stop(
-                    this, com.example.spd.vfx.SpdVfxTriggers.HATRED_FIELD);
-        }
     }
 
     /** 怨恨领域当前是否已经展开（避免每 tick 重复广播开始/结束）。 */
@@ -174,11 +169,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         int wanted = ratio <= 0.30F ? 2 : ratio <= 0.60F ? 1 : 0;
         if (wanted > bossPhase) {
             bossPhase = wanted;
-            if (wanted == 1) {
-                com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.BLACK_ECLIPSE, 1.0F);
-            } else {
-                com.example.spd.vfx.SpdVfxTriggers.cast(this, com.example.spd.vfx.SpdVfxTriggers.NEURAL_NETWORK, 1.15F);
-            }
+            // 阶段转换的「黑色日蚀 / 神经网络」演出随 Photon2 移除，只留咆哮音效。
             playWraithSound(SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 0.5F);
         }
     }
@@ -194,8 +185,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !this.level().isClientSide && amount >= 6.0F && reconstructionCooldown <= 0) {
             reconstructionCooldown = RECONSTRUCTION_COOLDOWN_TICKS;
-            com.example.spd.vfx.SpdVfxTriggers.cast(
-                    this, com.example.spd.vfx.SpdVfxTriggers.FLESH_RECONSTRUCTION, 1.0F);
+            // 「血肉重构」演出随 Photon2 移除，这里只保留冷却（数值与节奏不变）。
         }
         return hurt;
     }
@@ -279,10 +269,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         }
         playWraithSound(SoundEvents.ENDERMAN_SCREAM, 1.2F, 0.5F);
-        // 觉醒态的收割 = Boss 级远程演出：背后触手展开 → 锁定 → 齐射 → 命中。
-        // 服务端只负责广播，命中判定仍由下面的 damage 决定。
-        com.example.spd.vfx.SpdVfxTriggers.cast(
-                this, com.example.spd.vfx.SpdVfxTriggers.INFECTION_SPEARS, 1.15F, target.position().add(0.0, target.getBbHeight() * 0.5, 0.0));
+        // 收割的「感染之矛」演出随 Photon2 移除；命中与伤害仍由下面这段决定。
         // 格挡可以减免，否则吃满无视护甲的魔法伤害。
         float damage = target.isBlocking() ? REAP_BLOCKED_DAMAGE : REAP_DAMAGE;
         target.hurt(this.damageSources().indirectMagic(this, this), damage);
