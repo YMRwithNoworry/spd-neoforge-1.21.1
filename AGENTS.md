@@ -16,6 +16,7 @@
 |---|---|
 | `src/main/java/com/example/spd` | 主体（方块/物品/实体/效果/世界生成…） |
 | `src/main/java/com/example/spd/client` | **纯客户端**渲染（实体模型/渲染器/音效自检） |
+| `src/main/java/com/example/spd/client/weather` | 血雨视觉（雨丝渲染 / 雾 / 天空罩层 / 压边 / 雨声，全走原版 API） |
 | `src/main/java/com/example/spd/weather` | 血雨天气（服务端状态、指令、感染地形疯长、自检） |
 | `src/main/java/com/example/spd/sound` | 音效事件注册（1.21 里声音事件是注册表项，必须代码注册） |
 | `tools/check-dist-safety.js` | 「通用代码不得引用客户端类」的守门人 |

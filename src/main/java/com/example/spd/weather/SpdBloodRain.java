@@ -1,6 +1,7 @@
 package com.example.spd.weather;
 
 import com.example.spd.Spd;
+import com.example.spd.network.BloodRainPayload;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 血雨天气的服务端权威状态（通用代码，不认识 Photon2）。
@@ -46,6 +48,8 @@ public final class SpdBloodRain {
     private static final int MIN_GAP_TICKS = 3 * 60 * 20;
     /** 周期性重发状态：客户端掉包或中途换维度也能自愈。 */
     private static final int RESYNC_INTERVAL_TICKS = 200;
+    /** 雨幕强度倍率（客户端据此缩放雨量、雾气、音效与屏幕压边）。 */
+    private static final float INTENSITY = 1.0F;
     /** 开始时给主世界玩家的一行提示。 */
     private static final Component START_MESSAGE = Component.literal(
             "血雨开始下起来了 —— 感染地形上的植物会疯狂生长（/spd weather 查看状态）");
@@ -194,24 +198,32 @@ public final class SpdBloodRain {
     // ---------- 通知 ----------
 
     /**
-     * 把天气变化告诉主世界里的玩家。
+     * 把天气变化告诉主世界里的玩家：一行文字 + 一个状态包。
      *
-     * <p>血雨原本还有一层 Photon2 雨幕（客户端表现），那套特效已经整体移除；天气本身仍然是一个会改变
-     * 玩法的世界事件（感染地形疯长），所以至少要有一行文字提示，否则玩家只会觉得植物莫名其妙地乱长。</p>
+     * <p>服务端只说"在下 / 不下了"，雨长什么样全在客户端算（见 {@code client/weather}）——
+     * 每个客户端只画自己身边那一块，因此不需要坐标、也不需要谁来触发。</p>
      */
     private static void broadcast(MinecraftServer server, boolean state) {
         Component message = state ? START_MESSAGE : STOP_MESSAGE;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level().dimension().equals(Level.OVERWORLD)) {
                 player.sendSystemMessage(message);
+                send(player, state);
             }
         }
     }
 
-    /** 进服 / 换维度时补一句当前天气（不在主世界的玩家不打扰）。 */
+    /** 进服 / 换维度时补发当前状态（不在主世界的玩家收到的是"没在下"）。 */
     private static void push(ServerPlayer player) {
-        if (active && player.level().dimension().equals(Level.OVERWORLD)) {
+        boolean inOverworld = player.level().dimension().equals(Level.OVERWORLD);
+        if (active && inOverworld) {
             player.sendSystemMessage(START_MESSAGE);
         }
+        send(player, active && inOverworld);
+    }
+
+    /** 把状态发给一个客户端。 */
+    private static void send(ServerPlayer player, boolean state) {
+        PacketDistributor.sendToPlayer(player, new BloodRainPayload(state, INTENSITY));
     }
 }

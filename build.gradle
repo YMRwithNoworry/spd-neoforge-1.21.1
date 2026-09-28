@@ -72,6 +72,15 @@ neoForge {
                     programArgument project.property('clientWorld')
                 }
             }
+            // 开发期用：血雨视觉自检（见 client/weather/BloodRainClientSelfTest）。进世界后本地打开血雨，
+            // 第 100/200/320 tick 各截一张图到 run/screenshots/，第 400 tick 自己退出。
+            if (project.hasProperty('rainShot')) {
+                systemProperty 'spd.weather.rainShot', 'true'
+                if (project.hasProperty('clientWorld')) {
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('clientWorld')
+                }
+            }
             // 开发期用：难度系统自检（见 difficulty/SpdDifficultySelfTest 与 client/SpdDifficultyClientSelfTest）。
             // 客户端这一侧会自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变。
             if (project.hasProperty('difficultySelfTest')) {

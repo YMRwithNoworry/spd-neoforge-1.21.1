@@ -38,6 +38,7 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 | `runClient -PdifficultySelfTest` | 难度自检。客户端侧自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变，然后自己退出 |
 | `runServer -PdifficultySelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 难度自检。服务端侧预置一个非默认档再启动（**只有全新存档才能验证「建世界选的档位生效」这一条**，所以配 `-PspdWorld` 让它去开 `run/<存档名>`，不必删掉开发用的那个世界），然后逐条打印：难度读回、改档、怪物属性缩放、自然生成率的两个方向，最后强制落盘 |
 | `runServer -PcrawlerSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 爬噬者行为自检（`entity/CrawlerSelfTest`）。真的让实体 tick 出来跑四段：不主动攻击 + 躲避模组外生物、只躲模组外的、一阶 + 二阶融合成三阶且体型变大、融合满次数后随机进化。约 3 分钟 |
+| `runClient -PrainShot -PclientWorld=<存档名>` | 血雨视觉自检（`client/weather/BloodRainClientSelfTest`）。进世界后本地强行打开血雨，第 100/200/320 tick 各截一张图到 `run/screenshots/blood-rain-t*.png`，第 400 tick 自己退出 |
 | `runClient -PmusicSelfTest -PclientWorld=<存档名>` | 怨林环境音乐自检（`client/SpdMusicSelfTest`）。验群系 `effects.music` 接对没有、用游戏自己的 JOrbis 把整个 .ogg 解一遍、再真的播一次看引擎里有没有它 |
 | `runServer -PvineSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 怨缠藤野外生成率自检（`worldgen/VineWorldGenSelfTest`）。用 `/locate biome` 那套接口找最近的怨林，再数 3×3 区块里长出了多少根藤、落点是否都合法 |
 | `runServer -PweatherSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 血雨天气自检（`weather/BloodRainSelfTest`）。自己在测试点铺一块感染地种一根怨缠藤，先干等 20 秒确认不长，再开一场血雨确认疯长；同时验对照点（非感染地形）不疯长、`/spd weather` 开关生效 |
@@ -133,9 +134,13 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 - **服务端权威**：`weather/SpdBloodRain` 自己抽签、自己计时（平均二十分钟一场、每场 2～5 分钟、结束后静默 3 分钟，
   雷暴时概率提高）。**瞬时状态而不是存档属性**——服务器重启重新抽签，这点与难度系统刻意相反。
   手动控制：`/spd weather status|bloodrain [秒]|clear`（改档需要权限 2）。
-- **玩家看到什么**：雨幕（Photon2）已随整套特效移除，现在天气变化只在开始/结束时给主世界的玩家发一行提示
-  （`SpdBloodRain` 里的 `START_MESSAGE` / `STOP_MESSAGE`），进服或换维度时会补一句。它仍然是一个会改变玩法的
-  世界事件（见下面的疯长），所以提示是必要的——否则玩家只会觉得植物莫名其妙地乱长。
+- **客户端表现**（`client/weather`，纯原版渲染，不依赖任何特效库）：服务端只发一个 `BloodRainPayload`（在下 /
+  强度），客户端自己算整场雨 —— `BloodRainRenderer` 在摄像机周围模拟上千滴"下落线段"（随机长短粗细、帧间插值、
+  风会缓慢转向并偶尔阵风），落到地面换成溅射粒子后回到天上；屋顶/洞里的雨滴不画（生成时查这一列能不能看见天），
+  进屋就自然没雨。`BloodRainAtmosphere` 负责"压抑"：雾换成极暗的干血色并把远处收近、天空阶段之后盖一层暗红罩层
+  （只压天不糊地：它在 `AFTER_SKY` 阶段画，会被之后的地形覆盖）、GUI 阶段画一圈只压边缘的脉动压边。
+  `BloodRainSound` 复用原版雨声但压到 0.72 倍速循环播放（低八度听起来像雨压在天上），偶尔滚一声很轻的闷雷。
+  开始/结束还会给主世界玩家发一行提示，进服或换维度补一句。
 - **疯长**：`weather/BloodRainGrowth` 在血雨期间每秒在玩家周围采样，命中**感染地形**上的模组植物才催一次。
   藤蔓直接调 `GrudgeEntanglingVineBlock.growOne(...)`（爬完最上面那一节再长一格）；感染草调它自己的 `randomTick`
   加速蔓延；其它植物按概率往旁边扩散一株。**不要**用 `level.scheduleTick(pos, vine, 1)` 去"催"藤蔓：原版的方块刻
