@@ -6,6 +6,7 @@
 核心视觉语言：黑色液态金属、暗红感染核心、神经/血管/触手/裂纹、少量白色高亮，压迫感与 Boss 级演出。
 
 - 依赖：LDLib2 2.2.35、GeckoLib 4.9.2、TerraBlender 4.1.0.8。（Photon2 曾是技能特效引擎，现已整体移除，不再是依赖。）
+- 可选依赖：**Ageratum**（手册框架，两端都装）—— 装了就能用 `spd:guidebook` 翻开《怨念纪要》，没装照常运行。
 - JDK：`D:\MC\jdk\jdk-21.0.2`（Java 21）。Gradle 用项目自带的 `gradlew.bat`。
 - 构建：`JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build`
 - 运行：`./gradlew.bat runClient` / `runServer` / `runData`
@@ -19,6 +20,8 @@
 | `src/main/java/com/example/spd/client/weather` | 血雨视觉（雨丝渲染 / 雾 / 天空罩层 / 压边 / 雨声，全走原版 API） |
 | `src/main/java/com/example/spd/weather` | 血雨天气（服务端状态、指令、感染地形疯长、自检） |
 | `src/main/java/com/example/spd/sound` | 音效事件注册（1.21 里声音事件是注册表项，必须代码注册） |
+| `src/main/java/com/example/spd/compat/ageratum` | Ageratum 可选兼容层（反射桥，不硬链接它的类） |
+| `src/main/resources/assets/spd/ageratum` | 手册内容（Markdown，按语言分目录） |
 | `tools/check-dist-safety.js` | 「通用代码不得引用客户端类」的守门人 |
 
 ## 约定

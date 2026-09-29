@@ -45,6 +45,7 @@ import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
+import com.example.spd.item.SpdGuidebookItem;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
@@ -449,6 +450,14 @@ public final class Spd {
             "purifying_water",
             PurifyingWaterItem::new,
             new Item.Properties().stacksTo(1));
+    /**
+     * 《怨念纪要》：SPD 的游戏内介绍书。内容在 assets/spd/ageratum/<lang>/，由可选的 Ageratum 手册框架渲染；
+     * 没装 Ageratum 时物品照常存在，只是打不开（见 SpdGuidebookItem）。
+     */
+    public static final DeferredItem<Item> GUIDEBOOK = ITEMS.registerItem(
+            "guidebook",
+            SpdGuidebookItem::new,
+            new Item.Properties().stacksTo(1));
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -797,6 +806,7 @@ public final class Spd {
                         output.accept(DARK_GOLD_SILT_ITEM);
                         output.accept(HATEVEIN_SEA_PICKLE_ITEM);
                         output.accept(PURIFYING_WATER);
+                        output.accept(GUIDEBOOK);
                     })
                     .build());
 

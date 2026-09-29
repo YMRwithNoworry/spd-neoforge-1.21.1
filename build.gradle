@@ -72,6 +72,15 @@ neoForge {
                     programArgument project.property('clientWorld')
                 }
             }
+            // 开发期用：手册自检（见 client/SpdGuidebookSelfTest）。需要把 Ageratum 的 jar 放进 run/mods，
+            // 否则它会如实报告"没装 Ageratum"。
+            if (project.hasProperty('guideSelfTest')) {
+                systemProperty 'spd.guide.selfTest', 'true'
+                if (project.hasProperty('clientWorld')) {
+                    programArgument '--quickPlaySingleplayer'
+                    programArgument project.property('clientWorld')
+                }
+            }
             // 开发期用：血雨视觉自检（见 client/weather/BloodRainClientSelfTest）。进世界后本地打开血雨，
             // 第 100/200/320 tick 各截一张图到 run/screenshots/，第 400 tick 自己退出。
             if (project.hasProperty('rainShot')) {

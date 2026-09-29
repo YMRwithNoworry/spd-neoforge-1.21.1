@@ -28,6 +28,9 @@
 /spd weather               # 查看血雨天气状态
 /spd weather bloodrain [秒] # 立刻下一场血雨（需要权限等级 2）
 /spd weather clear         # 停掉血雨（需要权限等级 2）
+
+> 游戏内手册：装上可选的 **Ageratum** 之后，右键 `spd:guidebook`（《怨念纪要》）即可翻阅本模组的
+> 生物 / 物品 / 群系 / 配方与玩法说明；没装 Ageratum 时物品仍存在，只是打不开。
 ```
 
 ## SPD 难度（模组自己的难度）

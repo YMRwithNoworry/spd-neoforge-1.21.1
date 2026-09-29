@@ -38,6 +38,7 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 | `runClient -PdifficultySelfTest` | 难度自检。客户端侧自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变，然后自己退出 |
 | `runServer -PdifficultySelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 难度自检。服务端侧预置一个非默认档再启动（**只有全新存档才能验证「建世界选的档位生效」这一条**，所以配 `-PspdWorld` 让它去开 `run/<存档名>`，不必删掉开发用的那个世界），然后逐条打印：难度读回、改档、怪物属性缩放、自然生成率的两个方向，最后强制落盘 |
 | `runServer -PcrawlerSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 爬噬者行为自检（`entity/CrawlerSelfTest`）。真的让实体 tick 出来跑四段：不主动攻击 + 躲避模组外生物、只躲模组外的、一阶 + 二阶融合成三阶且体型变大、融合满次数后随机进化。约 3 分钟 |
+| `runClient -PguideSelfTest -PclientWorld=<存档名>` | 手册自检（`client/SpdGuidebookSelfTest`）。验 Ageratum 是否在场、反射桥能不能调通、客户端是否真的打开了指南界面，并截图 `run/screenshots/guide-open.png`。**要把 Ageratum 的 jar 放进 `run/mods`**，否则它会如实报告"没装" |
 | `runClient -PrainShot -PclientWorld=<存档名>` | 血雨视觉自检（`client/weather/BloodRainClientSelfTest`）。进世界后本地强行打开血雨，第 100/200/320 tick 各截一张图到 `run/screenshots/blood-rain-t*.png`，第 400 tick 自己退出 |
 | `runClient -PmusicSelfTest -PclientWorld=<存档名>` | 怨林环境音乐自检（`client/SpdMusicSelfTest`）。验群系 `effects.music` 接对没有、用游戏自己的 JOrbis 把整个 .ogg 解一遍、再真的播一次看引擎里有没有它 |
 | `runServer -PvineSelfTest -PserverPort=<端口> -PspdWorld=<存档名>` | 怨缠藤野外生成率自检（`worldgen/VineWorldGenSelfTest`）。用 `/locate biome` 那套接口找最近的怨林，再数 3×3 区块里长出了多少根藤、落点是否都合法 |
