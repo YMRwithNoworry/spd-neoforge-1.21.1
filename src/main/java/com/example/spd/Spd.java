@@ -33,6 +33,7 @@ import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
+import com.example.spd.entity.AcidGelSlimeEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
@@ -499,6 +500,24 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> ABYSSAL_DROWNED_SPAWN_EGG = ITEMS.register(
             "abyssal_drowned_spawn_egg",
             () -> new DeferredSpawnEggItem(ABYSSAL_DROWNED, 0x263C48, 0x6D8F92, new Item.Properties()));
+    /**
+     * 污海守卫：怨渊海边缘的小史莱姆，会跳着靠近、每秒啃一下，半血以上每 10 秒吼一次并召唤一只半血同类。
+     *
+     * <p>碰撞箱按用户提供的模型量得（模型包围盒约 1.81 × 1.47 × 1.49 格，见
+     * {@code AcidGelSlimeEntity} 的注释），这里取 1.5 × 1.3 让它比体型看起来略小一点，
+     * 跳起来更"团"。</p>
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<AcidGelSlimeEntity>> ACID_GEL_SLIME =
+            ENTITY_TYPES.register(
+                    "acid_gel_slime",
+                    () -> EntityType.Builder.of(AcidGelSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(1.5F, 1.3F)
+                            .clientTrackingRange(10)
+                            .updateInterval(3)
+                            .build("acid_gel_slime"));
+    public static final DeferredItem<DeferredSpawnEggItem> ACID_GEL_SLIME_SPAWN_EGG = ITEMS.register(
+            "acid_gel_slime_spawn_egg",
+            () -> new DeferredSpawnEggItem(ACID_GEL_SLIME, 0x2E5B52, 0x9FE8C8, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeGuardianEntity>> GRUDGE_GUARDIAN =
             ENTITY_TYPES.register(
                     "grudge_guardian",
@@ -793,6 +812,7 @@ public final class Spd {
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
+        output.accept(ACID_GEL_SLIME_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
@@ -855,6 +875,7 @@ public final class Spd {
         event.put(MOLD_HUSK.get(), MoldHuskEntity.createAttributes().build());
         event.put(GRUDGE_GUARDIAN.get(), GrudgeGuardianEntity.createAttributes().build());
         event.put(ABYSSAL_DROWNED.get(), AbyssalDrownedEntity.createAttributes().build());
+        event.put(ACID_GEL_SLIME.get(), AcidGelSlimeEntity.createAttributes().build());
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
@@ -882,6 +903,13 @@ public final class Spd {
                 SpawnPlacementTypes.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 AbyssalDrownedEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // 污海守卫：刷在怨渊海边缘的浅水里（IN_WATER + 自己的岸线判据，见 AcidGelSlimeEntity#checkSpawnRules）。
+        event.register(
+                ACID_GEL_SLIME.get(),
+                SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                AcidGelSlimeEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 GRUDGE_GUARDIAN.get(),

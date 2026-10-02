@@ -101,6 +101,20 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 融合满若干次（次数与融合概率按难度变化）后进化成随机「比较高级」的感染生物，新生个体自带 30 秒抗性 II 与 1 分钟力量 II
 （`GrudgeRemainsCrawlerEntity#applyNewbornBuffs`，常量公开给 `CrawlerSelfTest` 断言）。
 
+**污海守卫**（`entity/AcidGelSlimeEntity`，`spd:acid_gel_slime`）是**史莱姆的子类**：跳动、落地压扁、挤压节奏全部复用原版
+`SlimeMoveControl` / `SlimeKeepOnJumpingGoal`，不自己写一套。三处必须注意的坑：
+- **原版史莱姆没有近战目标**，伤害全来自 `playerTouch`（碰到掉血）。需求要的是"每秒一下 + attack 动画"，所以
+  `dealDamage` 被覆写成空、改用 `BiteGoal` 走 `doHurtTarget`；但 `isDealsDamage()` 必须**保持 true** ——
+  它同时决定 `SlimeMoveControl` 的"激进程度"（跳得勤不勤），关掉会变成一只慢吞吞的史莱姆。
+- **数值要在 `finalizeSpawn` 里先 `super` 再钉**：父类会随机 `setSize(1/2/4/8)`，而 `setSize` 里把生命设成 size²、
+  攻击设成 size —— 先设会被父类覆盖。覆写顺序写反是这一条最容易踩的地方。
+- **"半血以上才能 roar" + "召唤半血个体"会互相咬**：召唤体若正好卡在半血门槛上也能吼，10 秒翻一倍。所以召唤体被压到门槛
+  **之下**（3.5/8 点）：看着是半血，规则上不能吼，召唤链到第二代就停。另外 `setHealth` 必须在 `addFreshEntity` **之后**，
+  否则 `SpdDifficultyEvents` 的入世缩放会把血量顶回满。
+生成限定在怨渊海`spd:abyssal_grudge_sea`（`spd:acid_gel_slime_spawns` 标签），且 `checkSpawnRules` 要求"岸边浅水"：
+该格是水、水深 ≤ 4、水平 6 格内有可站立陆地。资源在 `geo/acid_gel_slime.geo.json`、
+`animations/acid_gel_slime.animation.json`、`textures/entity/acid_gel_slime.png`（+ `_glow` 自发光层，渲染器挂 `AutoGlowingGeoLayer`）。
+
 `entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时，把尸体转化成本模组的生物：先查
 `COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、
 末影人 → 怨骸末影；蠹虫的条目随怨蚀蠹虫禁用一起撤掉），**表里没有的一律是一阶怨骸爬噬者**。**不取消事件**——该事件在原版 `die()` 最开头触发、早于

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "spd:item/acid_gel_slime_spawn_egg"
+  }
+}

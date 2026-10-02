@@ -63,6 +63,8 @@
   "entity.spd.abyssal_drowned": "Abyssal Drowned",
   "item.spd.abyssal_eroded_silverfish_spawn_egg": "Abyssal Eroded Silverfish Spawn Egg",
   "entity.spd.abyssal_eroded_silverfish": "Abyssal Eroded Silverfish",
+  "item.spd.acid_gel_slime_spawn_egg": "Grudge Sea Guardian Spawn Egg",
+  "entity.spd.acid_gel_slime": "Grudge Sea Guardian",
   "effect.spd.hysteria": "Hysteria",
   "effect.spd.grudge": "Grudge",
   "effect.spd.hatred": "Hatred",

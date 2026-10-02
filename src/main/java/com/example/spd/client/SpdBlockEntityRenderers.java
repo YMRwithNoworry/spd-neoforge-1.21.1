@@ -3,6 +3,7 @@ package com.example.spd.client;
 import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
+import com.example.spd.client.renderer.AcidGelSlimeRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
@@ -28,6 +29,8 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
         event.registerEntityRenderer(Spd.MOLD_HUSK.get(), MoldHuskRenderer::new);
         event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), AbyssalDrownedRenderer::new);
+        // 污海守卫：GeoEntityRenderer + 自发光层。漏登记会在进存档第一帧直接 NPE（见下面守卫者那条）。
+        event.registerEntityRenderer(Spd.ACID_GEL_SLIME.get(), AcidGelSlimeRenderer::new);
         event.registerEntityRenderer(
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishRenderer::new);
