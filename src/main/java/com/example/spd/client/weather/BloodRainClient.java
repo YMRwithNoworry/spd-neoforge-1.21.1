@@ -8,10 +8,14 @@ import net.minecraft.sounds.SoundSource;
 /**
  * 客户端血雨状态（client-only）。
  *
- * <p>服务端只发"在下 / 不下了"，这里保存状态并驱动三样东西：雨丝渲染（{@link BloodRainRenderer}）、
- * 雾气与压边（{@link BloodRainAtmosphere}）、循环雨声（{@link BloodRainSound}）。</p>
+ * <p>服务端只发"在下 / 不下了"，这里保存状态并驱动血雨<b>唯一</b>剩下的客户端表现：循环雨声
+ * （{@link BloodRainSound}）与偶尔一声很轻的闷雷。</p>
  *
- * <p>状态是<b>幂等</b>的：服务端会周期性重发，重复打开不会把雨叠成两份（渲染器只有一份雨）。</p>
+ * <p><b>世界里的视觉已按需求整体移除</b>：雨丝与地面溅射、雾色与雾距、天空罩层、屏幕压边都不再绘制，
+ * 天空与雾完全交还原版。血雨于是变成一件"<b>听得见、看得见影响</b>（感染地形疯长）<b>但看不见雨</b>"的
+ * 事件；要连声音也去掉，删掉 {@link #tick} 里的 {@link #tickSound} 与 {@link #tickThunder} 两处调用即可。</p>
+ *
+ * <p>状态是<b>幂等</b>的：服务端会周期性重发，重复打开不会把声音叠成两份。</p>
  */
 public final class BloodRainClient {
 
@@ -23,8 +27,6 @@ public final class BloodRainClient {
     private static BloodRainSound sound;
     /** 距离下一次远处闷雷还有多少 tick。 */
     private static int nextThunderTicks = 200;
-    /** 开发期自检强制打开用（不经过网络）。 */
-    private static boolean forced;
 
     private BloodRainClient() {
     }
@@ -37,7 +39,7 @@ public final class BloodRainClient {
         return intensity;
     }
 
-    /** 收到服务端状态（或开发期自检强制设置）。 */
+    /** 收到服务端状态。 */
     public static void setState(boolean nowActive, float newIntensity) {
         active = nowActive;
         intensity = Math.max(0.05F, Math.min(2.0F, newIntensity));
@@ -46,28 +48,12 @@ public final class BloodRainClient {
         }
     }
 
-    /** 开发期自检用：本地强行打开/关闭，不走网络。 */
-    public static void setForced(boolean nowActive, float newIntensity) {
-        forced = nowActive;
-        setState(nowActive, newIntensity);
-    }
-
-    public static boolean isForced() {
-        return forced;
-    }
-
     /** 客户端每 tick 调用一次。 */
     public static void tick(Minecraft minecraft) {
-        if (minecraft.level == null || minecraft.player == null) {
+        if (minecraft.level == null || minecraft.player == null || !active) {
             stopSound();
             return;
         }
-        if (!active) {
-            stopSound();
-            BloodRainRenderer.clear();
-            return;
-        }
-        BloodRainRenderer.tick(minecraft);
         tickSound(minecraft);
         tickThunder(minecraft);
     }
@@ -75,9 +61,7 @@ public final class BloodRainClient {
     /** 退出世界时清空。 */
     public static void clear() {
         active = false;
-        forced = false;
         stopSound();
-        BloodRainRenderer.clear();
     }
 
     private static void tickSound(Minecraft minecraft) {
