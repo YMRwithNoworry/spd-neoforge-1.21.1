@@ -182,12 +182,6 @@
         "maxCount": 1,
         "minCount": 1,
         "weight": 35
-      },
-      {
-        "type": "spd:abyssal_eroded_silverfish",
-        "maxCount": 4,
-        "minCount": 1,
-        "weight": 40
       }
     ],
     "underground_water_creature": [

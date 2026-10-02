@@ -26,8 +26,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
  * 怨骸转化：本模组生物击杀<b>非本模组生物</b>时，把尸体"感染"成一只本模组的生物。
  *
  * <p><b>变成哪一只</b>：先查 {@link #COUNTERPARTS} 这张对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、
- * 溺尸 → 怨渊溺尸、蠹虫 → 怨蚀蠹虫、守卫者 → 怨骸守卫者、末影人 → 怨骸末影）；<b>表里没有对应关系
- * 的一律变成一阶怨骸爬噬者</b>——蜘蛛、苦力怕、骷髅、牛、羊、村民……都在这一列。对应关系只写在
+ * 溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、末影人 → 怨骸末影）；<b>表里没有对应关系
+ * 的一律变成一阶怨骸爬噬者</b>——蜘蛛、苦力怕、骷髅、蠹虫、牛、羊、村民……都在这一列
+ * （蠹虫本来对应怨蚀蠹虫，那只生物已按需求禁用，所以退回了兜底）。对应关系只写在
  * 这一张表里，加怪时改表即可。</p>
  *
  * <p><b>规则</b>（事件驱动，无任何每 tick 扫描）：</p>
@@ -92,7 +93,8 @@ public final class GrudgeConversionEvents {
         }
         counterparts.put(EntityType.HUSK, Spd.MOLD_HUSK);
         counterparts.put(EntityType.DROWNED, Spd.ABYSSAL_DROWNED);
-        counterparts.put(EntityType.SILVERFISH, Spd.ABYSSAL_ERODED_SILVERFISH);
+        // 原版蠹虫本来对应怨蚀蠹虫，但那只生物已按需求禁用（见 AbyssalErodedSilverfishEntity#ENABLED），
+        // 所以这里不给对应关系，被杀的蠹虫照"表里没有"的规则变成一阶怨骸爬噬者。
         for (EntityType<?> guardian : List.of(EntityType.GUARDIAN, EntityType.ELDER_GUARDIAN)) {
             counterparts.put(guardian, Spd.GRUDGE_GUARDIAN);
         }

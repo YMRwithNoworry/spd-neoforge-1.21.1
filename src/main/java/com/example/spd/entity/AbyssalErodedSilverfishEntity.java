@@ -37,6 +37,27 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class AbyssalErodedSilverfishEntity extends Silverfish implements GeoEntity {
+
+    /**
+     * 怨蚀蠹虫的总开关 —— <b>已按需求禁用</b>。
+     *
+     * <p>{@code false} 时它彻底不再自己出现、也不再改变世界：</p>
+     * <ul>
+     *   <li>{@link #checkSpawnRules} 一律返回 false（自然生成 / 结构生成都进不来）；</li>
+     *   <li>{@link #tick} 不侵蚀岩石，因此不会再造出新的孕怨蚀岩；</li>
+     *   <li>{@link #hurt} 不引爆孕怨蚀岩，因此也不会再增殖出虫群。</li>
+     * </ul>
+     *
+     * <p><b>保留</b>的东西：实体注册、刷怪蛋、模型 / 贴图 / 动画 / 掉落表，以及下面整套机制代码
+     * —— 用刷怪蛋或 {@code /summon} 仍然能放出一只（只有基础蠹虫行为），方便验证与反悔。</p>
+     *
+     * <p><b>怎么恢复</b>：把这里改成 {@code true}，并把
+     * {@code data/spd/neoforge/biome_modifier/add_abyssal_eroded_silverfish.json} 那份刷怪注入加回来
+     * （两座感染群系的刷怪表条目与 {@code GrudgeConversionEvents} 里的「蠹虫 → 怨蚀蠹虫」对应条目
+     * 一并在 git 历史里）。</p>
+     */
+    public static final boolean ENABLED = false;
+
     private static final int EROSION_INTERVAL_TICKS = 40;
     private static final int EROSION_RADIUS = 2;
     private static final int CYST_BLAST_RADIUS = 8;
@@ -85,6 +106,10 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     @Override
     public void tick() {
         super.tick();
+        if (!ENABLED) {
+            // 已禁用：连侵蚀都不做，免得世界里凭空多出没人能引爆的孕怨蚀岩。
+            return;
+        }
         if (!this.level().isClientSide
                 && this.tickCount % EROSION_INTERVAL_TICKS == 0
                 && EventHooks.canEntityGrief(this.level(), this)) {
@@ -95,6 +120,11 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
+        if (!ENABLED) {
+            // 已禁用：不再引爆孕怨蚀岩。爆囊本来就是为了孵出虫群，没有虫群可孵时它只会
+            // 把世界上的石头白白拆掉，所以整条一起停掉。
+            return hurt;
+        }
         if (hurt && !this.level().isClientSide
                 && this.tickCount - this.lastDetonateTick >= DETONATE_COOLDOWN_TICKS) {
             this.lastDetonateTick = this.tickCount;
@@ -207,6 +237,10 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
+        if (!ENABLED) {
+            // 已禁用：自然生成与结构生成都进不来（刷怪蛋 / /summon 不受影响）。
+            return false;
+        }
         // 同 MoldZombieEntity：与感染方块解绑，改成普通地面怪的刷法（感染地形上无视亮度）。
         return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
