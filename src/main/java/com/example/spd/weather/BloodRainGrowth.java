@@ -14,6 +14,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -104,8 +105,13 @@ public final class BloodRainGrowth {
         }
     }
 
-    /** 是不是"感染地形"：脚下是感染方块，或身处模组的感染群系。 */
-    public static boolean isInfectedTerrain(Level level, BlockPos pos) {
+    /**
+     * 是不是"感染地形"：脚下是感染方块，或身处模组的感染群系。
+     *
+     * <p>形参是 {@link LevelReader} 而不是 {@code Level}，是为了让刷卡阶段的 {@code ServerLevelAccessor}
+     * 也能复用 —— SPD 怪物的生成判据（{@code SpdSpawnRules}）要问同一个问题：这里算不算感染地。</p>
+     */
+    public static boolean isInfectedTerrain(LevelReader level, BlockPos pos) {
         if (level.getBlockState(pos.below()).is(INFECTED_TERRAIN)) {
             return true;
         }

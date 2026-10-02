@@ -20,7 +20,6 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -52,8 +51,6 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
      * 所以重复扫描也扫不出新东西，实际表现几乎不变。</p>
      */
     private static final int DETONATE_COOLDOWN_TICKS = 20;
-    private static final TagKey<Block> INFECTIOUS_BLOCKS = BlockTags.create(
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_blocks"));
     /** 可被侵蚀成孕怨蚀岩的方块：原版石头，以及感染群系的怨蚀岩与怨渊板岩。 */
     private static final TagKey<Block> ERODIBLE_BLOCKS = BlockTags.create(
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "erodible_blocks"));
@@ -210,7 +207,7 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        return level.getBlockState(pos.below()).is(INFECTIOUS_BLOCKS)
-                && Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random);
+        // 同 MoldZombieEntity：与感染方块解绑，改成普通地面怪的刷法（感染地形上无视亮度）。
+        return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 }

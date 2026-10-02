@@ -3,8 +3,8 @@
   "biomes": "#spd:grudge_remains_crawler_spawns",
   "spawners": {
     "type": "spd:grudge_remains_crawler",
-    "weight": 60,
+    "weight": 80,
     "minCount": 1,
-    "maxCount": 3
+    "maxCount": 4
   }
 }

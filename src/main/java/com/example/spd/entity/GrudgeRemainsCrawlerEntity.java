@@ -630,7 +630,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        return Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random);
+        return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 
     // ---------- 动画 ----------

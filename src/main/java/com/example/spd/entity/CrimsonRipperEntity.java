@@ -145,7 +145,7 @@ public final class CrimsonRipperEntity extends Monster implements GeoEntity, Ran
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        return Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random);
+        return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 
     /** 远距离喷吐：目标深入 {@link #MELEE_RANGE} 内后停止，让位给近战。 */

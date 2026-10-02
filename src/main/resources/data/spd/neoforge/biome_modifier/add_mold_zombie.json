@@ -3,8 +3,8 @@
   "biomes": "#minecraft:is_overworld",
   "spawners": {
     "type": "spd:mold_zombie",
-    "weight": 95,
-    "minCount": 1,
+    "weight": 130,
+    "minCount": 2,
     "maxCount": 4
   }
 }

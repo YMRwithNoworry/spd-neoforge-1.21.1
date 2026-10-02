@@ -120,19 +120,15 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
         return this.animationCache;
     }
 
-    @SuppressWarnings("unchecked")
     public static boolean checkSpawnRules(
             EntityType<MoldHuskEntity> entityType,
             ServerLevelAccessor level,
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
+        // 干旱群系 + 头顶见天（原版尸壳的两条身份判据），亮度那一条换成 SPD 自己的 ——
+        // 感染地形上白天也刷。
         return level.getBiome(pos).is(DRY_BIOMES)
-                && Husk.checkHuskSpawnRules(
-                        (EntityType<Husk>) (EntityType<?>) entityType,
-                        level,
-                        spawnType,
-                        pos,
-                        random);
+                && SpdSpawnRules.dryGroundSpawnRules(entityType, level, spawnType, pos, random);
     }
 }

@@ -3,8 +3,8 @@
   "biomes": "#spd:mold_husk_spawns",
   "spawners": {
     "type": "spd:mold_husk",
-    "weight": 80,
-    "minCount": 1,
+    "weight": 110,
+    "minCount": 2,
     "maxCount": 4
   }
 }

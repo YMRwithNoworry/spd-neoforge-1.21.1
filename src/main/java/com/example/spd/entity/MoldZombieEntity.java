@@ -14,7 +14,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -75,8 +74,9 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        return level.getBlockState(pos.below()).is(INFECTIOUS_BLOCKS)
-                && Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random);
+        // 以前只允许"站在感染方块上"才刷，而 spd:infectious_blocks 里只有怨祠砖 —— 等于这只怪
+        // 永远刷不出来。现在按普通地面怪刷，感染地形上再额外无视亮度（见 SpdSpawnRules）。
+        return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 
     @Override

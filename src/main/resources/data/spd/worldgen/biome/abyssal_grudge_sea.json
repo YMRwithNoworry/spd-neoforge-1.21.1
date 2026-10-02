@@ -161,15 +161,33 @@
       },
       {
         "type": "spd:abyssal_drowned",
-        "maxCount": 2,
+        "maxCount": 3,
         "minCount": 1,
-        "weight": 70
+        "weight": 90
       },
       {
         "type": "spd:grudge_guardian",
         "maxCount": 2,
         "minCount": 1,
-        "weight": 25
+        "weight": 45
+      },
+      {
+        "type": "spd:grudge_remains_crawler",
+        "maxCount": 3,
+        "minCount": 1,
+        "weight": 50
+      },
+      {
+        "type": "spd:crimson_ripper",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 35
+      },
+      {
+        "type": "spd:abyssal_eroded_silverfish",
+        "maxCount": 4,
+        "minCount": 1,
+        "weight": 40
       }
     ],
     "underground_water_creature": [

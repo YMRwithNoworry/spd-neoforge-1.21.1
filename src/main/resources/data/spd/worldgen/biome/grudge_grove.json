@@ -51,6 +51,11 @@
     ],
     "misc": [],
     "monster": [
+      { "type": "spd:mold_zombie", "maxCount": 4, "minCount": 2, "weight": 80 },
+      { "type": "spd:grudge_remains_crawler", "maxCount": 3, "minCount": 1, "weight": 60 },
+      { "type": "spd:crimson_ripper", "maxCount": 2, "minCount": 1, "weight": 50 },
+      { "type": "spd:abyssal_eroded_silverfish", "maxCount": 4, "minCount": 2, "weight": 40 },
+      { "type": "spd:grievewraith", "maxCount": 1, "minCount": 1, "weight": 15 },
       { "type": "minecraft:spider", "maxCount": 4, "minCount": 4, "weight": 100 },
       { "type": "minecraft:creeper", "maxCount": 4, "minCount": 4, "weight": 100 },
       { "type": "minecraft:skeleton", "maxCount": 4, "minCount": 4, "weight": 100 }
