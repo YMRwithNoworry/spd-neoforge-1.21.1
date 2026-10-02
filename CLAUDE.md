@@ -83,7 +83,7 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 `docs/VFX.md`、`docs/photon2-fx-schema.txt` 与 53 份 `.fx` 资源都已移除，Photon2 依赖也从 `build.gradle` 拿掉了。
 
 保留下来的只有「表现的事实」这一侧：伤害、音效、原版粒子（`ServerLevel#sendParticles`、`playSound`）与状态同步
-（例如 `GrievewraithEntity#DATA_GAZING` 仍然同步"正在对视"这个状态，只是没有客户端消费者了）。
+（例如 `GrievewraithEntity#DATA_LOCKING` 仍然同步"正在锁定/注视"这个状态，只是没有客户端消费者了）。
 以后要加"表现"，优先用原版粒子/音效，不要再往通用代码里引入客户端特效库。
 
 ## 实体行为的两套「命名空间判定」，语义不同，不要合并
@@ -102,8 +102,8 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 （`GrudgeRemainsCrawlerEntity#applyNewbornBuffs`，常量公开给 `CrawlerSelfTest` 断言）。
 
 `entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时，把尸体转化成本模组的生物：先查
-`COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、蠹虫 → 怨蚀蠹虫、守卫者 → 怨骸守卫者、
-末影人 → 怨骸末影），**表里没有的一律是一阶怨骸爬噬者**。**不取消事件**——该事件在原版 `die()` 最开头触发、早于
+`COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、
+末影人 → 怨骸末影；蠹虫的条目随怨蚀蠹虫禁用一起撤掉），**表里没有的一律是一阶怨骸爬噬者**。**不取消事件**——该事件在原版 `die()` 最开头触发、早于
 `dropAllDeathLoot`，取消它连掉落都会没有。尸体周围 32 格内的**转化产物**（打了 `spd_converted` 标签的实体）达到上限时
 停止转化（上限按难度取，超简单档为 0 = 关掉），避免刷怪场无限叠加；只数转化产物、不数附近所有模组生物，因为自然刷出来的
 怪再多也不该把转化关掉。
@@ -118,11 +118,37 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 - **自毁用 `generic_kill`**（= `/kill` 那一支，属于 `bypasses_armor / bypasses_resistance / bypasses_invulnerability`）而不是魔法伤害：
   魔法伤害会被抗性提升砍掉，带抗性的生物十秒掉不满 100%，"直至死亡"就不成立。被"受击无敌帧"吞掉时按同样数额直接补扣，致死那一下仍走 `hurt()`。
 
-## 怨骸末影的「对视」机制
+## 怨骸末影的「仇恨」AI（本项目最大的一个类）
 
-`entity/GrievewraithEntity`（1334 行，项目最大的类）核心是「它不因为看见玩家就敌视玩家」：先把玩家挪到自己视线
-正前方逼其观看，玩家真看住它并持续一段时间才动手（普通档 5 秒，时长与侵蚀节奏按难度变化）。对视期间逐级累积 `effect/GrudgeGazeEffect`（屏幕血红扭曲 + 掉血）
-并同步 `DATA_GAZING`（原本用于客户端的红眼点燃，红眼 Photon2 特效移除后已没有客户端消费者）。`AwakenedGrievewraithEntity` 是觉醒态（怨恨领域 + 收割）。
+`entity/GrievewraithEntity` 的 AI 已整体重做：它<b>不再</b>是"默认对玩家中立、要玩家先盯住它 5 秒"那套对视机制，
+而是默认主动攻击绝大多数活物（玩家 / 村民 / 动物 / 普通怪物 / <b>其他末影人</b>，只有旁观者除外）。代码分成四块，
+加参数一律去 `entity/ai/HatredProfile`（唯一调参处，按仇恨 / 凝视 / 瞬移 / 追杀 / 暴走 / 性能分组）：
+
+- **仇恨值** `entity/ai/HatredTracker`：看得见缓慢涨、<b>被打大幅涨（伤害越高涨越多）</b>、附近死亡涨、长时间接近不了涨；
+  涨完先有 `HATRED_HOLD_TICKS`(300) 的<b>完全不衰减</b>静默期，之后才慢慢掉 —— 所以"目标跑远"只停止累积，**不会立刻丢目标**。
+  阈值 `HUNT/ENRAGE/DESPERATE` 决定它进入狂热 / 狂怒 / 垂死反扑。
+- **状态机** `entity/ai/GrievewraithState` + `updateState()`：`IDLE → TARGET_SCAN → TARGET_LOCK → STARE → CHASE →
+  POSITIONING / TELEPORT_ATTACK / MELEE_ATTACK / EVADE`，`ENRAGED`/`DESPERATE` 是**叠加层**（记在 `enragedSkin`/`desperateSkin` 上，
+  由 `aiState()` 对外报出），所有转移条件集中在那一个方法里。
+- **瞬移** `entity/ai/GrievewraithTeleportPlanner`：追击拦截（按目标速度预测前方）/ 侧翼 / 背刺（落地立刻补刀）/ 躲避 / 狂暴，
+  落点统一过安全检查（不进方块、不进虚空、优先可站立、优先还够得着目标）。
+- **事件** `entity/GrievewraithHatredEvents`：`LivingDeathEvent` 里做"附近死亡 → 涨仇恨"与"目标杀了别人 → 10 秒狂怒"。
+  **为什么必须单列事件**：死亡是瞬时事件，靠 tick 轮询只能每 tick 记实体名单做差集，又贵又不可靠。
+
+三个踩过的坑（改动前务必先读）：
+
+1. **目标必须每 tick 重压**：原版目标选择器的 `canContinueToUse` 会 `setTarget(当前目标)`、`stop()` 又会把目标清成 null，
+   而 `MeleeAttackGoal#canUse` 是每 20 tick 才查一次 —— 压得不勤，它会一直在"打自己人/打玩家"之间来回切。
+   好消息是这条判定很松：`LivingEntity#canAttack` 只要求目标活着、不是旁观者、不是无敌，**不看同类也不看队友**。
+2. **锁定 / 注视用的 `LockGoal` 只声明 MOVE、绝不声明 LOOK**：声明 LOOK 会把 `MeleeAttackGoal`（需要 MOVE+LOOK）挡在门外，
+   表现就是"只会瞬移、从不近战"。朝向由状态机直接 `getLookControl().setLookAt(..., 360)` 写。
+3. **瞬移有三道闸**，缺一个就会变成"无限瞬移"：基础冷却 `BLINK_COOLDOWN_TICKS` + 连击递增惩罚（连到 `BLINK_CHAIN_LIMIT` 强制走一段近战）
+   + `TELEPORT_SEARCH_BUDGET_PER_TICK`（同 tick 只允许 2 只做落点搜索，避免一群末影人同 tick 堆出上千次方块读取）。
+
+`SpdDifficulty` 里的"对视处决时长 / 侵蚀起步 / 侵蚀节奏"仍然生效，只是触发条件从"玩家盯它"换成"**它盯你**"：
+STARE 期间贴脸挂 `effect/GrudgeGazeEffect`（等级一路爬到 IV），累计到 `gazeExecuteTicks()` 就 `performExecute`（瞬移到背后 + 心智侵蚀），
+而 `GAZE_BREAK`（断线）改由"玩家用怨铸剑打断它的注视"发放。旧版那个 `DATA_GAZING` 已换成 `DATA_LOCKING`。
+`AwakenedGrievewraithEntity` 是觉醒态（怨恨领域 + 收割），照旧继承这套 AI。
 
 ## SPD 难度系统（模组自己的难度，与 MC 原版难度无关）
 
@@ -131,7 +157,7 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 写在主世界 `data/spd_difficulty.dat`（`difficulty/SpdDifficultyState`，读侧走一个 volatile 静态缓存）。
 
 - 消费点：`difficulty/SpdDifficultyEvents`（怪物生命/攻击缩放、自然生成率、建世界接管档位）、`entity/GrudgeConversionEvents`
-  （转化上限）、`entity/GrudgeRemainsCrawlerEntity`（融合概率与进化次数）、`entity/GrievewraithEntity`（对视时长与侵蚀节奏）。
+  （转化上限）、`entity/GrudgeRemainsCrawlerEntity`（融合概率与进化次数）、`entity/GrievewraithEntity`（仇恨注视的处决时长与侵蚀节奏）。
 - **建世界界面里的那一行是全项目唯一的 mixin**（`client/mixin/*` + `spd.mixins.json`，配置里只登记在 `client` 列表）：
   原版没给模组留扩展点，`CreateWorldScreen$GameTab` 是包内私有内部类，只能在它 `<init>` 的 TAIL 自己加一行。
   两个坑都踩过：①`@Shadow` **只在目标类本身找字段**，而 `layout` 在父类 `GridLayoutTab` 上 → 必须另写一个接口 mixin

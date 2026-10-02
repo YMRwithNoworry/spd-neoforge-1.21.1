@@ -71,9 +71,10 @@ public class SpdPreyTargetGoal extends Goal {
         if ((this.mob.tickCount + this.mob.getId()) % SEARCH_INTERVAL_TICKS != 0) {
             return false;
         }
-        // 怨骸末影正在逼某个玩家对视时，别用猎物把它拉走：凝视只要有目标就会结束
-        // （GazeGoal 要求 getTarget() == null），一只路过的牛就能把玩家攒到一半的 5 秒打断。
-        if (this.mob instanceof GrievewraithEntity wraith && wraith.isBusyGazing()) {
+        // 怨骸末影正在锁定 / 注视某个目标时，别用猎物把它拉走：它的目标由仇恨系统
+        // （HatredTracker）决定，一只路过的牛不该把已经盯上的玩家顶掉。
+        // 处于战斗状态时直接让位，其余情况仍然可以给它捡一个猎物。
+        if (this.mob instanceof GrievewraithEntity wraith && wraith.isFighting()) {
             return false;
         }
         // 已经有活着的目标（玩家、村民、铁傀儡……）：原版目标优先，这里绝不抢。

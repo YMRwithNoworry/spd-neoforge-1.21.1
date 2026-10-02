@@ -31,7 +31,7 @@ Pickaxe, axe, shovel, hoe and sword from Grudge Forged Ingot, plus the **Grudge 
 
 ## Grudge-Forged Sword: a counter window
 
-Hitting a Grievewraith with the Grudge-Forged Sword breaks its current gaze progress and briefly interrupts repeated teleports. A short critical-particle and sound cue confirms the hit; the sword has a one-second internal cooldown, so it rewards timing the strike as the wraith closes in or prepares to reposition.
+Hitting a Grievewraith with the Grudge-Forged Sword breaks its current hatred stare and briefly interrupts repeated teleports. A short critical-particle and sound cue confirms the hit; the sword has a one-second internal cooldown, so it rewards timing the strike as the wraith closes in or prepares to reposition.
 
 This does not make the wraith harmless. It gives melee players a readable counter rhythm: disrupt it, then use the brief recovery window to disengage or cleanse the infection.
 
