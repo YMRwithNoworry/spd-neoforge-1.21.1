@@ -33,6 +33,7 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -135,6 +136,20 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     /** 进化前摇：这段时间本体定住、无敌，只在原地"吸"粒子。 */
     private static final int EVOLVE_CHARGE_TICKS = 30;
+
+    /**
+     * 新生个体的加成：<b>30 秒抗性 II</b>。
+     *
+     * <p>公开是给开发期自检用的：{@code CrawlerSelfTest} 会真的把融合链跑到底，再按这两个常量
+     * 断言新生个体身上的效果等级与剩余时长，避免"数值改了一边、文档和自检还写着旧值"。</p>
+     */
+    public static final int EVOLVED_RESISTANCE_TICKS = 30 * 20;
+
+    /** 新生个体的加成：<b>1 分钟力量 II</b>。 */
+    public static final int EVOLVED_STRENGTH_TICKS = 60 * 20;
+
+    /** 新生加成的等级：II 级 = amplifier 1（原版 amplifier 从 0 起算）。 */
+    public static final int EVOLVED_BUFF_AMPLIFIER = 1;
 
     /** 进化前摇期间的粒子间隔（tick）。 */
     private static final int EVOLVE_CHARGE_PARTICLE_INTERVAL = 4;
@@ -542,6 +557,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         // 进化出来的个体是「事件产物」，不参与自然消失，否则玩家赶到时就只剩一堆粒子了。
         evolved.setPersistenceRequired();
         evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
+        // 加成在入世界之前就挂上：它"一出生就是这副样子"，而不是落地后过一 tick 才变强。
+        applyNewbornBuffs(evolved);
         server.addFreshEntity(evolved);
 
         // 新身体在原地成型：粒子与音效照旧（Photon2 的"血肉重构"演出已按需求移除）。
@@ -554,6 +571,24 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                 this.level(), this.getX(), this.getY(), this.getZ(), 32.0D, SpdAdvancements.CRAWLER_TIER3);
 
         this.discard();
+    }
+
+    /**
+     * 给刚诞生（进化出来）的个体挂上新生加成：30 秒抗性 II + 1 分钟力量 II。
+     *
+     * <p>这是整条融合链的"产出兑现"：两只爬噬者一路融合到最后换来的这一只，落地时短暂攻守兼备。
+     * 抗性给 30 秒是让它成型期间不至于被一发伤害打断，力量给满 1 分钟才是这一段真正的威胁。</p>
+     */
+    private static void applyNewbornBuffs(Mob evolved) {
+        evolved.addEffect(new MobEffectInstance(
+                MobEffects.DAMAGE_RESISTANCE,
+                EVOLVED_RESISTANCE_TICKS,
+                EVOLVED_BUFF_AMPLIFIER,
+                false,
+                true,
+                true));
+        evolved.addEffect(new MobEffectInstance(
+                MobEffects.DAMAGE_BOOST, EVOLVED_STRENGTH_TICKS, EVOLVED_BUFF_AMPLIFIER, false, true, true));
     }
 
     /** 按权重随机挑一种高级感染生物并创建；类型还没注册好时返回 null（由调用方兜底）。 */

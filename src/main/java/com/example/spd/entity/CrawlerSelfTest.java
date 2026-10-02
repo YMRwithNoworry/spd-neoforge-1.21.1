@@ -9,11 +9,15 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -121,6 +125,15 @@ public final class CrawlerSelfTest {
 
     /** 逃跑段里"它有目标"的 tick 数：全程必须是 0。 */
     private static int targetTicks;
+
+    /**
+     * 第一次发现"爬噬者已经不在场上了"的 phaseTicks —— 也就是新生个体落地的那一 tick。
+     *
+     * <p>负值表示还没观察到。进化会把爬噬者本体换成新生个体，两者不存在于同一 tick，所以这个读数
+     * 是"新生个体已经活了多久"的<b>上界</b>；拿它去断言新生加成的剩余时长，才不会把"自检自己晚了几
+     * 十 tick 才来查"当成"效果时长不对"。</p>
+     */
+    private static int evolvedBornPhaseTicks = -1;
 
     /** 「实体到底有没有在被 tick」的看门狗：上一次取样的总 tick 与受测实体的 tickCount。 */
     private static int guardAtTotalTicks;
@@ -428,6 +441,10 @@ public final class CrawlerSelfTest {
             }
             return;
         }
+        // 爬噬者消失的那一 tick 就是新生个体落地的那一 tick（进化里先 addFreshEntity、紧接着 discard）。
+        if (evolvedBornPhaseTicks < 0) {
+            evolvedBornPhaseTicks = phaseTicks;
+        }
         List<Mob> mobs = level.getEntitiesOfClass(Mob.class, box(spot, 10.0D));
         if (mobs.isEmpty()) {
             check(false, "进化后原地没有生成任何生物");
@@ -440,7 +457,48 @@ public final class CrawlerSelfTest {
                 pool.contains(evolved.getType()),
                 "进化成高级感染生物：" + typeKey(evolved.getType()) + "（在进化池的 " + pool.size() + " 种里按权重随机）");
         log("进化池 = " + pool.stream().map(CrawlerSelfTest::typeKey).toList());
+        checkNewbornBuffs(evolved);
         finish(server);
+    }
+
+    /**
+     * 新生个体的加成：30 秒抗性 II + 1 分钟力量 II。
+     *
+     * <p>时长按"新生个体已经活了最多多久"反推下界：自检晚来几十 tick 不该算失败，但效果时长短了一半
+     * （例如常量被改错、或者只挂了一个）必须报出来。</p>
+     */
+    private static void checkNewbornBuffs(Mob evolved) {
+        int sinceBorn = evolvedBornPhaseTicks < 0 ? 0 : phaseTicks - evolvedBornPhaseTicks;
+        assertBuff(
+                evolved,
+                MobEffects.DAMAGE_RESISTANCE,
+                "抗性 II",
+                GrudgeRemainsCrawlerEntity.EVOLVED_RESISTANCE_TICKS,
+                sinceBorn);
+        assertBuff(
+                evolved,
+                MobEffects.DAMAGE_BOOST,
+                "力量 II",
+                GrudgeRemainsCrawlerEntity.EVOLVED_STRENGTH_TICKS,
+                sinceBorn);
+    }
+
+    private static void assertBuff(
+            Mob evolved, Holder<MobEffect> effect, String label, int expectedTicks, int sinceBorn) {
+        MobEffectInstance instance = evolved.getEffect(effect);
+        if (instance == null) {
+            check(false, "新生个体身上没有" + label);
+            return;
+        }
+        // 已经过去 sinceBorn ～ sinceBorn+1 tick，剩余时长必须落在 [expected - sinceBorn - 40, expected]。
+        int lower = expectedTicks - sinceBorn - 40;
+        check(
+                instance.getAmplifier() == GrudgeRemainsCrawlerEntity.EVOLVED_BUFF_AMPLIFIER
+                        && instance.getDuration() <= expectedTicks
+                        && instance.getDuration() >= lower,
+                "新生个体带着" + label + "：等级 " + (instance.getAmplifier() + 1) + "、剩余 "
+                        + instance.getDuration() + " tick（配置 " + expectedTicks + " tick，出生约 "
+                        + sinceBorn + " tick 前）");
     }
 
     // ---------- 收尾 ----------

@@ -99,7 +99,8 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 
 怨骸爬噬者是唯一方向相反的：不主动索敌，见到非模组活体就逃（`ai/FleeForeignCreaturesGoal`），只吃尸体与掉落物
 （`ai/DevourCarrionGoal`，每次吞噬升一阶，最多 3 阶）。两只未满阶的靠近时可**不看体型**融合成高一阶的一只，
-融合满若干次（次数与融合概率按难度变化）后进化成随机「比较高级」的感染生物。
+融合满若干次（次数与融合概率按难度变化）后进化成随机「比较高级」的感染生物，新生个体自带 30 秒抗性 II 与 1 分钟力量 II
+（`GrudgeRemainsCrawlerEntity#applyNewbornBuffs`，常量公开给 `CrawlerSelfTest` 断言）。
 
 `entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时，把尸体转化成本模组的生物：先查
 `COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、蠹虫 → 怨蚀蠹虫、守卫者 → 怨骸守卫者、
