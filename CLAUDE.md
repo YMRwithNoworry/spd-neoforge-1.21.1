@@ -108,6 +108,16 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 停止转化（上限按难度取，超简单档为 0 = 关掉），避免刷怪场无限叠加；只数转化产物、不数附近所有模组生物，因为自然刷出来的
 怪再多也不该把转化关掉。
 
+**脑疝**（`effect/BrainHerniaEffect`，效果 `spd:brain_hernia`）：感染生物在**生命 < 20%** 时打出的攻击会把脑疝挂给被它打中的生物
+（施加点就在 `Spd#onLivingIncomingDamage` 里，紧接着「仇恨」那一段；**玩家会被跳过**，`/effect` 硬挂上也什么都不做）。效果期间
+①**打自己人**（同类或盟友，做法同 `HatredEffect`：直接 `Mob#setTarget`，把追击交给生物原有的近战 AI，区别是脑疝**连模组生物一起算**），
+②**打不到就耗死自己**：每秒检查一次"这一秒有没有命中"，没命中就扣**最大生命值的 10%**，十秒掉满 100% ≈ 直至死亡。两个坑：
+- **目标必须每 tick 重压**，不能像 `BleedEffect` 那样每秒结算一次：原版目标选择器的 `canContinueToUse` 会 `setTarget(当前目标)`、
+  而 `stop()` 会把目标清成 null，`MeleeAttackGoal#canUse` 又是每 20 tick 才查一次 —— 每秒压一次的话，僵尸会在"打自己人"和"打玩家"之间来回切。
+  这条路的判定很松：`LivingEntity#canAttack` 只要求目标活着、不是旁观者、不是无敌，**不看同类也不看队友**，所以每 tick 压回去之后原版那套反而会帮忙维持。
+- **自毁用 `generic_kill`**（= `/kill` 那一支，属于 `bypasses_armor / bypasses_resistance / bypasses_invulnerability`）而不是魔法伤害：
+  魔法伤害会被抗性提升砍掉，带抗性的生物十秒掉不满 100%，"直至死亡"就不成立。被"受击无敌帧"吞掉时按同样数额直接补扣，致死那一下仍走 `hurt()`。
+
 ## 怨骸末影的「对视」机制
 
 `entity/GrievewraithEntity`（1334 行，项目最大的类）核心是「它不因为看见玩家就敌视玩家」：先把玩家挪到自己视线

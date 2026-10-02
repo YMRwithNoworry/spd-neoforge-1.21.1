@@ -21,6 +21,7 @@ import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.BleedEffect;
+import com.example.spd.effect.BrainHerniaEffect;
 import com.example.spd.effect.DrowningGrudgeEffect;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
@@ -42,6 +43,7 @@ import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
+import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -447,6 +449,13 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, BleedEffect> BLEED = MOB_EFFECTS.register(
             "bleed",
             BleedEffect::new);
+    /**
+     * 脑疝：只剩两成血的感染生物打出的攻击，会把受害者的脑子打穿 —— 它接下来只会打自己人，
+     * 打不到就把自己耗死。施加点见 {@code onLivingIncomingDamage}，规则见 {@link BrainHerniaEffect}。
+     */
+    public static final DeferredHolder<MobEffect, BrainHerniaEffect> BRAIN_HERNIA = MOB_EFFECTS.register(
+            "brain_hernia",
+            BrainHerniaEffect::new);
     public static final DeferredItem<PurifyingWaterItem> PURIFYING_WATER = ITEMS.registerItem(
             "purifying_water",
             PurifyingWaterItem::new,
@@ -922,6 +931,18 @@ public final class Spd {
                 && attacker != event.getEntity()
                 && attacker.hasEffect(GRUDGE)) {
             event.getEntity().addEffect(new MobEffectInstance(HATRED, HatredEffect.DURATION_TICKS));
+        }
+
+        // 「脑疝」：命悬一线的感染生物（生命 < 20%）打出的攻击，把受害者打成只会打自己人的疯子
+        // （打不到就打自己，见 BrainHerniaEffect）。玩家免疫：既不施加，也就谈不上被它搞死。
+        if (attackerEntity instanceof LivingEntity attacker
+                && attacker != event.getEntity()
+                && SpdPrey.isSpdEntity(attacker)
+                && attacker.getHealth() < attacker.getMaxHealth() * BrainHerniaEffect.APPLY_HEALTH_THRESHOLD
+                && !(event.getEntity() instanceof Player)) {
+            event.getEntity()
+                    .addEffect(new MobEffectInstance(
+                            BRAIN_HERNIA, BrainHerniaEffect.DURATION_TICKS, 0, false, true, true));
         }
 
         // 玩家攻击感染生物 → 累积“怨恨值”（GrudgeSense）。怨骸爬噬者已按需求改成"不主动攻击、
