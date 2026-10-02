@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * <ul>
  *   <li>怪物生命 / 攻击力倍率 —— 覆盖全部 {@code spd} 命名空间下的怪物（含觉醒态）；</li>
  *   <li>自然生成率 —— 简单档下调、最难档上调（只作用于自然生成，刷怪蛋 / 刷怪笼不受影响）；</li>
- *   <li>怨骸转化：击杀原版生物时是否额外长出爬噬者，以及附近爬噬者的上限；</li>
+ *   <li>怨骸转化：击杀模组外生物时是否把它们变成感染生物，以及附近转化产物的上限；</li>
  *   <li>爬噬者融合：融合概率与进化所需的融合次数；</li>
  *   <li>怨骸末影：对视处决时长与「怨念侵蚀」的起步 / 加深节奏。</li>
  * </ul>
@@ -83,8 +83,8 @@ public enum SpdDifficulty {
     private final double mobDamageMultiplier;
     private final float spawnRateMultiplier;
 
-    /** 附近已有多少只爬噬者时停止转化；{@code <= 0} 表示这一档<b>关闭怨骸转化</b>。 */
-    private final int nearbyCrawlerCap;
+    /** 附近已有多少只转化产物时停止转化；{@code <= 0} 表示这一档<b>关闭怨骸转化</b>。 */
+    private final int nearbyConversionCap;
 
     private final float crawlerFusionChance;
     private final int crawlerFusionsToEvolve;
@@ -99,7 +99,7 @@ public enum SpdDifficulty {
             double mobHealthMultiplier,
             double mobDamageMultiplier,
             float spawnRateMultiplier,
-            int nearbyCrawlerCap,
+            int nearbyConversionCap,
             float crawlerFusionChance,
             int crawlerFusionsToEvolve,
             int gazeExecuteTicks,
@@ -110,7 +110,7 @@ public enum SpdDifficulty {
         this.mobHealthMultiplier = mobHealthMultiplier;
         this.mobDamageMultiplier = mobDamageMultiplier;
         this.spawnRateMultiplier = spawnRateMultiplier;
-        this.nearbyCrawlerCap = nearbyCrawlerCap;
+        this.nearbyConversionCap = nearbyConversionCap;
         this.crawlerFusionChance = crawlerFusionChance;
         this.crawlerFusionsToEvolve = crawlerFusionsToEvolve;
         this.gazeExecuteTicks = gazeExecuteTicks;
@@ -170,14 +170,19 @@ public enum SpdDifficulty {
         return this.spawnRateMultiplier;
     }
 
-    /** 附近爬噬者上限；{@code <= 0} 表示这一档不转化（见 {@link #conversionEnabled()}）。 */
-    public int nearbyCrawlerCap() {
-        return this.nearbyCrawlerCap;
+    /**
+     * 转化上限：尸体附近已有的<b>转化产物</b>（被打上 {@code spd_converted} 标签的模组生物）达到这个数量
+     * 就不再继续转化；{@code <= 0} 表示这一档不转化（见 {@link #conversionEnabled()}）。
+     *
+     * <p>只数转化产物而不数"附近所有模组生物"：自然刷出来的怪再多也不该把转化关掉，那是刷怪平衡该管的事。</p>
+     */
+    public int nearbyConversionCap() {
+        return this.nearbyConversionCap;
     }
 
-    /** 这一档是否还会发生「击杀原版生物 → 额外长出一只爬噬者」。 */
+    /** 这一档是否还会发生「击杀模组外生物 → 尸体里长出一只感染生物」。 */
     public boolean conversionEnabled() {
-        return this.nearbyCrawlerCap > 0;
+        return this.nearbyConversionCap > 0;
     }
 
     public float crawlerFusionChance() {

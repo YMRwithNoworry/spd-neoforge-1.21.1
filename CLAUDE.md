@@ -101,9 +101,12 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
 （`ai/DevourCarrionGoal`，每次吞噬升一阶，最多 3 阶）。两只未满阶的靠近时可**不看体型**融合成高一阶的一只，
 融合满若干次（次数与融合概率按难度变化）后进化成随机「比较高级」的感染生物。
 
-`entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时额外长出一只一阶爬噬者。
-**不取消事件**——该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有。
-尸体周围 32 格内已有若干只爬噬者时停止转化（上限按难度取，超简单档为 0 = 关掉），避免刷怪场无限叠加。
+`entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时，把尸体转化成本模组的生物：先查
+`COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、蠹虫 → 怨蚀蠹虫、守卫者 → 怨骸守卫者、
+末影人 → 怨骸末影），**表里没有的一律是一阶怨骸爬噬者**。**不取消事件**——该事件在原版 `die()` 最开头触发、早于
+`dropAllDeathLoot`，取消它连掉落都会没有。尸体周围 32 格内的**转化产物**（打了 `spd_converted` 标签的实体）达到上限时
+停止转化（上限按难度取，超简单档为 0 = 关掉），避免刷怪场无限叠加；只数转化产物、不数附近所有模组生物，因为自然刷出来的
+怪再多也不该把转化关掉。
 
 ## 怨骸末影的「对视」机制
 
