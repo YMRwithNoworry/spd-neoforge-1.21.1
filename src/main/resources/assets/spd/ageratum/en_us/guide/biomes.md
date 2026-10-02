@@ -13,6 +13,8 @@ they grow **on the skin of the world**.
 
 **spd:grudge_grove**
 
+![](spd:guide/grudge_grove.png)
+
 An infected woodland. The ground turns to **Hateful Dirt** and hateful grass, and above it grows:
 
 - **Grudge Marrow** logs and a full wooden building set
@@ -26,6 +28,8 @@ The grove has its own looping ambient track.
 ## Abyssal Grudge Sea
 
 **spd:abyssal_grudge_sea**
+
+![](spd:guide/abyssal_grudge_sea.png)
 
 The underwater infection. Here the infection takes a different shape:
 

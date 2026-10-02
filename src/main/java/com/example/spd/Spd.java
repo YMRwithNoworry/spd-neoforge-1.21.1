@@ -43,6 +43,7 @@ import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.item.GrudgeBoneHandleItem;
+import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.SpdGuidebookItem;
@@ -409,9 +410,9 @@ public final class Spd {
             properties -> new ShovelItem(
                     GrudgeToolTier.INSTANCE,
                     properties.attributes(ShovelItem.createAttributes(GrudgeToolTier.INSTANCE, 1.5F, -3.0F))));
-    public static final DeferredItem<SwordItem> GRUDGE_FORGED_SWORD = ITEMS.registerItem(
+    public static final DeferredItem<GrudgeForgedSwordItem> GRUDGE_FORGED_SWORD = ITEMS.registerItem(
             "grudge_forged_sword",
-            properties -> new SwordItem(
+            properties -> new GrudgeForgedSwordItem(
                     GrudgeToolTier.INSTANCE,
                     properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =

@@ -46,6 +46,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -137,6 +138,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final double BLINK_RANGE = 12.0D;
     private static final int BLINK_COOLDOWN_TICKS = 10;
     private static final double BLINK_SHOCKWAVE_RADIUS = 3.0D;
+
+    /** Combat targets are deliberately bounded so a stale target cannot hold the wraith forever. */
+    private static final double COMBAT_TARGET_RANGE = FOLLOW_RANGE;
+    private static final int WEAPON_DISRUPTION_COOLDOWN_TICKS = 20;
 
     /**
      * 对视判定：玩家视线与「玩家眼 → 怨骸眼」方向的点积下限（≈ 41° 半角锥）。
@@ -384,6 +389,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
         // 对视 / 挨打拿到的玩家目标，原版没有目标 AI 帮忙维护：跑远了就失去兴趣（见方法注释）。
         disengageLostPlayerTarget();
+        validateCombatTarget();
         // 怨恨厌恶光明：白天暴露在阳光下持续掉血。
         if (this.tickCount % SUNLIGHT_CHECK_INTERVAL == 0 && isInDirectSunlight()) {
             this.hurt(this.damageSources().magic(), SUNLIGHT_DAMAGE);
@@ -457,13 +463,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     /** 处决闪现：瞬移到目标背后并造成高额伤害 + 心智侵蚀。 */
     public void performExecute(LivingEntity target) {
+        if (!tryTeleportBehind(target) || !isValidCombatTarget(target)) {
+            this.setTarget(null);
+            return;
+        }
         if (target instanceof ServerPlayer serverPlayer) {
             SpdAdvancements.award(serverPlayer, SpdAdvancements.EXECUTED);
         }
-        Vec3 behind = behindPosition(target);
-        if (this.randomTeleport(behind.x, behind.y, behind.z, true)) {
-            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-        }
+        this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         this.roarTicks = 30;
         // 处决的「感染爆发」技能演出随 Photon2 一起移除，伤害与效果照旧。
         target.hurt(this.damageSources().mobAttack(this), EXECUTE_DAMAGE);
@@ -481,6 +488,125 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         double dx = -look.x * cos - -look.z * sin;
         double dz = -look.x * sin + -look.z * cos;
         return new Vec3(target.getX() + dx * 1.5D, target.getY(), target.getZ() + dz * 1.5D);
+    }
+
+    /**
+     * Find a usable execution/blink destination around the target. The random teleport API only checks
+     * collision, so we additionally reject fluids, exposed rain, suffocating blocks and hot blocks.
+     */
+    @Nullable
+    protected Vec3 findSafeTeleportPosition(LivingEntity target) {
+        if (!isValidCombatTarget(target) || !(this.level() instanceof ServerLevel)) {
+            return null;
+        }
+        Vec3 first = behindPosition(target);
+        Vec3 look = target.getLookAngle();
+        Vec3 back = new Vec3(-look.x, 0.0D, -look.z);
+        if (back.lengthSqr() < 1.0E-4D) {
+            back = new Vec3(0.0D, 0.0D, -1.0D);
+        } else {
+            back = back.normalize();
+        }
+        Vec3 side = new Vec3(-back.z, 0.0D, back.x);
+        double[] angles = {-Math.PI / 4.0D, Math.PI / 4.0D, 0.0D, -Math.PI / 2.0D, Math.PI / 2.0D};
+        double[] heights = {0.0D, -1.0D, 1.0D};
+        for (double height : heights) {
+            Vec3 candidate = first.add(0.0D, height, 0.0D);
+            if (isSafeTeleportDestination(candidate)) {
+                return candidate;
+            }
+        }
+        for (double angle : angles) {
+            Vec3 horizontal = back.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
+            for (double height : heights) {
+                Vec3 candidate = target.position().add(horizontal.scale(1.5D)).add(0.0D, height, 0.0D);
+                if (isSafeTeleportDestination(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Teleport only after both target and destination have passed the server-side safety checks. */
+    protected boolean tryTeleportBehind(LivingEntity target) {
+        Vec3 destination = findSafeTeleportPosition(target);
+        return destination != null && this.randomTeleport(destination.x, destination.y, destination.z, true);
+    }
+
+    private boolean isSafeTeleportDestination(Vec3 destination) {
+        if (!(this.level() instanceof ServerLevel serverLevel)
+                || !serverLevel.getWorldBorder().isWithinBounds(destination.x, destination.z)) {
+            return false;
+        }
+        BlockPos feet = BlockPos.containing(destination);
+        BlockPos head = feet.above();
+        if (this.level().isRainingAt(feet)
+                || !this.level().getFluidState(feet).isEmpty()
+                || !this.level().getFluidState(head).isEmpty()) {
+            return false;
+        }
+        if (isHarmfulTeleportBlock(feet) || isHarmfulTeleportBlock(head)) {
+            return false;
+        }
+        AABB destinationBox = this.getBoundingBox().move(
+                destination.x - this.getX(), destination.y - this.getY(), destination.z - this.getZ());
+        return this.level().noCollision(this, destinationBox);
+    }
+
+    private boolean isHarmfulTeleportBlock(BlockPos pos) {
+        var state = this.level().getBlockState(pos);
+        return state.isSuffocating(this.level(), pos)
+                || state.is(Blocks.CACTUS)
+                || state.is(Blocks.SWEET_BERRY_BUSH)
+                || state.is(Blocks.POWDER_SNOW)
+                || state.is(Blocks.FIRE)
+                || state.is(Blocks.SOUL_FIRE)
+                || state.is(Blocks.MAGMA_BLOCK)
+                || state.is(Blocks.CAMPFIRE)
+                || state.is(Blocks.SOUL_CAMPFIRE);
+    }
+
+    /** A bounded target contract shared by goals, execution and weapon disruption. */
+    protected boolean isValidCombatTarget(@Nullable LivingEntity target) {
+        return target != null
+                && target != this
+                && target.isAlive()
+                && !target.isRemoved()
+                && target.level() == this.level()
+                && !target.isInvulnerable()
+                && (!(target instanceof Player player) || !player.isSpectator())
+                && this.distanceToSqr(target) <= COMBAT_TARGET_RANGE * COMBAT_TARGET_RANGE;
+    }
+
+    private void validateCombatTarget() {
+        LivingEntity target = this.getTarget();
+        if (target == null || isValidCombatTarget(target)) {
+            return;
+        }
+        this.setTarget(null);
+        this.gazeTicks = 0;
+        this.gazeLostTicks = 0;
+        this.setGazing(false);
+    }
+
+    /** Called by the custom sword to give players a reliable way to break the wraith's attack rhythm. */
+    public void disruptByGrudgeForgedWeapon(LivingEntity attacker) {
+        if (this.level().isClientSide || !this.isAlive()) {
+            return;
+        }
+        this.gazeTicks = 0;
+        this.gazeLostTicks = 0;
+        this.setGazing(false);
+        this.blinkReadyTick = Math.max(this.blinkReadyTick, this.tickCount + WEAPON_DISRUPTION_COOLDOWN_TICKS);
+        if (isValidCombatTarget(attacker)) {
+            this.setTarget(attacker);
+        }
+        if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    ParticleTypes.CRIT, this.getX(), this.getEyeY(), this.getZ(), 8, 0.35D, 0.35D, 0.35D, 0.08D);
+        }
+        playWraithSound(SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.35F);
     }
 
     public void playWraithSound(net.minecraft.sounds.SoundEvent event, float volume, float pitch) {
@@ -613,7 +739,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (this.getLastHurtByMob() == player) {
             return;
         }
-        if (canBeGazed(player) && this.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE) {
+        if (isValidCombatTarget(player)) {
             return;
         }
         this.setTarget(null);
@@ -689,15 +815,18 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * @return 是否真的闪过去了；落点被判为不安全（例如正对墙、方块内）时返回 false，由调用方退回走位
      */
     private boolean blinkIntoView(Player player) {
-        Vec3 center = findViewCenter(player);
-        if (center == null) {
+        if (!canBeGazed(player)) {
             return false;
         }
-        // 原地留痕：和怨恨闪现一样，先留一块怨渍块再消失。
-        depositStigma(1);
+        Vec3 center = findViewCenter(player);
+        if (center == null || !isSafeTeleportDestination(center)) {
+            return false;
+        }
         if (!this.randomTeleport(center.x, center.y, center.z, true)) {
             return false;
         }
+        // 只有瞬移成功才留下怨渍，避免失败尝试凭空消耗资源。
+        depositStigma(1);
         this.lookAt(player, 360.0F, 360.0F);
         this.getLookControl().setLookAt(player, 360.0F, 360.0F);
         playWraithSound(SpdSounds.GRIEVEWRAITH_BLINK.get(), 1.0F, 0.6F);
@@ -1027,8 +1156,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 // 对视时长攒满（普通档 5 秒）：这一刻才把玩家变成目标，并立刻兑现处决 / 怨恨收割。
                 this.wraith.gazeTicks = 0;
                 this.wraith.setGazing(false);
-                this.wraith.setTarget(player);
-                this.wraith.performExecute(player);
+                if (this.wraith.isValidCombatTarget(player)) {
+                    this.wraith.setTarget(player);
+                    this.wraith.performExecute(player);
+                } else {
+                    this.wraith.gazeTicks = 0;
+                    this.wraith.setGazing(false);
+                }
             }
         }
 
@@ -1164,6 +1298,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     /** 怨恨闪现：目标较远时瞬移到其背后或侧方，原地留怨渍块、落点放冲击波。 */
     private static final class BlinkGoal extends Goal {
         private final GrievewraithEntity wraith;
+        @Nullable
+        private Vec3 destination;
 
         private BlinkGoal(GrievewraithEntity wraith) {
             this.wraith = wraith;
@@ -1172,11 +1308,15 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public boolean canUse() {
             LivingEntity target = this.wraith.getTarget();
-            return target != null
-                    && target.isAlive()
-                    && this.wraith.tickCount >= this.wraith.blinkReadyTick
-                    && this.wraith.distanceToSqr(target) > 16.0D
-                    && this.wraith.distanceToSqr(target) <= BLINK_RANGE * BLINK_RANGE;
+            if (!this.wraith.isValidCombatTarget(target)
+                    || this.wraith.tickCount < this.wraith.blinkReadyTick
+                    || this.wraith.distanceToSqr(target) <= 16.0D
+                    || this.wraith.distanceToSqr(target) > BLINK_RANGE * BLINK_RANGE) {
+                this.destination = null;
+                return false;
+            }
+            this.destination = this.wraith.findSafeTeleportPosition(target);
+            return this.destination != null;
         }
 
         @Override
@@ -1187,30 +1327,32 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void start() {
             LivingEntity target = this.wraith.getTarget();
-            if (target == null || !(this.wraith.level() instanceof ServerLevel server)) {
+            Vec3 destination = this.destination;
+            this.destination = null;
+            if (!this.wraith.isValidCombatTarget(target)
+                    || destination == null
+                    || !(this.wraith.level() instanceof ServerLevel server)
+                    || !this.wraith.randomTeleport(destination.x, destination.y, destination.z, true)) {
                 return;
             }
-            // 原地留下液态金属残留。
+            // 只有瞬移成功才留下液态金属残留并进入冷却。
             this.wraith.depositStigma(1);
-            Vec3 destination = this.wraith.behindPosition(target);
-            if (this.wraith.randomTeleport(destination.x, destination.y, destination.z, true)) {
-                this.wraith.getLookControl().setLookAt(target, 30.0F, 30.0F);
-                // 落点冲击波：小范围击退。
-                AABB area = this.wraith.getBoundingBox().inflate(BLINK_SHOCKWAVE_RADIUS);
-                for (LivingEntity living : server.getEntitiesOfClass(
-                        LivingEntity.class, area, candidate -> candidate != this.wraith && candidate.isAlive())) {
-                    Vec3 push = living.position().subtract(this.wraith.position());
-                    if (push.lengthSqr() > 1.0E-4D) {
-                        Vec3 dir = push.normalize().scale(0.7D);
-                        living.push(dir.x, 0.35D, dir.z);
-                    }
-                }
-                server.sendParticles(ParticleTypes.SQUID_INK,
-                        this.wraith.getX(), this.wraith.getY() + 1.0D, this.wraith.getZ(),
-                        20, 1.0D, 1.0D, 1.0D, 0.05D);
-                this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_BLINK.get(), 1.0F, 0.5F);
-            }
             this.wraith.blinkReadyTick = this.wraith.tickCount + BLINK_COOLDOWN_TICKS;
+            this.wraith.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            // 落点冲击波：小范围击退。
+            AABB area = this.wraith.getBoundingBox().inflate(BLINK_SHOCKWAVE_RADIUS);
+            for (LivingEntity living : server.getEntitiesOfClass(
+                    LivingEntity.class, area, candidate -> candidate != this.wraith && candidate.isAlive())) {
+                Vec3 push = living.position().subtract(this.wraith.position());
+                if (push.lengthSqr() > 1.0E-4D) {
+                    Vec3 dir = push.normalize().scale(0.7D);
+                    living.push(dir.x, 0.35D, dir.z);
+                }
+            }
+            server.sendParticles(ParticleTypes.SQUID_INK,
+                    this.wraith.getX(), this.wraith.getY() + 1.0D, this.wraith.getZ(),
+                    20, 1.0D, 1.0D, 1.0D, 0.05D);
+            this.wraith.playWraithSound(SpdSounds.GRIEVEWRAITH_BLINK.get(), 1.0F, 0.5F);
         }
     }
 
@@ -1226,8 +1368,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public boolean canUse() {
             LivingEntity target = this.wraith.getTarget();
-            return target != null
-                    && target.isAlive()
+            return this.wraith.isValidCombatTarget(target)
                     && !this.wraith.onGround()
                     && this.wraith.getY() - target.getY() >= 4.0D
                     && this.wraith.distanceToSqr(target) <= 20.0D * 20.0D;
@@ -1247,7 +1388,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override
         public void tick() {
             LivingEntity target = this.wraith.getTarget();
-            if (target == null) {
+            if (!this.wraith.isValidCombatTarget(target)) {
+                this.wraith.setDiving(false);
                 return;
             }
             Vec3 towards = target.position().subtract(this.wraith.position());

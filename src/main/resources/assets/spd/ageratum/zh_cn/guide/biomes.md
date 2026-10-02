@@ -12,6 +12,8 @@ SPD 往主世界注入两座感染群系（通过 TerraBlender）。它们不是
 
 **spd:grudge_grove**
 
+![](spd:guide/grudge_grove.png)
+
 一片被感染的林地。地表从泥土换成**抱有恨意的泥土**与怨恨草，再往上长：
 
 - **怨髓木**：暗红色的感染木材，可做全套木制建材
@@ -25,6 +27,8 @@ SPD 往主世界注入两座感染群系（通过 TerraBlender）。它们不是
 ## 怨渊海
 
 **spd:abyssal_grudge_sea**
+
+![](spd:guide/abyssal_grudge_sea.png)
 
 水下的感染区。感染在这里换了形态：
 

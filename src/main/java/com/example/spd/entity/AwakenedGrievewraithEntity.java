@@ -261,13 +261,14 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     /** 处决斩升级为怨恨收割。 */
     @Override
     public void performExecute(LivingEntity target) {
+        if (!tryTeleportBehind(target) || !isValidCombatTarget(target)) {
+            this.setTarget(null);
+            return;
+        }
         if (target instanceof ServerPlayer serverPlayer) {
             SpdAdvancements.award(serverPlayer, SpdAdvancements.EXECUTED);
         }
-        var behind = target.position().subtract(target.getLookAngle().scale(1.5D));
-        if (this.randomTeleport(behind.x, behind.y, behind.z, true)) {
-            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-        }
+        this.getLookControl().setLookAt(target, 30.0F, 30.0F);
         playWraithSound(SoundEvents.ENDERMAN_SCREAM, 1.2F, 0.5F);
         // 收割的「感染之矛」演出随 Photon2 移除；命中与伤害仍由下面这段决定。
         // 格挡可以减免，否则吃满无视护甲的魔法伤害。
