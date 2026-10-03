@@ -336,7 +336,7 @@
 | 刷怪蛋 ID | `spd:acid_gel_slime_spawn_egg` |
 | 生成 | 主要刷在**怨渊海的边缘**（靠近陆地、水浅的岸线）：群系标签 `spd:acid_gel_slime_spawns` = `spd:abyssal_grudge_sea`，权重 60、每次 1～2 只。落地判据见下。 |
 | 基础属性 | 生命 **8**、攻击 **1**（固定值，不随体型缩放）；体型固定在第 2 档"小史莱姆" |
-| 模型 / 动画 | 用户提供的 `acid_gel_slime`：38 根骨骼、128×128 贴图（另有一张自发光层），六段动画 `idle` / `move` / `attack` / `roar` / `spawn` / `death` |
+| 模型 / 动画 | 用户提供的 `acid_gel_slime`：38 根骨骼、128×128 贴图 + 同名 `_glowmask` 自发光掩膜，六段动画 `idle` / `move` / `attack` / `roar` / `spawn` / `death` |
 
 **移动**：直接继承原版史莱姆，跳着走 —— 跳动、落地压扁、落地粒子与挤压节奏全部由原版的 `SlimeMoveControl` / `SlimeKeepOnJumpingGoal` 提供，不自己写一套。它是"小史莱姆"体型，但**不是**最小的那一档（最小的史莱姆在原版里不造成伤害）。
 

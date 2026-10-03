@@ -113,7 +113,7 @@ ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export packag
   否则 `SpdDifficultyEvents` 的入世缩放会把血量顶回满。
 生成限定在怨渊海`spd:abyssal_grudge_sea`（`spd:acid_gel_slime_spawns` 标签），且 `checkSpawnRules` 要求"岸边浅水"：
 该格是水、水深 ≤ 4、水平 6 格内有可站立陆地。资源在 `geo/acid_gel_slime.geo.json`、
-`animations/acid_gel_slime.animation.json`、`textures/entity/acid_gel_slime.png`（+ `_glow` 自发光层，渲染器挂 `AutoGlowingGeoLayer`）。
+`animations/acid_gel_slime.animation.json`、`textures/entity/acid_gel_slime.png`。自发光由渲染器的 `AutoGlowingGeoLayer` 提供，掩膜文件名**必须**是 `acid_gel_slime_glowmask.png`：GeckoLib 的 `AutoGlowingTexture` 把后缀 `_glowmask` 写死、并用 `appendToPath` 插在 `.png` **之前**去找掩膜，叫成 `_glow.png` 会让掩膜加载失败、发光层拿一张不完整的贴图把整只生物盖成黑色（实测踩过，见渲染器注释）。
 
 `entity/GrudgeConversionEvents` 在 `LivingDeathEvent` 里让模组生物击杀非模组生物时，把尸体转化成本模组的生物：先查
 `COUNTERPARTS` 对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、
