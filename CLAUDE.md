@@ -230,6 +230,9 @@ STARE 期间贴脸挂 `effect/GrudgeGazeEffect`（等级一路爬到 IV），累
   结算时额外掷一次副产物骰（钻石 5% / 下界合金锭 1% / 11 种常见副产物平分 74%，常见那档 1~2 个）。黯金沉泥没有主产物，
   整轮就是这一次掷骰。因为副产物要占一个空输出槽，`canProcess()` 现在对**所有**配方都要求至少一个空槽
   （主产物不能并入同类堆时要两个），否则会掷中了却没地方放、白白丢掉。EMI 页面读的是同一批常量，改一处两边同步。
+- **反应釜也吃原版粗矿物**：粗铁 / 粗铜 / 粗金 → 对应锭，1:1，表在 `DarkErosionReactionVesselBlockEntity.VANILLA_RAW_ORES`
+  （用 `List<Map.Entry>` 而不是 `Map.of`，因为 EMI 按这个顺序排配方，需要稳定顺序）。EMI 的配方 id 直接取原版注册名
+  （`spd:reaction_vessel/raw_iron`），所以以后加粗矿物只要往那张表里塞一行。粗矿物**块**不在此列。
 - **历史不兼容（已随之消失）**：`particle_core` 性能模组曾与 Photon2 冲突（它读 vanilla 的
   `Particle.level`，而 Photon2 把 level 存在自己的 `realLevel` 里）。Photon2 移除后这条冲突不再存在。
 - **音效**必须是 Ogg Vorbis（JOrbis 不认 MP3），放 `assets/spd/sounds/`，由 `assets/spd/sounds.json` 映射。

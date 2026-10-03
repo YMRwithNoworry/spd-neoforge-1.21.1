@@ -48,6 +48,10 @@ redstone plus the six hateful ores), with the common tier giving 1-2 items. A by
 slot, so the vessel pauses for you to collect when the output area is full. Dark Gold Silt is the exception:
 it has **no main output** at all — the craft *is* that roll, and 20% of the time you get nothing.
 
+It also takes **vanilla raw ores**: raw iron → iron ingot, raw copper → copper ingot, raw gold → gold ingot
+(1:1, same as a furnace). Twice as slow as a blast furnace and thirstier for coal, but every craft still
+hands out a byproduct roll.
+
 ## Purifying Water
 
 <recipe id="spd:purifying_water" />

@@ -109,6 +109,44 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         return java.util.List.of(COMMON_BYPRODUCTS);
     }
 
+    // ---------- 原版粗矿物的加工表（对外可见，EMI 页面直接复用同一份数据） ----------
+
+    /**
+     * 原版三种粗矿物 → 对应锭，1:1（与原版熔炉一致）。
+     *
+     * <p>反应釜做这件事比高炉慢一倍（10 秒 vs 5 秒）、燃料效率也只有一半，换来的是每轮都有
+     * {@link #BYPRODUCT_CHANCE} 的概率附赠一份副产物 —— 所以它是"拿时间换副产物"，不是替代熔炉。</p>
+     *
+     * <p>用 {@code List<Map.Entry>} 而不是 {@code Map.of}：EMI 页面按这个顺序排配方，必须是稳定顺序
+     * （{@code Map.of} 的迭代顺序是不保证的）。</p>
+     */
+    private static final java.util.List<java.util.Map.Entry<Item, Item>> VANILLA_RAW_ORES =
+            java.util.List.of(
+                    java.util.Map.entry(Items.RAW_IRON, Items.IRON_INGOT),
+                    java.util.Map.entry(Items.RAW_COPPER, Items.COPPER_INGOT),
+                    java.util.Map.entry(Items.RAW_GOLD, Items.GOLD_INGOT));
+
+    /** 原版粗矿物加工表（粗矿物 → 锭），顺序稳定。 */
+    public static java.util.List<java.util.Map.Entry<Item, Item>> vanillaRawOres() {
+        return VANILLA_RAW_ORES;
+    }
+
+    /**
+     * 输入若是原版粗矿物，返回它该炼成的锭；不是则返回 {@code null}。
+     *
+     * <p>白名单（{@link #canPlaceItem}）与加工结果（{@link #getProcessResult()}）都走这里 ——
+     * 两边各写一遍的话，很容易出现"能放进去但不加工"或者反过来"加工得了但放不进去"。</p>
+     */
+    @Nullable
+    public static Item rawOreSmeltingResult(ItemStack stack) {
+        for (java.util.Map.Entry<Item, Item> rawOre : VANILLA_RAW_ORES) {
+            if (stack.is(rawOre.getKey())) {
+                return rawOre.getValue();
+            }
+        }
+        return null;
+    }
+
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -320,6 +358,11 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private ItemStack getProcessResult() {
+        // 原版粗矿物：粗铁 → 铁锭、粗铜 → 铜锭、粗金 → 金锭（1:1，与原版熔炉一致）。
+        Item smelted = rawOreSmeltingResult(getItem(INPUT_SLOT));
+        if (smelted != null) {
+            return smelted.getDefaultInstance();
+        }
         if (getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
             return Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
         }
@@ -467,13 +510,18 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        // 改动点 2：输入白名单追加黯金沉泥（PLAN §5.3 改动点 2）。
-        return slot == INPUT_SLOT
-                ? stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
-                        || stack.is(Spd.GRUDGE_CONDENSATE.get())
-                        || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
-                        || stack.is(Spd.DARK_GOLD_SILT_ITEM.get())
-                : slot == FUEL_SLOT && stack.is(Items.COAL);
+        if (slot == INPUT_SLOT) {
+            // 改动点 2：输入白名单（黯蚀液金粗品 / 怨凝粒 / 怨棘 / 黯金沉泥）……
+            if (stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
+                    || stack.is(Spd.GRUDGE_CONDENSATE.get())
+                    || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
+                    || stack.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+                return true;
+            }
+            // ……再加上原版粗矿物。白名单漏了它的话，加工表里写了也白写：GUI 压根不让放进去。
+            return rawOreSmeltingResult(stack) != null;
+        }
+        return slot == FUEL_SLOT && stack.is(Items.COAL);
     }
 
     @Override

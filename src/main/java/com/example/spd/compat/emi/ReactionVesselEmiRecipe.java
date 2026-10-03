@@ -10,6 +10,8 @@ import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -25,7 +27,8 @@ import org.jetbrains.annotations.Nullable;
  * {@link DarkErosionReactionVesselBlockEntity#DIAMOND_CHANCE}、
  * {@link DarkErosionReactionVesselBlockEntity#NETHERITE_CHANCE}、
  * {@link DarkErosionReactionVesselBlockEntity#THORNS_PER_CONDENSATE}、
- * {@link DarkErosionReactionVesselBlockEntity#commonByproducts()}）映射成 EMI 配方，
+ * {@link DarkErosionReactionVesselBlockEntity#commonByproducts()}、
+ * {@link DarkErosionReactionVesselBlockEntity#vanillaRawOres()}）映射成 EMI 配方，
  * 避免出现第二份会漂移的硬编码。</p>
  *
  * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字，用 4 列的网格排版，并在每个产出格上
@@ -97,6 +100,16 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 Spd.GRUDGE_THORNS_ITEM.get(),
                 DarkErosionReactionVesselBlockEntity.THORNS_PER_CONDENSATE,
                 Spd.GRUDGE_CONDENSATE.get()));
+        // 原版粗矿物：粗铁 / 粗铜 / 粗金 → 对应锭。顺序与概率都从方块实体那张表来，
+        // 配方 id 直接用原版注册名（spd:reaction_vessel/raw_iron 等），加新粗矿物不用改这里。
+        for (Map.Entry<Item, Item> rawOre : DarkErosionReactionVesselBlockEntity.vanillaRawOres()) {
+            recipes.add(single(
+                    category,
+                    BuiltInRegistries.ITEM.getKey(rawOre.getKey()).getPath(),
+                    rawOre.getKey(),
+                    1,
+                    rawOre.getValue()));
+        }
         recipes.add(byproductRoll(category));
         return recipes;
     }
