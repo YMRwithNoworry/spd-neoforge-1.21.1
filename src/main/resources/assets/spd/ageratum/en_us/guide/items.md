@@ -42,6 +42,12 @@ This does not make the wraith harmless. It gives melee players a readable counte
 The Dark Erosion Reaction Vessel is the mod's processing core: feed it infected materials and liquid gold
 to get the more advanced intermediates. With EMI installed it also registers its own recipe category.
 
+**Every recipe also hands out a byproduct**: each craft rolls an extra 80% chance for one of them —
+diamond 5%, netherite ingot 1%, and the remaining 74% split between 11 common ores (gold / iron / lapis /
+redstone plus the six hateful ores), with the common tier giving 1-2 items. A byproduct needs a free output
+slot, so the vessel pauses for you to collect when the output area is full. Dark Gold Silt is the exception:
+it has **no main output** at all — the craft *is* that roll, and 20% of the time you get nothing.
+
 ## Purifying Water
 
 <recipe id="spd:purifying_water" />

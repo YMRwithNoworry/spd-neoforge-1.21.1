@@ -104,6 +104,8 @@
   "emi.spd.reaction_vessel.nothing": "Otherwise nothing is produced",
   "emi.spd.reaction_vessel.rare": "Chance: %s (1 per craft)",
   "emi.spd.reaction_vessel.each_range": "Chance: %s each (1-2 per craft)",
+  "emi.spd.reaction_vessel.main_output": "Main output (always produced)",
+  "emi.spd.reaction_vessel.bonus_chance": "Additionally, a %s chance to also yield one of the byproducts below",
   "entity.spd.grievewraith": "Grievewraith",
   "entity.spd.awakened_grievewraith": "Awakened Grievewraith",
   "item.spd.grievewraith_spawn_egg": "Grievewraith Spawn Egg",

@@ -28,8 +28,9 @@ import org.jetbrains.annotations.Nullable;
  * {@link DarkErosionReactionVesselBlockEntity#commonByproducts()}）映射成 EMI 配方，
  * 避免出现第二份会漂移的硬编码。</p>
  *
- * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字；黯金沉泥那条有 13 种可能产出
- * （2 种稀有 + 11 种常见），用 4 列的网格排版，并在每个产出格上标注它自己的概率与数量。</p>
+ * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字，用 4 列的网格排版，并在每个产出格上
+ * 标注它自己的概率与数量。<b>反应釜的每条配方都会附赠副产物</b>，所以普通配方是"1 个主产物 + 13 种
+ * 可能的副产物"（2 种稀有 + 11 种常见），黯金沉泥那条则整条都是副产物。</p>
  */
 public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
@@ -100,16 +101,29 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
         return recipes;
     }
 
-    /** 一种输入 → 一种产出的普通配方。 */
+    /**
+     * 一种输入 → 一种主产出的普通配方。
+     *
+     * <p>主产物是必出的，但反应釜的<b>所有配方</b>都会额外掷一次副产物（见
+     * {@link DarkErosionReactionVesselBlockEntity#BYPRODUCT_CHANCE}），所以产出格里主产物排第一、
+     * 后面跟着 13 种可能的副产物，靠逐格提示区分"必定产出"与"附赠"。</p>
+     */
     private static EmiRecipe single(
             EmiRecipeCategory category, String slug, Item input, int inputCount, Item output) {
+        List<EmiStack> outputs = new ArrayList<>();
+        List<Component> outputTooltips = new ArrayList<>();
+        outputs.add(EmiStack.of(output));
+        outputTooltips.add(Component.translatable("emi.spd.reaction_vessel.main_output"));
+        appendByproducts(outputs, outputTooltips);
+
+        List<Component> notes = new ArrayList<>();
+        notes.add(Component.translatable(
+                "emi.spd.reaction_vessel.bonus_chance",
+                percent(DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE)));
+        notes.addAll(commonNotes());
+
         return new ReactionVesselEmiRecipe(
-                id(slug),
-                category,
-                EmiStack.of(input, inputCount),
-                List.of(EmiStack.of(output)),
-                commonNotes(),
-                List.of());
+                id(slug), category, EmiStack.of(input, inputCount), outputs, notes, outputTooltips);
     }
 
     /**
@@ -120,20 +134,9 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
      * 挂自己的提示，而不是整条配方共用一条。</p>
      */
     private static EmiRecipe byproductRoll(EmiRecipeCategory category) {
-        List<Item> commons = DarkErosionReactionVesselBlockEntity.commonByproducts();
-        float eachCommonChance = DarkErosionReactionVesselBlockEntity.COMMON_BYPRODUCT_CHANCE / commons.size();
-
-        List<EmiStack> outputs = new ArrayList<>(commons.size() + 2);
-        List<Component> outputTooltips = new ArrayList<>(commons.size() + 2);
-        addRare(outputs, outputTooltips, DarkErosionReactionVesselBlockEntity.DIAMOND_BYPRODUCT,
-                DarkErosionReactionVesselBlockEntity.DIAMOND_CHANCE);
-        addRare(outputs, outputTooltips, DarkErosionReactionVesselBlockEntity.NETHERITE_BYPRODUCT,
-                DarkErosionReactionVesselBlockEntity.NETHERITE_CHANCE);
-        for (Item common : commons) {
-            outputs.add(EmiStack.of(common));
-            outputTooltips.add(Component.translatable(
-                    "emi.spd.reaction_vessel.each_range", percent(eachCommonChance)));
-        }
+        List<EmiStack> outputs = new ArrayList<>();
+        List<Component> outputTooltips = new ArrayList<>();
+        appendByproducts(outputs, outputTooltips);
 
         List<Component> notes = new ArrayList<>();
         notes.add(Component.translatable(
@@ -148,6 +151,26 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 outputs,
                 notes,
                 outputTooltips);
+    }
+
+    /**
+     * 把副产物（2 种稀有 + 11 种常见）追加到产出格里，并逐格标注它自己的概率与数量。
+     *
+     * <p>黯金沉泥那条整条都是副产物，其余配方则是"主产物 + 这一组"，所以抽出来共用，
+     * 保证两边的概率文字与 {@link DarkErosionReactionVesselBlockEntity} 里的常量永远同源。</p>
+     */
+    private static void appendByproducts(List<EmiStack> outputs, List<Component> tooltips) {
+        List<Item> commons = DarkErosionReactionVesselBlockEntity.commonByproducts();
+        float eachCommonChance = DarkErosionReactionVesselBlockEntity.COMMON_BYPRODUCT_CHANCE / commons.size();
+        addRare(outputs, tooltips, DarkErosionReactionVesselBlockEntity.DIAMOND_BYPRODUCT,
+                DarkErosionReactionVesselBlockEntity.DIAMOND_CHANCE);
+        addRare(outputs, tooltips, DarkErosionReactionVesselBlockEntity.NETHERITE_BYPRODUCT,
+                DarkErosionReactionVesselBlockEntity.NETHERITE_CHANCE);
+        for (Item common : commons) {
+            outputs.add(EmiStack.of(common));
+            tooltips.add(Component.translatable(
+                    "emi.spd.reaction_vessel.each_range", percent(eachCommonChance)));
+        }
     }
 
     /** 追加一种“稀有副产物”的产出格与它的概率提示。 */

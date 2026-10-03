@@ -54,7 +54,13 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     // ---------- 黯金沉泥的副产物表（对外可见，EMI 页面直接复用同一份数据） ----------
 
-    /** 黯金沉泥是否出货：80% 出 1 种副产物，20% 什么都不出。 */
+    /**
+     * 一次加工附赠副产物的概率：80% 出 1 种，20% 什么都没有。
+     *
+     * <p><b>反应釜的所有配方都吃这张表</b>（需求："让反应釜加工所有物品都有副产物"）。黯金沉泥特殊在
+     * 它<b>没有主产物</b>——整轮加工就是一次副产物掷骰，所以这里的 20% 对它是"什么都没有"，
+     * 对其余配方只是"这一轮没有附赠品"，主产物照出。</p>
+     */
     public static final float BYPRODUCT_CHANCE = 0.8F;
 
     /** 稀有副产物：钻石 5%、下界合金锭 1%，两者每次固定只出 1 个。 */
@@ -153,56 +159,60 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         setChanged();
     }
 
+    /**
+     * 能否开始 / 继续一轮加工。
+     *
+     * <p><b>所有配方都可能附赠副产物</b>（见 {@link #completeProcess()}），而副产物需要一个空槽位落袋，
+     * 所以这里统一要求"至少有一个空输出槽"——这条判据原本只有黯金沉泥在用，现在推广到全部配方。</p>
+     *
+     * <p>主产物若没法并入已有的同类堆，它自己也要占一个空槽，那就得留两个（一个给主产物、一个给副产物），
+     * 否则副产物掷中了却没地方放，会被白白丢掉。代价是输出区只剩一个空槽、且主产物又不能合并时，
+     * 反应釜会停下来等玩家取货——这是刻意的：宁可停，也不要悄悄吞掉产出。</p>
+     */
     private boolean canProcess() {
-        // 改动点 4：黯金沉泥的实际产出在完成时才掷骰，这里只要求存在空输出槽（PLAN §5.3 / §8-R7）。
-        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-            for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
-                if (getItem(slot).isEmpty()) {
-                    return true;
-                }
-            }
+        int emptySlots = countEmptyOutputSlots();
+        if (emptySlots <= 0) {
             return false;
+        }
+        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+            // 黯金沉泥没有主产物，整轮就是一次副产物掷骰，一个空槽足够。
+            return true;
         }
         ItemStack result = getProcessResult();
         if (result.isEmpty()) {
             return false;
         }
-        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
-            ItemStack output = getItem(slot);
-            if (output.isEmpty()
-                    || (ItemStack.isSameItemSameComponents(output, result)
-                            && output.getCount() < Math.min(getMaxStackSize(), output.getMaxStackSize()))) {
-                return true;
-            }
-        }
-        return false;
+        return canMergeInto(result) || emptySlots >= 2;
     }
 
+    /**
+     * 一轮加工结算，两条路：
+     *
+     * <ul>
+     *   <li><b>黯金沉泥</b>没有主产物，整轮就是一次副产物掷骰（消耗输入 → 掷骰 → 80% 出 1 种）。</li>
+     *   <li><b>其余配方</b>先出主产物，再额外附赠一次同样的副产物掷骰
+     *       （需求："让反应釜加工所有物品都有副产物"）。</li>
+     * </ul>
+     */
     private void completeProcess() {
-        // 改动点 5：黯金沉泥在消耗输入之后才掷骰 —— 80% 出 1 种副产物（钻石 5%、下界合金锭 1%、
-        // 其余 74% 由 11 种常见副产物平分，常见的那档每次 1～2 个），20% 无产出。
         ItemStack input = getItem(INPUT_SLOT);
         if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+            // 黯金沉泥：消耗输入之后才掷骰 —— 80% 出 1 种副产物（钻石 5%、下界合金锭 1%、
+            // 其余 74% 由 11 种常见副产物平分，常见的那档每次 1～2 个），20% 无产出。
             input.shrink(1);
             if (input.isEmpty()) {
                 setItem(INPUT_SLOT, ItemStack.EMPTY);
             }
             setChanged();
             ItemStack rolled = rollByproduct();
-            if (rolled != null) {
-                for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
-                    if (getItem(slot).isEmpty()) {
-                        setItem(slot, rolled);
-                        SpdAdvancements.awardNearby(
-                                level,
-                                worldPosition.getX() + 0.5D,
-                                worldPosition.getY() + 0.5D,
-                                worldPosition.getZ() + 0.5D,
-                                8.0D,
-                                SpdAdvancements.SILT_GAMBLE);
-                        break;
-                    }
-                }
+            if (rolled != null && insertOutput(rolled)) {
+                SpdAdvancements.awardNearby(
+                        level,
+                        worldPosition.getX() + 0.5D,
+                        worldPosition.getY() + 0.5D,
+                        worldPosition.getZ() + 0.5D,
+                        8.0D,
+                        SpdAdvancements.SILT_GAMBLE);
             }
             return;
         }
@@ -211,25 +221,71 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (result.isEmpty() || getItem(INPUT_SLOT).getCount() < requiredInputCount) {
             return;
         }
+        // 主产物优先：放不下就整轮作废、输入不消耗（canProcess() 已保证正常情况下放得下）。
+        if (!insertOutput(result)) {
+            return;
+        }
+        getItem(INPUT_SLOT).shrink(requiredInputCount);
+        // 所有配方都附赠副产物（需求："让反应釜加工所有物品都有副产物"）。
+        // 掷中但输出区恰好被主产物占满时只能丢掉 —— 这是刻意的：主产物绝不能因为副产物而丢失。
+        ItemStack byproduct = rollByproduct();
+        if (byproduct != null) {
+            insertOutput(byproduct);
+        }
+        setChanged();
+    }
+
+    /** 输出区里还剩几个空槽。 */
+    private int countEmptyOutputSlots() {
+        int empty = 0;
+        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+            if (getItem(slot).isEmpty()) {
+                empty++;
+            }
+        }
+        return empty;
+    }
+
+    /** 输出区里有没有能再吃下这一摞的同类堆。 */
+    private boolean canMergeInto(ItemStack stack) {
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             ItemStack output = getItem(slot);
             if (!output.isEmpty()
-                    && ItemStack.isSameItemSameComponents(output, result)
-                    && output.getCount() + result.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize())) {
-                output.grow(result.getCount());
-                getItem(INPUT_SLOT).shrink(requiredInputCount);
+                    && ItemStack.isSameItemSameComponents(output, stack)
+                    && output.getCount() + stack.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 把一摞产物放进输出区：优先并入已有的同类堆，其次占用空槽。
+     *
+     * <p>抽出来是因为现在有两个调用方（主产物与副产物），而且 {@link #canProcess()} 的判据也要问
+     * 同样的问题（"还塞得下吗"）—— 三处必须用同一套规则，否则会出现"判据说放得下、实际放不下"。</p>
+     *
+     * @return 是否放下了；返回 {@code false} 表示输出区已满
+     */
+    private boolean insertOutput(ItemStack stack) {
+        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+            ItemStack output = getItem(slot);
+            if (!output.isEmpty()
+                    && ItemStack.isSameItemSameComponents(output, stack)
+                    && output.getCount() + stack.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize())) {
+                output.grow(stack.getCount());
                 setChanged();
-                return;
+                return true;
             }
         }
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
             if (getItem(slot).isEmpty()) {
-                setItem(slot, result);
-                getItem(INPUT_SLOT).shrink(requiredInputCount);
+                setItem(slot, stack.copy());
                 setChanged();
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /**

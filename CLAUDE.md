@@ -226,6 +226,10 @@ STARE 期间贴脸挂 `effect/GrudgeGazeEffect`（等级一路爬到 IV），累
   所以由 `compat/emi` 下的 `@EmiEntrypoint` 插件手动登记类别。EMI 是 `compileOnly` + 开发期 `localRuntime`，
   不会成为发布产物依赖。硬塞的掉落（如剪刀修剪抱有恨意的草方块掉怨绒）需要补 `data/spd/direct_drops/` 的 spoof 表；
   「确实不掉落物品」的生物补**空**战利品表才能在 EMI Loot 里显示。
+- **反应釜的每条配方都附赠副产物**（`DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE`，80%）：主产物照出，
+  结算时额外掷一次副产物骰（钻石 5% / 下界合金锭 1% / 11 种常见副产物平分 74%，常见那档 1~2 个）。黯金沉泥没有主产物，
+  整轮就是这一次掷骰。因为副产物要占一个空输出槽，`canProcess()` 现在对**所有**配方都要求至少一个空槽
+  （主产物不能并入同类堆时要两个），否则会掷中了却没地方放、白白丢掉。EMI 页面读的是同一批常量，改一处两边同步。
 - **历史不兼容（已随之消失）**：`particle_core` 性能模组曾与 Photon2 冲突（它读 vanilla 的
   `Particle.level`，而 Photon2 把 level 存在自己的 `realLevel` 里）。Photon2 移除后这条冲突不再存在。
 - **音效**必须是 Ogg Vorbis（JOrbis 不认 MP3），放 `assets/spd/sounds/`，由 `assets/spd/sounds.json` 映射。
