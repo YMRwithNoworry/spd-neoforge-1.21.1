@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "tools",
+  "pattern": [" A ", " C ", " T "],
+  "key": {
+    "A": { "item": "minecraft:amethyst_shard" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "T": { "item": "spd:lingering_trace" }
+  },
+  "result": { "count": 1, "id": "spd:resonance_probe" }
+}

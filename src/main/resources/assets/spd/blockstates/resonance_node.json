@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "active=true": { "model": "spd:block/resonance_node_active" },
+    "active=false": { "model": "spd:block/resonance_node_dormant" }
+  }
+}

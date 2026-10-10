@@ -18,6 +18,7 @@ import com.example.spd.block.GrudgeShortGrassBlock;
 import com.example.spd.block.GrudgeShrineBricksBlock;
 import com.example.spd.block.GrudgeStigmaBlock;
 import com.example.spd.block.GrudgeThornsBlock;
+import com.example.spd.block.ResonanceNodeBlock;
 import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.BleedEffect;
@@ -49,6 +50,10 @@ import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
+import com.example.spd.item.ResonanceProbeItem;
+import com.example.spd.infection.EntityInfectionState;
+import com.example.spd.infection.InfectionEvidence;
+import com.example.spd.infection.WorldInfectionData;
 import com.example.spd.item.SpdGuidebookItem;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
@@ -194,6 +199,8 @@ public final class Spd {
             ITEMS.registerSimpleBlockItem("hateful_grass_block", HATEFUL_GRASS_BLOCK);
     public static final DeferredItem<Item> LINGERING_TRACE =
             ITEMS.registerSimpleItem("lingering_trace", new Item.Properties());
+    public static final DeferredItem<ResonanceProbeItem> RESONANCE_PROBE = ITEMS.registerItem(
+            "resonance_probe", ResonanceProbeItem::new);
     public static final DeferredBlock<GrudgeFleshJawBlock> GRUDGE_FLESH_JAW = BLOCKS.register(
             "grudge_flesh_jaw",
             () -> new GrudgeFleshJawBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
@@ -365,6 +372,13 @@ public final class Spd {
             () -> new GrudgeStigmaBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
     public static final DeferredItem<BlockItem> GRUDGE_STIGMA_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_stigma", GRUDGE_STIGMA);
+    public static final DeferredBlock<ResonanceNodeBlock> RESONANCE_NODE = BLOCKS.register(
+            "resonance_node",
+            () -> new ResonanceNodeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_CATALYST)
+                    .strength(3.0F, 6.0F)
+                    .lightLevel(state -> state.getValue(ResonanceNodeBlock.ACTIVE) ? 6 : 1)));
+    public static final DeferredItem<BlockItem> RESONANCE_NODE_ITEM =
+            ITEMS.registerSimpleBlockItem("resonance_node", RESONANCE_NODE);
     public static final DeferredBlock<DropExperienceBlock> SCARLET_GRUDGE_ORE = BLOCKS.register(
             "scarlet_grudge_ore",
             () -> new DropExperienceBlock(
@@ -764,6 +778,7 @@ public final class Spd {
                         output.accept(HATEFUL_DIRT_ITEM);
                         output.accept(HATEFUL_GRASS_BLOCK_ITEM);
                         output.accept(LINGERING_TRACE);
+                        output.accept(RESONANCE_PROBE);
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
                         output.accept(GRUDGE_MARROW_PLANKS_ITEM);
@@ -792,6 +807,7 @@ public final class Spd {
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
+                        output.accept(RESONANCE_NODE_ITEM);
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);
                         output.accept(DARK_ERODED_LIQUID_GOLD_RAW);
                         output.accept(DARK_ERODED_LIQUID_GOLD);
@@ -979,6 +995,22 @@ public final class Spd {
                 && attackerEntity != event.getEntity()
                 && GrudgeSense.isInfectedMob(event.getEntity())) {
             GrudgeSense.addGrudge(player, GrudgeSense.GRUDGE_PER_HIT);
+            if (event.getEntity() instanceof LivingEntity infected) {
+                EntityInfectionState.remember(infected, player, infected.level().getGameTime(), 5);
+                if (infected.level() instanceof net.minecraft.server.level.ServerLevel server
+                        && SpdPrey.isSpdEntity(infected)) {
+                    WorldInfectionData.get(server).record(server, infected.blockPosition(), InfectionEvidence.CONFLICT_WITNESSED);
+                }
+            }
+        }
+
+        if (attackerEntity instanceof LivingEntity attacker
+                && attacker != event.getEntity()
+                && SpdPrey.isSpdEntity(attacker)
+                && event.getEntity() instanceof LivingEntity victim
+                && !(victim instanceof Player player && player.hasEffect(PURIFIED))) {
+            EntityInfectionState.addExposure(victim, Math.max(1, (int) Math.ceil(event.getAmount())),
+                    victim.level().getGameTime());
         }
     }
 }

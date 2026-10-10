@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.infection.InfectionEvidence;
+import com.example.spd.infection.WorldInfectionData;
 import com.example.spd.difficulty.SpdDifficulty;
 import com.example.spd.difficulty.SpdDifficultyState;
 import com.example.spd.entity.ai.SpdPrey;
@@ -150,6 +152,9 @@ public final class GrudgeConversionEvents {
         // 先打标签再入世界：EntityJoinLevelEvent（难度缩放）之后立刻就算得上"这一片已经有的转化产物"。
         converted.addTag(CONVERTED_TAG);
         level.addFreshEntity(converted);
+        WorldInfectionData infection = WorldInfectionData.get(level);
+        infection.record(level, victim.blockPosition(), InfectionEvidence.FIRST_CONVERSION);
+        infection.changePressure(level, victim.blockPosition(), 5);
         playConversionFx(level, victim);
     }
 
