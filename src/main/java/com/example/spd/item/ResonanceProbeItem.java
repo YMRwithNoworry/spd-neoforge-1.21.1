@@ -46,6 +46,8 @@ public final class ResonanceProbeItem extends Item {
         int nearbyNodes = data.nearbyNodeCount(level, pos, 2);
         if (nearbyNodes >= 2) {
             data.record(level, pos, InfectionEvidence.NODE_LINKED);
+        }
+        if (nearbyNodes >= 2 && data.pressure(level, pos) >= 70) {
             data.record(level, pos, InfectionEvidence.MIGRATION_TRACED);
         }
         if (data.activeNodeCount() >= 3) data.record(level, pos, InfectionEvidence.THREE_ANCHORS);
