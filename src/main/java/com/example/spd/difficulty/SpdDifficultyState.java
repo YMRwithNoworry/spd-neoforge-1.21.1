@@ -12,7 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * 换存档就换难度，服务器重启后仍然记得。存档里读不到时（旧存档、第一次装本模组）用
  * {@link SpdDifficulty#defaultDifficulty()}，绝不因为「数据缺失」把旧世界判成别的档位。</p>
  *
- * <p>读路径上有意加了一层静态缓存 {@link #current}：怪物属性缩放、对视计时这些消费点每 tick 都可能
+ * <p>读路径上有意加了一层静态缓存 {@link #current}：怪物属性缩放、感染规则这些消费点每 tick 都可能
  * 问一次难度，而 {@code DimensionDataStorage#computeIfAbsent} 每次都要查表；缓存只在世界加载
  * （{@link #loadFrom}）与命令改档（{@link #set}）时更新，读侧就是一个 volatile 字段。</p>
  *

@@ -5,14 +5,7 @@ import com.example.spd.entity.AwakenedGrievewraithEntity;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
-/**
- * 怨骸末影·觉醒态（Awakened Grievewraith）的 GeckoLib 模型。
- *
- * <p>觉醒态继承自 {@code GrievewraithEntity}，骨骼与动画资源完全共用。贴图固定为基础贴图
- * {@code textures/entity/grievewraith.png}：觉醒态的 {@code defaultLandVariant()} 返回
- * {@code VARIANT_DEFAULT}（“觉醒态用基础贴图，不参与陆地变种分配”），所以这里<b>不</b>跟随
- * {@code getVariant()}，免得觉醒态被外部改过变种值后换上一张不该用的陆地贴图。</p>
- */
+/** 死干扰梦人保留原模型、动画及默认贴图。 */
 public final class AwakenedGrievewraithModel extends GeoModel<AwakenedGrievewraithEntity> {
     private static final ResourceLocation MODEL = new ResourceLocation(
             Spd.MOD_ID,

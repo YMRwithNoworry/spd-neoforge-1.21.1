@@ -123,8 +123,7 @@ public final class SpdDifficultyCommand {
                 + "  生成 ×" + trim(difficulty.spawnRateMultiplier())
                 + "  转化上限 " + (difficulty.conversionEnabled() ? String.valueOf(difficulty.nearbyConversionCap()) : "关")
                 + "  融合 " + Math.round(difficulty.crawlerFusionChance() * 100.0F) + "% / "
-                + difficulty.crawlerFusionsToEvolve() + " 次进化"
-                + "  对视 " + trim(difficulty.gazeExecuteTicks() / 20.0D) + " 秒";
+                + difficulty.crawlerFusionsToEvolve() + " 次进化";
     }
 
     /**

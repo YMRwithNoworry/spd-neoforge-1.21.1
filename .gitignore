@@ -40,4 +40,5 @@ repo/
 !**/src/**/repo/
 
 run-data/
+run-gametest/
 migration-*.log

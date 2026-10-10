@@ -62,13 +62,10 @@ public final class SpdAdvancements {
     public static final String ALL_ABYSSAL = "all_abyssal";
 
     // ---------- 怨骸末影 ----------
-    public static final String GRIEVEWRAITH_GAZE = "grievewraith_gaze";
-    public static final String GAZE_BREAK = "gaze_break";
     public static final String GRIEVEWRAITH_KILL = "grievewraith_kill";
     public static final String BONE_SHARD = "bone_shard";
     public static final String HATEFIRE_CORE = "hatefire_core";
     public static final String AWAKENED = "awakened";
-    public static final String EXECUTED = "executed";
     public static final String HATRED_CHAIN = "hatred_chain";
     public static final String FIVE_GRUDGES = "five_grudges";
 

@@ -35,7 +35,7 @@
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "spd:grievewraith_gaze",
+  "parent": "spd:root",
   "rewards": {
     "experience": 100
   }

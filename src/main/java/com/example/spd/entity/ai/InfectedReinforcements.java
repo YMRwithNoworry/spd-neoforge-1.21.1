@@ -1,0 +1,142 @@
+package com.example.spd.entity.ai;
+
+import com.example.spd.entity.GrievewraithEntity;
+import com.example.spd.Spd;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import java.util.EnumSet;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** 搬运已有感染生物；援军临时执行玩家追击，结束后交还原本 AI。 */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = Spd.MOD_ID)
+public final class InfectedReinforcements {
+    public static final int MAX_NEARBY_ALLIES = 6;
+    public static final int PLAYER_RECRUIT_COOLDOWN_TICKS = 200;
+    private static final String PLAYER_COOLDOWN = "SpdDreamReinforceAt";
+    private static final String AID_TARGET = "SpdDreamAidTarget";
+    private static final String AID_UNTIL = "SpdDreamAidUntil";
+    private static final Map<Mob, Boolean> INSTALLED_GOALS = new WeakHashMap<>();
+    private InfectedReinforcements() {}
+
+    public static int recruit(ServerLevel level, GrievewraithEntity dreamer, Player target) {
+        if (!DreamerCombat.isAttackable(target, level)) return 0;
+        long now = level.getGameTime();
+        if (target.getPersistentData().getLong(PLAYER_COOLDOWN) > now) return 0;
+        // 同一玩家周围的梦人共用召集间隔，防止多只同时搬运一整片生物。
+        target.getPersistentData().putLong(PLAYER_COOLDOWN, now + PLAYER_RECRUIT_COOLDOWN_TICKS);
+        int nearby = level.getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(12), mob ->
+                mob != dreamer && isRecruitable(mob) && mob.isAlive()).size();
+        int wanted = Math.min(MAX_NEARBY_ALLIES - nearby, 1 + level.random.nextInt(3));
+        if (wanted <= 0) return 0;
+        var candidates = new ArrayList<>(level.getEntitiesOfClass(Mob.class,
+                dreamer.getBoundingBox().inflate(48, 12, 48), mob -> mob != dreamer && isRecruitable(mob)
+                        && mob.distanceToSqr(target) > 14.0D * 14.0D && mob.getPersistentData().getLong(AID_UNTIL) <= now));
+        // 洗牌由世界随机源驱动，避免每次只搬最近的同一种生物。
+        for (int index = candidates.size() - 1; index > 0; index--) Collections.swap(candidates, index, level.random.nextInt(index + 1));
+        int moved = 0;
+        int examined = 0;
+        int spotSearches = 0;
+        for (Mob ally : candidates) {
+            if (++examined > 24 || moved >= wanted || spotSearches >= 24) break;
+            Vec3 destination = null;
+            for (int attempt = 0; attempt < 8 && destination == null && spotSearches < 24; attempt++) {
+                spotSearches++;
+                double angle = level.random.nextDouble() * Math.PI * 2;
+                double radius = 5.0D + level.random.nextDouble() * 4.0D;
+                destination = DreamerCombat.findStandingPosition(ally,
+                        target.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
+            }
+            if (destination == null) continue;
+            DreamerCombat.moveExistingMob(level, ally, destination);
+            assignAlly(ally, target, now + 600);
+            moved++;
+        }
+        return moved;
+    }
+
+    private static boolean isRecruitable(Mob mob) {
+        return mob instanceof net.minecraft.world.entity.monster.Enemy && SpdPrey.isSpdEntity(mob) && mob.isAlive() && !mob.isRemoved()
+                && !mob.isNoAi() && !mob.isPassenger() && !mob.isVehicle();
+    }
+
+    private static void assignAlly(Mob ally, Player player, long until) {
+        ally.getPersistentData().putUUID(AID_TARGET, player.getUUID());
+        ally.getPersistentData().putLong(AID_UNTIL, until);
+        installGoal(ally);
+        ally.setTarget(player);
+    }
+
+    private static void installGoal(Mob ally) {
+        if (INSTALLED_GOALS.putIfAbsent(ally, Boolean.TRUE) == null) ally.goalSelector.addGoal(0, new AssistanceGoal(ally));
+    }
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide && event.getEntity() instanceof Mob mob && isRecruitable(mob)
+                && mob.getPersistentData().hasUUID(AID_TARGET)) installGoal(mob);
+    }
+
+    public static boolean isAssignedTo(Mob ally, Player player) {
+        return ally.getPersistentData().hasUUID(AID_TARGET)
+                && ally.getPersistentData().getUUID(AID_TARGET).equals(player.getUUID())
+                && ally.getPersistentData().getLong(AID_UNTIL) > ally.level().getGameTime();
+    }
+
+    private static final class AssistanceGoal extends Goal {
+        private final Mob ally;
+        private Player player;
+        private int pathCooldown;
+        private int attackCooldown;
+        AssistanceGoal(Mob ally) {
+            this.ally = ally;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+        @Override public boolean canUse() {
+            if (!ally.getPersistentData().hasUUID(AID_TARGET)) return false;
+            UUID id = ally.getPersistentData().getUUID(AID_TARGET);
+            player = ally.level().getPlayerByUUID(id);
+            if (!DreamerCombat.isAttackable(player, ally.level()) || !isAssignedTo(ally, player)) {
+                ally.getPersistentData().remove(AID_TARGET);
+                ally.getPersistentData().remove(AID_UNTIL);
+                return false;
+            }
+            ally.setTarget(player);
+            return true;
+        }
+        @Override public boolean canContinueToUse() {
+            return DreamerCombat.isAttackable(player, ally.level()) && isAssignedTo(ally, player);
+        }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public void start() { ally.setAggressive(true); pathCooldown = 0; attackCooldown = 0; }
+        @Override public void tick() {
+            if (!DreamerCombat.isAttackable(player, ally.level())) return;
+            ally.setTarget(player);
+            ally.getLookControl().setLookAt(player, 30, 30);
+            if (--pathCooldown <= 0) {
+                pathCooldown = 10;
+                ally.getNavigation().moveTo(player, 1.35D);
+            }
+            if (attackCooldown > 0) attackCooldown--;
+            if (attackCooldown <= 0 && ally.isWithinMeleeAttackRange(player) && ally.getSensing().hasLineOfSight(player)) {
+                ally.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                ally.doHurtTarget(player);
+                attackCooldown = 20;
+            }
+        }
+        @Override public void stop() {
+            ally.setAggressive(false);
+            ally.getNavigation().stop();
+            if (ally.getTarget() == player) ally.setTarget(null);
+            ally.getPersistentData().remove(AID_TARGET);
+            ally.getPersistentData().remove(AID_UNTIL);
+            player = null;
+        }
+    }
+}

@@ -23,7 +23,7 @@ JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runClient
 JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runServer
 ```
 
-发布 Jar 位于 `build/libs/spd-1.0.0.jar`，经过 Forge 重映射。客户端和服务端均须安装 GeckoLib、TerraBlender 的对应 Forge 版本。
+发布 Jar 位于 `build/libs/spd-1.1.0.jar`，经过 Forge 重映射。客户端和服务端均须安装 GeckoLib、TerraBlender 的对应 Forge 版本。
 
 ## 验证
 
@@ -40,3 +40,11 @@ GameTest 在真实服务端验证反应釜加工、库存满时的保护、加�
 原有服务端自检参数保留：`-PdifficultySelfTest`、`-PcrawlerSelfTest`、`-PvineSelfTest`、`-PweatherSelfTest`。可使用 `-PserverPort=25566` 和 `-PspdWorld=<测试存档名>` 指定隔离的测试世界。
 
 数据资源采用 1.20.1 的 `recipes`、`loot_tables`、`advancements`、`tags/blocks`、`tags/items` 和 `forge/biome_modifier` 目录。本分支不能直接读取 1.21.1 世界存档；请创建目标版本的新世界。
+
+## 死干扰梦人
+
+原怨骸末影已重做：只主动追杀生存/冒险玩家，约每 0.6 秒尝试背后瞬移、每 0.5 秒尝试近战；被玩家成功命中后立即闪避。普通与巨型个体共用新 AI，取消旧凝视、处决、拾骨、暴走、领域和变种能力。
+
+每次真正受伤都会累积血红屏幕和电视故障横条，最多 8 层；最后一次受击 5 秒后逐渐恢复，死亡、换维度或退出清除。约每 8–16 秒随机搬运 1–3 只附近已加载区块内的感染生物支援，近场最多 6 只，同一玩家共用 10 秒召集间隔。援军不复制实体、不强制加载区块，临时追击 30 秒后恢复自己的 AI。
+
+额外验证：`./gradlew.bat runClient -PdreamSelfTest` 渲染 1/4/8 层血红与横条并在 `run/screenshots` 保存截图；新增 GameTest 覆盖玩家目标、连续背刺、命中闪避、援军搬运、干扰累积及落点安全。

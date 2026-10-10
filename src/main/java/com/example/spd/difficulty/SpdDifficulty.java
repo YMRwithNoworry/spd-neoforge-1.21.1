@@ -11,62 +11,50 @@ import net.minecraft.network.chat.Component;
  * <p>档位是<b>按世界存</b>的：建世界时在「游戏」页签里选，之后由 {@code /spd difficulty set} 改，
  * 存在主世界的存档数据里（见 {@link SpdDifficultyState}）。</p>
  *
- * <p>各档目前接在五处，消费点见 {@link SpdDifficultyEvents} 与各调用处：</p>
+ * <p>各档目前接在四处，消费点见 {@link SpdDifficultyEvents} 与各调用处：</p>
  * <ul>
  *   <li>怪物生命 / 攻击力倍率 —— 覆盖全部 {@code spd} 命名空间下的怪物（含觉醒态）；</li>
  *   <li>自然生成率 —— 简单档下调、最难档上调（只作用于自然生成，刷怪蛋 / 刷怪笼不受影响）；</li>
  *   <li>怨骸转化：击杀模组外生物时是否把它们变成感染生物，以及附近转化产物的上限；</li>
  *   <li>爬噬者融合：融合概率与进化所需的融合次数；</li>
- *   <li>怨骸末影：对视处决时长与「怨念侵蚀」的起步 / 加深节奏。</li>
  * </ul>
- *
- * <p><b>数值约束</b>：{@link #gazeErosionStartTicks()} 与 {@link #gazeErosionStepTicks()} 必须是
- * <b>偶数</b>。对视计时按 {@code GAZE_CHECK_INTERVAL_TICKS}（2 tick）累加，因此「已对视 tick 数」
- * 永远是偶数，奇数会让那个 {@code % 步长 == 0} 的判断永远不成立 —— 侵蚀要么根本不出现，要么节奏乱掉。</p>
  */
 public enum SpdDifficulty {
 
-    /** 超简单：连怨骸转化都关掉，怪又弱又稀，对视三秒才动手。 */
+    /** 超简单：连怨骸转化都关掉，怪又弱又稀。 */
     VERY_EASY(
             "very_easy", "超简单",
             0.6D, 0.5D, 0.4F,
-            0, 0.15F, 5,
-            60, 40, 40),
+            0, 0.15F, 5),
 
     /** 有点简单：怪弱一些、稀一些，感染链还在但慢。 */
     EASY(
             "easy", "有点简单",
             0.8D, 0.75D, 0.7F,
-            8, 0.2F, 4,
-            80, 30, 30),
+            8, 0.2F, 4),
 
     /** 普通：与加难度之前的源码完全一致。 */
     NORMAL(
             "normal", "普通",
             1.0D, 1.0D, 1.0F,
-            16, 0.3F, 3,
-            100, 20, 20),
+            16, 0.3F, 3),
 
-    /** 有点难：怪更硬更疼，感染链更快，对视挨得更久。 */
+    /** 有点难：怪更硬更疼，感染链更快。 */
     HARD(
             "hard", "有点难",
             1.4D, 1.5D, 1.0F,
-            32, 0.5F, 2,
-            140, 16, 14),
+            32, 0.5F, 2),
 
     /**
      * 这他妈是给人玩的吗：数值全部拉满的玩笑档。
      *
      * <p>怪 2.5 倍血、2.5 倍攻击，<b>自然生成还翻倍</b>（唯一一档生成率上调）；转化上限翻到 64、
-     * 融合概率 0.8 且<b>融合一次就进化</b>；对视要盯满 10 秒，而侵蚀从第 10 tick 就开始，
-     * 基本等于「看一眼就被剥一层皮」。留这一档是为了让「最难关卡」真的是最难关卡，
-     * 而不是又一个有点难。</p>
+     * 融合概率 0.8 且<b>融合一次就进化</b>。</p>
      */
     INHUMAN(
             "inhuman", "这他妈是给人玩的吗",
             2.5D, 2.5D, 2.0F,
-            64, 0.8F, 1,
-            200, 10, 8);
+            64, 0.8F, 1);
 
     /** 存档与命令里用的 id，同时也是语言文件里的后缀（{@code spd.difficulty.<id>}）。 */
     private final String id;
@@ -89,9 +77,6 @@ public enum SpdDifficulty {
     private final float crawlerFusionChance;
     private final int crawlerFusionsToEvolve;
 
-    private final int gazeExecuteTicks;
-    private final int gazeErosionStartTicks;
-    private final int gazeErosionStepTicks;
 
     SpdDifficulty(
             String id,
@@ -101,10 +86,7 @@ public enum SpdDifficulty {
             float spawnRateMultiplier,
             int nearbyConversionCap,
             float crawlerFusionChance,
-            int crawlerFusionsToEvolve,
-            int gazeExecuteTicks,
-            int gazeErosionStartTicks,
-            int gazeErosionStepTicks) {
+            int crawlerFusionsToEvolve) {
         this.id = id;
         this.chineseName = chineseName;
         this.mobHealthMultiplier = mobHealthMultiplier;
@@ -113,9 +95,6 @@ public enum SpdDifficulty {
         this.nearbyConversionCap = nearbyConversionCap;
         this.crawlerFusionChance = crawlerFusionChance;
         this.crawlerFusionsToEvolve = crawlerFusionsToEvolve;
-        this.gazeExecuteTicks = gazeExecuteTicks;
-        this.gazeErosionStartTicks = gazeErosionStartTicks;
-        this.gazeErosionStepTicks = gazeErosionStepTicks;
     }
 
     /** 建世界与旧存档都没有指定档位时的默认值。 */
@@ -191,18 +170,6 @@ public enum SpdDifficulty {
 
     public int crawlerFusionsToEvolve() {
         return this.crawlerFusionsToEvolve;
-    }
-
-    public int gazeExecuteTicks() {
-        return this.gazeExecuteTicks;
-    }
-
-    public int gazeErosionStartTicks() {
-        return this.gazeErosionStartTicks;
-    }
-
-    public int gazeErosionStepTicks() {
-        return this.gazeErosionStepTicks;
     }
 
     /**

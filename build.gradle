@@ -21,7 +21,7 @@ minecraft {
             mods {
                 "${mod_id}" { source sourceSets.main }
             }
-            ['music', 'guide', 'difficulty', 'crawler', 'vine', 'weather'].each { name ->
+            ['music', 'guide', 'difficulty', 'crawler', 'vine', 'weather', 'dream'].each { name ->
                 if (project.hasProperty(name + 'SelfTest')) {
                     property 'spd.' + name + '.selfTest', 'true'
                 }
@@ -38,6 +38,7 @@ minecraft {
             if (project.hasProperty('spdWorld')) args '--world', project.property('spdWorld')
         }
         gameTestServer {
+            workingDirectory project.file('run-gametest')
             property 'forge.enabledGameTestNamespaces', mod_id
         }
         data {

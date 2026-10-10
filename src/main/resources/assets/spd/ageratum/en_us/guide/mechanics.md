@@ -12,13 +12,13 @@ The mod has **its own difficulty**, unrelated to vanilla Peaceful/Easy/Normal/Ha
 spawning and hunger, SPD difficulty governs **how vicious the infection is**. It is stored **per world**,
 in five tiers:
 
-| Tier | Health / Damage | Natural spawns | Conversion cap | Fusion / evolve | Execute stare |
-| --- | --- | --- | --- | --- | --- |
-| Very Easy | x0.6 / x0.5 | x0.4 | off | 15% / 5 fusions | 3 s |
-| A Bit Easy | x0.8 / x0.75 | x0.7 | 8 | 20% / 4 fusions | 4 s |
-| Normal | x1 / x1 | x1 | 16 | 30% / 3 fusions | 5 s |
-| A Bit Hard | x1.4 / x1.5 | x1 | 32 | 50% / 2 fusions | 7 s |
-| Is This Even Meant For Humans? | x2.5 / x2.5 | x2 | 64 | 80% / 1 fusion | 10 s |
+| Tier | Health / Damage | Natural spawns | Conversion cap | Fusion / evolve |
+| --- | --- | --- | --- | --- |
+| Very Easy | x0.6 / x0.5 | x0.4 | off | 15% / 5 fusions |
+| A Bit Easy | x0.8 / x0.75 | x0.7 | 8 | 20% / 4 fusions |
+| Normal | x1 / x1 | x1 | 16 | 30% / 3 fusions |
+| A Bit Hard | x1.4 / x1.5 | x1 | 32 | 50% / 2 fusions |
+| Is This Even Meant For Humans? | x2.5 / x2.5 | x2 | 64 | 80% / 1 fusion |
 
 **Normal is deliberately identical to the pre-difficulty numbers**, so existing worlds keep their balance.
 
@@ -51,7 +51,7 @@ and dropped items.
 - Eating carrion raises its tier, up to **three** (scale 0.85 / 1.15 / 1.45).
 - Two crawlers below the cap may **fuse** (tier does not matter): the result takes the higher tier +1.
 - After enough fusions for the current difficulty it enters an **evolution wind-up**, then becomes a random
-  "tier above" infected: Grievewraith, Crimson Ripper, Grudge Guardian or Abyssal Drowned.
+  "tier above" infected: Death Interference Dreamer, Crimson Ripper, Grudge Guardian or Abyssal Drowned.
 
 ::: tip
 Crawlers are the infection's **next generation**. Every corpse you leave behind in infected ground
