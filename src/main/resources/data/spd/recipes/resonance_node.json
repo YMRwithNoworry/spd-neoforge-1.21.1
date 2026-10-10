@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "spd:grudge_condensate" },
+    { "item": "spd:scarlet_grudge_ore" },
+    { "item": "minecraft:redstone" },
+    { "item": "minecraft:iron_block" }
+  ],
+  "result": { "count": 1, "id": "spd:resonance_node" }
+}
