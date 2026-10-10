@@ -1,6 +1,5 @@
 package com.example.spd.difficulty;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -62,7 +61,7 @@ public final class SpdDifficultyState {
      */
     public static boolean loadFrom(ServerLevel level) {
         SpdDifficultyData data = level.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(SpdDifficultyData::new, SpdDifficultyData::load), DATA_NAME);
+                SpdDifficultyData::load, SpdDifficultyData::new, DATA_NAME);
         current = data.difficulty();
         lastLoadHadData = data.persisted();
         return !data.persisted();
@@ -75,7 +74,7 @@ public final class SpdDifficultyState {
      */
     public static boolean set(ServerLevel level, SpdDifficulty difficulty) {
         SpdDifficultyData data = level.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(SpdDifficultyData::new, SpdDifficultyData::load), DATA_NAME);
+                SpdDifficultyData::load, SpdDifficultyData::new, DATA_NAME);
         boolean changed = data.difficulty() != difficulty;
         data.setDifficulty(difficulty);
         current = difficulty;
@@ -113,7 +112,7 @@ public final class SpdDifficultyState {
             this.persisted = false;
         }
 
-        private static SpdDifficultyData load(CompoundTag tag, HolderLookup.Provider registries) {
+        private static SpdDifficultyData load(CompoundTag tag) {
             SpdDifficultyData data = new SpdDifficultyData();
             // 认不出来的字符串（手工改过存档 / 以后删过档位）一律退回默认档，而不是抛异常把世界卡住。
             SpdDifficulty parsed = SpdDifficulty.byId(tag.getString(TAG_DIFFICULTY));
@@ -137,7 +136,7 @@ public final class SpdDifficultyState {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        public CompoundTag save(CompoundTag tag) {
             tag.putString(TAG_DIFFICULTY, this.difficulty.id());
             return tag;
         }

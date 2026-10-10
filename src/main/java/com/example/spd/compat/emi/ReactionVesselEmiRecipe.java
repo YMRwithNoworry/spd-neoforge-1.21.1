@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 怨蚀反应釜的一条加工配方，供 EMI 展示。
@@ -202,7 +201,7 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
     }
 
     private static ResourceLocation id(String slug) {
-        return ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "reaction_vessel/" + slug);
+        return new ResourceLocation(Spd.MOD_ID, "reaction_vessel/" + slug);
     }
 
     /**

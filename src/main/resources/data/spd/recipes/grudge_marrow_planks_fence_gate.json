@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "grudge_marrow_planks",
+  "key": {
+    "#": {
+      "item": "spd:grudge_marrow_planks"
+    },
+    "X": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "X#X",
+    "X#X"
+  ],
+  "result": {
+    "count": 1,
+    "item": "spd:grudge_marrow_planks_fence_gate"
+  }
+}

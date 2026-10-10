@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_abyssal_rock"
+    },
+    "title": {
+      "translate": "advancements.spd.abyssal_pressure.title"
+    },
+    "description": {
+      "translate": "advancements.spd.abyssal_pressure.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:dark_gold_silt",
+  "rewards": {
+    "experience": 200
+  }
+}

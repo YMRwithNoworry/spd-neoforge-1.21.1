@@ -9,10 +9,10 @@ import net.minecraft.world.level.biome.Biome;
 public final class SpdBiomes {
     public static final ResourceKey<Biome> GRUDGE_GROVE = ResourceKey.create(
             Registries.BIOME,
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "grudge_grove"));
+            new ResourceLocation(Spd.MOD_ID, "grudge_grove"));
     public static final ResourceKey<Biome> ABYSSAL_GRUDGE_SEA = ResourceKey.create(
             Registries.BIOME,
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "abyssal_grudge_sea"));
+            new ResourceLocation(Spd.MOD_ID, "abyssal_grudge_sea"));
 
     private SpdBiomes() {
     }

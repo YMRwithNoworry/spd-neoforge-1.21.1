@@ -8,13 +8,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * 血雨天气的服务端权威状态（通用代码，不认识 Photon2）。
@@ -108,7 +108,8 @@ public final class SpdBloodRain {
     }
 
     @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
         if (overworld == null) {
@@ -224,6 +225,6 @@ public final class SpdBloodRain {
 
     /** 把状态发给一个客户端。 */
     private static void send(ServerPlayer player, boolean state) {
-        PacketDistributor.sendToPlayer(player, new BloodRainPayload(state, INTENSITY));
+        com.example.spd.network.BloodRainPayloads.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BloodRainPayload(state, INTENSITY));
     }
 }

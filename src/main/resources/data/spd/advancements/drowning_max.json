@@ -1,0 +1,41 @@
+{
+  "criteria": {
+    "effect": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "spd:drowning_grudge": {
+            "amplifier": {
+              "min": 2,
+              "max": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:dark_eroded_sea_crystal"
+    },
+    "title": {
+      "translate": "advancements.spd.drowning_max.title"
+    },
+    "description": {
+      "translate": "advancements.spd.drowning_max.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "effect"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:drowning_grudge",
+  "rewards": {
+    "experience": 200
+  }
+}

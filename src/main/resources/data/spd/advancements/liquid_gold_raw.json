@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:dark_eroded_liquid_gold_raw"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:dark_eroded_liquid_gold_raw"
+    },
+    "title": {
+      "translate": "advancements.spd.liquid_gold_raw.title"
+    },
+    "description": {
+      "translate": "advancements.spd.liquid_gold_raw.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:root",
+  "rewards": {
+    "experience": 10
+  }
+}

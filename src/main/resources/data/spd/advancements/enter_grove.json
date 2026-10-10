@@ -1,0 +1,44 @@
+{
+  "criteria": {
+    "biome": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biome": "spd:grudge_grove"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_marrow_log"
+    },
+    "title": {
+      "translate": "advancements.spd.enter_grove.title"
+    },
+    "description": {
+      "translate": "advancements.spd.enter_grove.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "biome"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:root",
+  "rewards": {
+    "experience": 100
+  }
+}

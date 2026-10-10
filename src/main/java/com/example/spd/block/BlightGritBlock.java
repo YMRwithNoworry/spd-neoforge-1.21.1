@@ -1,6 +1,5 @@
 package com.example.spd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -12,14 +11,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
  */
 public class BlightGritBlock extends Block {
 
-    public static final MapCodec<BlightGritBlock> CODEC = simpleCodec(BlightGritBlock::new);
+
 
     public BlightGritBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
+
 }

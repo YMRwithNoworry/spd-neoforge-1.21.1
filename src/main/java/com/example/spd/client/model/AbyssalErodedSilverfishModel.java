@@ -6,13 +6,13 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 public final class AbyssalErodedSilverfishModel extends GeoModel<AbyssalErodedSilverfishEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation MODEL = new ResourceLocation(
             Spd.MOD_ID,
             "geo/abyssal_eroded_silverfish.geo.json");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation TEXTURE = new ResourceLocation(
             Spd.MOD_ID,
             "textures/entity/abyssal_eroded_silverfish.png");
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation ANIMATION = new ResourceLocation(
             Spd.MOD_ID,
             "animations/abyssal_eroded_silverfish.animation.json");
 

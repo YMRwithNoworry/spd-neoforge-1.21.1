@@ -2,13 +2,13 @@ package com.example.spd.client.weather;
 
 import com.example.spd.Spd;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.event.TickEvent.ClientTickEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
 
 /**
  * 血雨的客户端装配点（client-only）。
@@ -25,13 +25,14 @@ public final class BloodRainClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            NeoForge.EVENT_BUS.addListener(BloodRainClientSetup::onClientTick);
-            NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unload) -> BloodRainClient.clear());
+            MinecraftForge.EVENT_BUS.addListener(BloodRainClientSetup::onClientTick);
+            MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload unload) -> BloodRainClient.clear());
         });
         Spd.LOGGER.info("[spd-weather] 血雨客户端已就绪（世界里的视觉已按需求移除，只剩循环雨声）");
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick(ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
             return;

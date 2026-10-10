@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:grudge_condensate"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_condensate"
+    },
+    "title": {
+      "translate": "advancements.spd.grudge_condensate.title"
+    },
+    "description": {
+      "translate": "advancements.spd.grudge_condensate.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:liquid_gold",
+  "rewards": {
+    "experience": 10
+  }
+}

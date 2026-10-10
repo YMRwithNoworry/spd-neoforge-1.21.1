@@ -4,7 +4,6 @@ import com.example.spd.Spd;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -65,7 +64,7 @@ public final class GrudgeFleshChunkEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -216,7 +215,7 @@ public final class GrudgeFleshChunkEntity extends Entity {
                                 this.getZ(),
                                 PURIFY_RADIUS,
                                 candidate -> candidate instanceof Player player
-                                        && player.hasEffect(Spd.PURIFIED))
+                                        && player.hasEffect(Spd.PURIFIED.get()))
                 != null;
     }
 

@@ -1,13 +1,11 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
-import com.mojang.serialization.MapCodec;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -30,8 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements LiquidBlockContainer {
 
-    public static final MapCodec<GrievetangleKelpBlock> CODEC = simpleCodec(GrievetangleKelpBlock::new);
-    protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
+
+    public static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
     private static final double GROW_PER_TICK_PROBABILITY = 0.14;
 
     public GrievetangleKelpBlock(BlockBehaviour.Properties properties) {
@@ -39,28 +37,25 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
         super(properties, Direction.UP, SHAPE, true, GROW_PER_TICK_PROBABILITY);
     }
 
-    @Override
-    protected MapCodec<? extends GrowingPlantHeadBlock> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected boolean canGrowInto(BlockState state) {
+    public boolean canGrowInto(BlockState state) {
         return state.is(Blocks.WATER);
     }
 
     @Override
-    protected Block getBodyBlock() {
+    public Block getBodyBlock() {
         return com.example.spd.Spd.GRIEVETANGLE_KELP_PLANT.get();
     }
 
     @Override
-    protected boolean canAttachTo(BlockState state) {
+    public boolean canAttachTo(BlockState state) {
         return !state.is(com.example.spd.Spd.DARK_ERODED_LIQUID_GOLD_BLOCK.get());
     }
 
     @Override
-    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return false;
     }
 
@@ -76,12 +71,12 @@ public class GrievetangleKelpBlock extends GrowingPlantHeadBlock implements Liqu
      * 实体也不会被判定为在水里。海带类方块靠这个流体状态而不是 {@code WATERLOGGED} 属性含水。</p>
      */
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return Fluids.WATER.getSource(false);
     }
 
     @Override
-    protected int getBlocksToGrowWhenBonemealed(RandomSource random) {
+    public int getBlocksToGrowWhenBonemealed(RandomSource random) {
         return 1;
     }
 

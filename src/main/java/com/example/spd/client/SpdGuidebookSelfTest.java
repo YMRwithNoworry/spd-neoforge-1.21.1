@@ -3,12 +3,12 @@ package com.example.spd.client;
 import com.example.spd.Spd;
 import com.example.spd.compat.ageratum.AgeratumCompat;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.event.TickEvent.ClientTickEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * 手册的开发期自检（client-only）。<b>传了 {@code -Dspd.guide.selfTest=true} 才生效</b>。
@@ -36,12 +36,38 @@ public final class SpdGuidebookSelfTest {
         if (!ENABLED) {
             return;
         }
-        event.enqueueWork(() -> NeoForge.EVENT_BUS.addListener(SpdGuidebookSelfTest::onClientTick));
+        event.enqueueWork(() -> MinecraftForge.EVENT_BUS.addListener(SpdGuidebookSelfTest::onClientTick));
         Spd.LOGGER.info("[手册自检] 已开启");
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick(ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (!AgeratumCompat.available()) {
+            if (!opened && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+                SpdGuidebookScreen.open();
+                opened = true;
+                clock = 0;
+            }
+            if (!opened) return;
+            clock++;
+            if (clock == 20) {
+                check(minecraft.screen instanceof SpdGuidebookScreen, "原生手册界面已打开");
+                if (minecraft.screen instanceof SpdGuidebookScreen guide) {
+                    for (String chapter : java.util.List.of("index", "guide/index", "guide/mobs", "guide/items", "guide/biomes", "guide/mechanics")) {
+                        guide.selectChapter(chapter);
+                        check(guide.lineCount() >= 2 && guide.selectedChapter().equals(chapter), "正文及章节导航：" + chapter);
+                    }
+                    guide.selectChapter("index");
+                    guide.mouseScrolled(0, 0, -10);
+                }
+            }
+            if (clock == 40) {
+                Spd.LOGGER.info("[手册自检] 原生阅读器结束：共 {} 项断言，{} 项失败", checks, failures);
+                minecraft.stop();
+            }
+            return;
+        }
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }

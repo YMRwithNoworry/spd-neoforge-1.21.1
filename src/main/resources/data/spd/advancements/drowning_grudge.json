@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "effect": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "spd:drowning_grudge": {}
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:purifying_water"
+    },
+    "title": {
+      "translate": "advancements.spd.drowning_grudge.title"
+    },
+    "description": {
+      "translate": "advancements.spd.drowning_grudge.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "effect"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_abyssal_sea",
+  "rewards": {
+    "experience": 10
+  }
+}

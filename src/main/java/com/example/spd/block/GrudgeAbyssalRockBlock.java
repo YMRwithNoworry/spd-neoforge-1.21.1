@@ -1,7 +1,6 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
-import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
@@ -52,7 +51,7 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
     /** 放置 / 形状更新后触发自身重力判定的延迟（tick）。 */
     public static final int FALL_DELAY_TICKS = 2;
 
-    public static final MapCodec<GrudgeAbyssalRockBlock> CODEC = simpleCodec(GrudgeAbyssalRockBlock::new);
+
 
     /**
      * 每 tick、每个维度最多执行多少次“带动下方”。
@@ -99,18 +98,15 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
         return true;
     }
 
-    @Override
-    protected MapCodec<? extends FallingBlock> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    public void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(DEPTH, SPENT);
     }
 
     @Override
-    protected int getDelayAfterPlace() {
+    public int getDelayAfterPlace() {
         return FALL_DELAY_TICKS;
     }
 
@@ -124,7 +120,7 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
             SpdDepthPressure.schedule(level, pos, this);
@@ -133,7 +129,7 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
     }
 
     @Override
-    protected BlockState updateShape(
+    public BlockState updateShape(
             BlockState state,
             Direction direction,
             BlockState neighborState,
@@ -144,7 +140,7 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
     }
 
     @Override
-    protected void neighborChanged(
+    public void neighborChanged(
             BlockState state,
             Level level,
             BlockPos pos,
@@ -159,7 +155,7 @@ public class GrudgeAbyssalRockBlock extends FallingBlock {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         // ① 深度压力优先：已崩解（变成沙砾）就直接结束，方块已经不是自己了
         if (SpdDepthPressure.run(level, pos, state)) {
             return;

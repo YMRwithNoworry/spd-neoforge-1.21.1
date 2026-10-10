@@ -6,9 +6,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 /**
  * 用玩家 tick 兜底处理那些没有“原版触发器”可用的成就：
@@ -26,9 +26,10 @@ public final class AdvancementEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof Player player)
-                || !(player.level() instanceof ServerLevel level)
+    public static void onPlayerTick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        Player player = event.player;
+        if (!(player.level() instanceof ServerLevel level)
                 || !(player instanceof ServerPlayer serverPlayer)) {
             return;
         }

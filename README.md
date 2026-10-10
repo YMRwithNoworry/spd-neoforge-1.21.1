@@ -1,29 +1,42 @@
-# SPD
+# SPD — Forge 1.20.1
 
-A NeoForge mod project for Minecraft 1.21.1.
+感染、怨念与黑色液态金属主题模组。本分支从 Minecraft 1.21.1 / NeoForge 迁移到 Minecraft 1.20.1 / Forge，保留感染生物、技能与状态效果、感染群系与结构、血雨、世界难度、反应釜、音效及进度系统。
 
-## Requirements
+## 环境与依赖
 
-- Java 21
-- Minecraft 1.21.1
-- NeoForge 21.1.244
+- Java 17；本机路径：`D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1`。
+- Minecraft 1.20.1，Forge 47.4.10 或兼容的 47.4 后续版本。
+- GeckoLib **Forge 1.20.1** 4.7.1.3。
+- TerraBlender **Forge 1.20.1** 3.0.1.10。
+- EMI 1.1.22+1.20.1 可选，仅客户端；支持反应釜配方、副产物概率展示和输入填充。
+- Ageratum 可选，反射兼容层保留；未安装或入口不兼容时，《怨念纪要》自动使用内置阅读界面，支持中英文章节、导航、链接和滚动。
 
-## Build
+反应釜使用原版容器及 Forge 菜单同步，不再需要 LDLib2。手册也无需额外框架即可阅读。Photon2 已移除，不需要安装。
 
-On Windows:
+## 构建与运行
 
-```shell
-gradlew.bat build
+在 Niubash 中执行：
+
+```bash
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat build
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runClient
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runServer
 ```
 
-The built mod JAR is written to `build/libs/`.
+发布 Jar 位于 `build/libs/spd-1.0.0.jar`，经过 Forge 重映射。客户端和服务端均须安装 GeckoLib、TerraBlender 的对应 Forge 版本。
 
-## Development
+## 验证
 
-Import the Gradle project into IntelliJ IDEA, then use the generated client,
-server, or data run configurations. You can also start the development client
-from a terminal:
-
-```shell
-gradlew.bat runClient
+```bash
+node tools/check-dist-safety.js
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runGameTestServer
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runClient -PdifficultySelfTest
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runData
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat runClient -PguideSelfTest
 ```
+
+GameTest 在真实服务端验证反应釜加工、库存满时的保护、加工进度和燃料的 NBT 保存，全部实体/效果初始化、难度数据、精准采集掉落条件及进度谓词限制。客户端难度自检打开建世界界面、检查 SPD 按钮、切换选项并退出。
+
+原有服务端自检参数保留：`-PdifficultySelfTest`、`-PcrawlerSelfTest`、`-PvineSelfTest`、`-PweatherSelfTest`。可使用 `-PserverPort=25566` 和 `-PspdWorld=<测试存档名>` 指定隔离的测试世界。
+
+数据资源采用 1.20.1 的 `recipes`、`loot_tables`、`advancements`、`tags/blocks`、`tags/items` 和 `forge/biome_modifier` 目录。本分支不能直接读取 1.21.1 世界存档；请创建目标版本的新世界。

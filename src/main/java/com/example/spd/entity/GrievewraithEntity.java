@@ -11,8 +11,6 @@ import com.example.spd.entity.ai.GrievewraithState;
 import com.example.spd.entity.ai.GrievewraithTeleportPlanner;
 import com.example.spd.entity.ai.HatredProfile;
 import com.example.spd.entity.ai.HatredTracker;
-import com.example.spd.entity.ai.SpdPrey;
-import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import java.util.List;
@@ -57,12 +55,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -253,14 +251,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 .add(Attributes.MOVEMENT_SPEED, MOVEMENT_SPEED)
                 .add(Attributes.FOLLOW_RANGE, FOLLOW_RANGE)
                 .add(Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_RESISTANCE)
-                .add(Attributes.ENTITY_INTERACTION_RANGE, INTERACTION_RANGE);
+                .add(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), INTERACTION_RANGE);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_VARIANT, VARIANT_DEFAULT);
-        builder.define(DATA_LOCKING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_VARIANT, VARIANT_DEFAULT);
+        this.entityData.define(DATA_LOCKING, false);
     }
 
     public int getVariant() {
@@ -692,7 +690,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         int elapsed = this.stareTicks - gazeErosionStartTicks();
         int amplifier = Math.min(GrudgeGazeEffect.MAX_AMPLIFIER, elapsed / step);
         player.addEffect(new MobEffectInstance(
-                Spd.GRUDGE_GAZE, GrudgeGazeEffect.REFRESH_TICKS, amplifier, false, true, true));
+                Spd.GRUDGE_GAZE.get(), GrudgeGazeEffect.REFRESH_TICKS, amplifier, false, true, true));
         // 盯满当前难度要求的时长 → 兑现处决。这是"仇恨注视"这条链的终点。
         if (this.stareTicks >= gazeExecuteTicks()) {
             this.stareTicks = 0;
@@ -1001,12 +999,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
         if (bonus > 0.0D) {
             speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    SPEED_MODIFIER_ID, bonus, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                    SPEED_MODIFIER_ID, "spd wraith speed", bonus, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 
-    private static final net.minecraft.resources.ResourceLocation SPEED_MODIFIER_ID =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "grievewraith_enraged_speed");
+    private static final java.util.UUID SPEED_MODIFIER_ID = java.util.UUID.nameUUIDFromBytes("spd:grievewraith_enraged_speed".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     /** 当前是否处于"锁住目标"的观感状态（同步给客户端；原先的红眼特效已移除）。 */
     public boolean isLocking() {
@@ -1102,7 +1099,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         double y = this.getY() + this.random.nextDouble() * this.getBbHeight();
         double z = this.getZ() + (this.random.nextDouble() - 0.5D) * 0.8D;
         // 血红色烟雾 + 黑色液金滴落，替代原版末影人的紫色粒子。
-        this.level().addParticle(ParticleTypes.DUST_PLUME, x, y, z, 0.0D, -0.02D, 0.0D);
+        this.level().addParticle(ParticleTypes.POOF, x, y, z, 0.0D, -0.02D, 0.0D);
         this.level().addParticle(ParticleTypes.FALLING_OBSIDIAN_TEAR, x, y, z, 0.0D, -0.03D, 0.0D);
     }
 
@@ -1125,7 +1122,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             hit = super.doHurtTarget(target);
             if (hit && target instanceof LivingEntity living) {
                 living.addEffect(new MobEffectInstance(
-                        Spd.BLEED, BleedEffect.DURATION_TICKS, 0, false, true, true));
+                        Spd.BLEED.get(), BleedEffect.DURATION_TICKS, 0, false, true, true));
             }
         } else {
             hit = target.hurt(this.damageSources().indirectMagic(this, this), THRUST_DAMAGE);
@@ -1191,7 +1188,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         this.roarTicks = 30;
         target.hurt(this.damageSources().mobAttack(this), EXECUTE_DAMAGE);
         target.addEffect(new MobEffectInstance(
-                Spd.MIND_EROSION, MindErosionEffect.DURATION_TICKS, 0, false, true, true));
+                Spd.MIND_EROSION.get(), MindErosionEffect.DURATION_TICKS, 0, false, true, true));
         playWraithSound(SoundEvents.ENDERMAN_SCREAM, 1.0F, 0.6F);
     }
 
@@ -1323,7 +1320,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override
     public boolean canBeAffected(MobEffectInstance effect) {
         var type = effect.getEffect();
-        if (type.is(Spd.BLEED) || type.is(MobEffects.POISON)) {
+        if (type == Spd.BLEED.get() || type == MobEffects.POISON) {
             return false;
         }
         return super.canBeAffected(effect);
@@ -1357,7 +1354,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             adjusted *= FIRE_DAMAGE_MULTIPLIER;
         }
         Entity attacker = source.getEntity();
-        if (attacker instanceof Player player && player.hasEffect(Spd.PURIFIED)) {
+        if (attacker instanceof Player player && player.hasEffect(Spd.PURIFIED.get())) {
             adjusted *= PURIFIED_DAMAGE_MULTIPLIER;
         }
 
@@ -1437,9 +1434,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,
             MobSpawnType spawnType,
-            @Nullable net.minecraft.world.entity.SpawnGroupData spawnGroupData) {
+            @Nullable net.minecraft.world.entity.SpawnGroupData spawnGroupData, net.minecraft.nbt.CompoundTag spawnTag) {
         assignVariantForSpawn(level, this.blockPosition());
-        return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+        return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, spawnTag);
     }
 
     // ==================================================================
@@ -1451,9 +1448,12 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
      * （原版固定常量只有约 1.43 格，见 {@link #HALF_WIDTH_SUM} 的说明）。
      */
     @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return getAttackBoundingBox().intersects(target.getBoundingBox());
+    }
     protected AABB getAttackBoundingBox() {
         double reach = Math.max(
-                0.0D, this.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - HALF_WIDTH_SUM);
+                0.0D, this.getAttributeValue(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get()) - HALF_WIDTH_SUM);
         // 垂直方向也要膨胀：觉醒态是悬停在目标上方的，只膨胀 X/Z 会让它"贴着转却打不中"。
         return this.getBoundingBox().inflate(reach, VERTICAL_REACH, reach);
     }
@@ -1863,5 +1863,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                     || stack.is(Items.BONE)
                     || stack.is(Items.BONE_MEAL);
         }
+    }
+    @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return 2.4F;
     }
 }

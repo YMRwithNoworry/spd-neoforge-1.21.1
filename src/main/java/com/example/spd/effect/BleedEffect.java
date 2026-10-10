@@ -19,16 +19,16 @@ public final class BleedEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration % 20 == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (entity.level().isClientSide) {
-            return true;
+            return;
         }
         entity.hurt(entity.damageSources().magic(), 1.0F);
-        return true;
+        return;
     }
 }

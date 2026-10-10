@@ -1,7 +1,7 @@
 package com.example.spd.effect;
 
 import com.example.spd.Spd;
-import net.minecraft.core.component.DataComponents;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -9,13 +9,13 @@ import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class ThirstGameplayEvents {
@@ -58,7 +58,7 @@ public final class ThirstGameplayEvents {
         if (clickedBlock instanceof CakeBlock || clickedBlock instanceof CandleCakeBlock) {
             event.setCanceled(true);
         } else if (isTool(heldItem)) {
-            event.setUseItem(TriState.FALSE);
+            event.setUseItem(Event.Result.DENY);
         }
     }
 
@@ -98,15 +98,15 @@ public final class ThirstGameplayEvents {
     }
 
     private static boolean isThirsty(Player player) {
-        return player.hasEffect(Spd.THIRST);
+        return player.hasEffect(Spd.THIRST.get());
     }
 
     private static boolean isBlockedUse(ItemStack stack) {
-        return stack.has(DataComponents.FOOD) || isTool(stack);
+        return stack.isEdible() || isTool(stack);
     }
 
     private static boolean isTool(ItemStack stack) {
-        return stack.has(DataComponents.TOOL)
+        return stack.getItem() instanceof net.minecraft.world.item.DiggerItem || stack.getItem() instanceof net.minecraft.world.item.SwordItem || stack.getItem() instanceof net.minecraft.world.item.ShearsItem
                 || stack.getItem() instanceof ProjectileWeaponItem
                 || stack.is(Items.FISHING_ROD)
                 || stack.is(Items.FLINT_AND_STEEL)

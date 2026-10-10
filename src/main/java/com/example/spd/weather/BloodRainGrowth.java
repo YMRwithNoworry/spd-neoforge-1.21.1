@@ -58,7 +58,7 @@ public final class BloodRainGrowth {
     private static final float PLANT_SPREAD_CHANCE = 0.25F;
 
     private static final TagKey<Block> INFECTED_TERRAIN =
-            BlockTags.create(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infected_terrain"));
+            BlockTags.create(new ResourceLocation(Spd.MOD_ID, "infected_terrain"));
 
     /** 会被血雨催长的模组植物（延迟初始化：方块注册完成之后才能取）。 */
     @Nullable

@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GrassBlock;
@@ -15,9 +14,7 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LightEngine;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
-import org.jetbrains.annotations.Nullable;
+import net.minecraftforge.common.ToolActions;
 
 public final class HatefulGrassBlock extends GrassBlock {
     public HatefulGrassBlock(BlockBehaviour.Properties properties) {
@@ -25,20 +22,18 @@ public final class HatefulGrassBlock extends GrassBlock {
     }
 
     @Override
-    @Nullable
-    public BlockState getToolModifiedState(
-            BlockState state, UseOnContext context, ItemAbility itemAbility, boolean simulate) {
-        if (itemAbility == ItemAbilities.SHEARS_TRIM) {
-            if (!simulate && !context.getLevel().isClientSide) {
-                popResourceFromFace(
-                        context.getLevel(),
-                        context.getClickedPos(),
-                        context.getClickedFace(),
-                        new ItemStack(Spd.GRUDGE_FLEECE.get()));
-            }
-            return Spd.HATEFUL_DIRT.get().defaultBlockState();
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level,
+            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!stack.canPerformAction(ToolActions.SHEARS_HARVEST)) return net.minecraft.world.InteractionResult.PASS;
+        if (!level.isClientSide) {
+            popResourceFromFace(level, pos, hit.getDirection(), new ItemStack(Spd.GRUDGE_FLEECE.get()));
+            level.setBlockAndUpdate(pos, Spd.HATEFUL_DIRT.get().defaultBlockState());
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            stack.hurtAndBreak(1, player, entity -> entity.broadcastBreakEvent(hand));
         }
-        return super.getToolModifiedState(state, context, itemAbility, simulate);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private static boolean canRemainGrass(BlockState state, LevelReader level, BlockPos pos) {
@@ -67,7 +62,7 @@ public final class HatefulGrassBlock extends GrassBlock {
     }
 
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!canRemainGrass(state, level, pos)) {
             if (level.isAreaLoaded(pos, 1)) {
                 level.setBlockAndUpdate(pos, Spd.HATEFUL_DIRT.get().defaultBlockState());

@@ -12,12 +12,12 @@ import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.event.TickEvent.ClientTickEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * 怨林环境音乐的开发期自检（client-only）。
@@ -43,9 +43,9 @@ public final class SpdMusicSelfTest {
     private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty(PROPERTY, "false"));
 
     private static final ResourceLocation MUSIC_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "music.grudge_grove");
+            new ResourceLocation(Spd.MOD_ID, "music.grudge_grove");
     private static final ResourceLocation MUSIC_FILE =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "sounds/music/grudge_grove.ogg");
+            new ResourceLocation(Spd.MOD_ID, "sounds/music/grudge_grove.ogg");
 
     private static final int PLAY_AT = 40;
     private static final int CHECK_AT = 120;
@@ -65,11 +65,12 @@ public final class SpdMusicSelfTest {
         if (!ENABLED) {
             return;
         }
-        event.enqueueWork(() -> NeoForge.EVENT_BUS.addListener(SpdMusicSelfTest::onClientTick));
+        event.enqueueWork(() -> MinecraftForge.EVENT_BUS.addListener(SpdMusicSelfTest::onClientTick));
         Spd.LOGGER.info("[音乐自检] 已开启");
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick(ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
             return;
@@ -145,10 +146,8 @@ public final class SpdMusicSelfTest {
         long[] samples = new long[1];
         String format;
         try (var in = minecraft.getResourceManager().open(MUSIC_FILE);
-                var decoder = new net.minecraft.client.sounds.JOrbisAudioStream(in)) {
-            while (decoder.readChunk(value -> samples[0]++)) {
-                // 一直读到解不出为止
-            }
+                var decoder = new com.mojang.blaze3d.audio.OggAudioStream(in)) {
+            samples[0] = decoder.readAll().remaining() / 2L;
             format = decoder.getFormat().getSampleRate() + "Hz/" + decoder.getFormat().getChannels() + "ch";
         } catch (Throwable throwable) {
             check(false, "JOrbis 解码失败：" + throwable);

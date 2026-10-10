@@ -14,13 +14,13 @@ import software.bernie.geckolib.model.GeoModel;
  * {@code getVariant()}，免得觉醒态被外部改过变种值后换上一张不该用的陆地贴图。</p>
  */
 public final class AwakenedGrievewraithModel extends GeoModel<AwakenedGrievewraithEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation MODEL = new ResourceLocation(
             Spd.MOD_ID,
             "geo/grievewraith.geo.json");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation TEXTURE = new ResourceLocation(
             Spd.MOD_ID,
             "textures/entity/grievewraith.png");
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation ANIMATION = new ResourceLocation(
             Spd.MOD_ID,
             "animations/grievewraith.animation.json");
 

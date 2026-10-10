@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:grudge_bone_shard"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_bone_shard"
+    },
+    "title": {
+      "translate": "advancements.spd.bone_shard.title"
+    },
+    "description": {
+      "translate": "advancements.spd.bone_shard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:grievewraith_kill",
+  "rewards": {
+    "experience": 10
+  }
+}

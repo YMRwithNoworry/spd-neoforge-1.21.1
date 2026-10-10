@@ -21,18 +21,16 @@ public final class DarkErosionReactionVesselRenderer
     }
 
     @Override
-    public void render(
-            DarkErosionReactionVesselBlockEntity animatable,
-            float partialTick,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay) {
+    public void actuallyRender(PoseStack poseStack, DarkErosionReactionVesselBlockEntity animatable,
+            software.bernie.geckolib.cache.object.BakedGeoModel model, RenderType renderType,
+            MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer,
+            boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+            float red, float green, float blue, float alpha) {
         if (animatable.getLevel() != null) {
-            BlockPos vesselPos = animatable.getBlockPos();
-            packedLight = brightestLight(animatable.getLevel(), vesselPos, packedLight);
+            packedLight = brightestLight(animatable.getLevel(), animatable.getBlockPos(), packedLight);
         }
-        super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender,
+                partialTick, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     @Override

@@ -1,11 +1,8 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
-import com.mojang.serialization.MapCodec;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.GrowingPlantBodyBlock;
@@ -25,31 +22,27 @@ import net.minecraft.world.phys.shapes.Shapes;
  */
 public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements LiquidBlockContainer {
 
-    public static final MapCodec<GrievetangleKelpPlantBlock> CODEC =
-            simpleCodec(GrievetangleKelpPlantBlock::new);
+
 
     public GrievetangleKelpPlantBlock(BlockBehaviour.Properties properties) {
         // 与原版海带茎一致：scheduleFluidTicks = true，水流更新才会作用到藻体所在的这一格。
         super(properties, Direction.UP, Shapes.block(), true);
     }
 
-    @Override
-    protected MapCodec<? extends GrowingPlantBodyBlock> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected GrowingPlantHeadBlock getHeadBlock() {
+    public GrowingPlantHeadBlock getHeadBlock() {
         return (GrowingPlantHeadBlock) Spd.GRIEVETANGLE_KELP.get();
     }
 
     @Override
-    protected boolean canAttachTo(BlockState state) {
+    public boolean canAttachTo(BlockState state) {
         return !state.is(Spd.DARK_ERODED_LIQUID_GOLD_BLOCK.get());
     }
 
     @Override
-    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return false;
     }
 
@@ -65,7 +58,7 @@ public class GrievetangleKelpPlantBlock extends GrowingPlantBodyBlock implements
      * 实体也不会被判定为在水里。海带类方块靠这个流体状态而不是 {@code WATERLOGGED} 属性含水。</p>
      */
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return Fluids.WATER.getSource(false);
     }
 }

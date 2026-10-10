@@ -11,11 +11,11 @@ import software.bernie.geckolib.model.GeoModel;
 public final class CrimsonRipperModel extends GeoModel<CrimsonRipperEntity> {
 
     private static final ResourceLocation MODEL =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "geo/crimson_ripper.geo.json");
+            new ResourceLocation(Spd.MOD_ID, "geo/crimson_ripper.geo.json");
     private static final ResourceLocation ANIMATION =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "animations/crimson_ripper.animation.json");
+            new ResourceLocation(Spd.MOD_ID, "animations/crimson_ripper.animation.json");
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/crimson_ripper.png");
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/crimson_ripper.png");
 
     @Override
     public ResourceLocation getModelResource(CrimsonRipperEntity animatable) {

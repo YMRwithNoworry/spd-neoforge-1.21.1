@@ -86,15 +86,15 @@ public final class BrainHerniaEffect extends MobEffect {
      * {@code tickCount} 每秒结算一次。</p>
      */
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         // 客户端不结算；玩家直接从规则里排除掉：不索敌、不掉血。
         if (entity.level().isClientSide || entity instanceof Player) {
-            return true;
+            return;
         }
         if (entity instanceof Mob mob) {
             keepFightingOwnKind(mob);
@@ -102,7 +102,7 @@ public final class BrainHerniaEffect extends MobEffect {
         if (entity.tickCount % SELF_DAMAGE_INTERVAL_TICKS == 0 && !hasLandedHit(entity)) {
             selfDestruct(entity);
         }
-        return true;
+        return;
     }
 
     // ---------- 发疯：打自己人 ----------

@@ -21,11 +21,11 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class MoldHuskEntity extends Husk implements GeoEntity {
@@ -33,7 +33,7 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
     private static final float SUN_HEAL_AMOUNT = 1.0F;
     private static final TagKey<Biome> DRY_BIOMES = TagKey.create(
             Registries.BIOME,
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "mold_husk_spawns"));
+            new ResourceLocation(Spd.MOD_ID, "mold_husk_spawns"));
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("daizhe");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("gongji");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("paobu");
@@ -87,7 +87,7 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
         boolean successful = super.doHurtTarget(target);
         if (successful && target instanceof LivingEntity livingTarget) {
             livingTarget.addEffect(new MobEffectInstance(
-                    Spd.THIRST,
+                    Spd.THIRST.get(),
                     ThirstEffect.DURATION_TICKS,
                     0,
                     false,
@@ -130,5 +130,9 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
         // 感染地形上白天也刷。
         return level.getBiome(pos).is(DRY_BIOMES)
                 && SpdSpawnRules.dryGroundSpawnRules(entityType, level, spawnType, pos, random);
+    }
+    @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return 1.74F;
     }
 }

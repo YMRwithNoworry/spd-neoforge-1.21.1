@@ -1,12 +1,13 @@
 package com.example.spd.sound;
 
+import net.minecraftforge.registries.RegistryObject;
+
 import com.example.spd.Spd;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 /**
  * 模组的自定义音效。
@@ -24,19 +25,19 @@ public final class SpdSounds {
             DeferredRegister.create(Registries.SOUND_EVENT, Spd.MOD_ID);
 
     /** 待机：骨骼摩擦 + 液金滴落的低频声。 */
-    public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_IDLE =
+    public static final RegistryObject<SoundEvent> GRIEVEWRAITH_IDLE =
             register("entity.grievewraith.idle");
 
     /** 凝视锁定：逐渐增强的心跳与金属嗡鸣，提示玩家已被锁定（传播距离更远）。 */
-    public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_GAZE =
+    public static final RegistryObject<SoundEvent> GRIEVEWRAITH_GAZE =
             register("entity.grievewraith.gaze");
 
     /** 怨恨闪现：金属撕裂声伴随一声压抑的叹息。 */
-    public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_BLINK =
+    public static final RegistryObject<SoundEvent> GRIEVEWRAITH_BLINK =
             register("entity.grievewraith.blink");
 
     /** 死亡：骨架崩解的碎裂声与一声哀怨的释然叹息。 */
-    public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_DEATH =
+    public static final RegistryObject<SoundEvent> GRIEVEWRAITH_DEATH =
             register("entity.grievewraith.death");
 
     /**
@@ -47,17 +48,17 @@ public final class SpdSounds {
      * ——只加 sounds.json 的话注册表里没有这一项，群系直接解析失败，世界都进不去（实测踩过）。
      * sounds.json 那份只负责把事件映射到 .ogg 文件。</p>
      */
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_GRUDGE_GROVE =
+    public static final RegistryObject<SoundEvent> MUSIC_GRUDGE_GROVE =
             register("music.grudge_grove");
 
     private SpdSounds() {
     }
 
-    private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
+    private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(
                 name,
                 () -> SoundEvent.createVariableRangeEvent(
-                        ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, name)));
+                        new ResourceLocation(Spd.MOD_ID, name)));
     }
 
     public static void register(IEventBus modEventBus) {

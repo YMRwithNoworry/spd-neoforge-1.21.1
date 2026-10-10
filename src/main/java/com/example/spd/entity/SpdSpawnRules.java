@@ -48,7 +48,7 @@ public final class SpdSpawnRules {
         if (!Mob.checkMobSpawnRules(entityType, level, spawnType, pos, random)) {
             return false;
         }
-        if (MobSpawnType.ignoresLightRequirements(spawnType)
+        if (spawnType == MobSpawnType.SPAWNER
                 || BloodRainGrowth.isInfectedTerrain(level, pos)) {
             return true;
         }
@@ -63,6 +63,6 @@ public final class SpdSpawnRules {
             BlockPos pos,
             RandomSource random) {
         return monsterSpawnRules(entityType, level, spawnType, pos, random)
-                && (MobSpawnType.isSpawner(spawnType) || level.canSeeSky(pos));
+                && (spawnType == MobSpawnType.SPAWNER || level.canSeeSky(pos));
     }
 }

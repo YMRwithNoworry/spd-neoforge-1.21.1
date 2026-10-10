@@ -30,9 +30,9 @@ public class PurifyingWaterItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            player.removeEffect(Spd.DROWNING_GRUDGE);
+            player.removeEffect(Spd.DROWNING_GRUDGE.get());
             player.addEffect(new MobEffectInstance(
-                    Spd.PURIFIED, PurifiedEffect.DURATION_TICKS, 0, false, true, true));
+                    Spd.PURIFIED.get(), PurifiedEffect.DURATION_TICKS, 0, false, true, true));
             level.playSound(
                     null,
                     player.getX(),
@@ -52,7 +52,7 @@ public class PurifyingWaterItem extends Item {
 
     @Override
     public void appendHoverText(
-            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.spd.purifying_water.desc").withStyle(ChatFormatting.AQUA));
     }
 }

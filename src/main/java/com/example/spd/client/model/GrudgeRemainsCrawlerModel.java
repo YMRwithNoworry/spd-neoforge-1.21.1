@@ -11,13 +11,13 @@ import software.bernie.geckolib.model.GeoModel;
  * <p>动画文件中的动作键为 {@code idle} 与 {@code walk}。</p>
  */
 public final class GrudgeRemainsCrawlerModel extends GeoModel<GrudgeRemainsCrawlerEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation MODEL = new ResourceLocation(
             Spd.MOD_ID,
             "geo/grudge_remains_crawler.geo.json");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation TEXTURE = new ResourceLocation(
             Spd.MOD_ID,
             "textures/entity/grudge_remains_crawler.png");
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation ANIMATION = new ResourceLocation(
             Spd.MOD_ID,
             "animations/grudge_remains_crawler.animation.json");
 

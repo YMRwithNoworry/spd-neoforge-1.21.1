@@ -1,0 +1,42 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "spd:mold_zombie"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:mold_zombie_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.spd.mold_zombie_kill.title"
+    },
+    "description": {
+      "translate": "advancements.spd.mold_zombie_kill.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:shrine_bricks",
+  "rewards": {
+    "experience": 10
+  }
+}

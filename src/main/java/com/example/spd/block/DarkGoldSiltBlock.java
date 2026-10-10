@@ -1,6 +1,5 @@
 package com.example.spd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -14,14 +13,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
  */
 public class DarkGoldSiltBlock extends Block {
 
-    public static final MapCodec<DarkGoldSiltBlock> CODEC = simpleCodec(DarkGoldSiltBlock::new);
+
 
     public DarkGoldSiltBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
+
 }

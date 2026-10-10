@@ -4,7 +4,7 @@ import com.example.spd.Spd;
 import java.lang.reflect.Method;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,7 +28,7 @@ public final class AgeratumCompat {
     private static final String ENTRY_CLASS = "dev.anvilcraft.resource.ageratum.Ageratum";
 
     /** 手册内容的根路径：{@code assets/<namespace>/ageratum/<lang>/...}。 */
-    private static final ResourceLocation SPD_GUIDE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "index");
+    private static final ResourceLocation SPD_GUIDE = new ResourceLocation(Spd.MOD_ID, "index");
 
     /** 解析出来的 openGuide 方法；解析失败（没装 Ageratum）时是 null。 */
     @Nullable

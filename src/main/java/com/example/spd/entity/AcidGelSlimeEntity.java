@@ -9,7 +9,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,11 +20,11 @@ import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -195,11 +194,11 @@ public final class AcidGelSlimeEntity extends Slime implements GeoEntity {
             ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,
             MobSpawnType spawnType,
-            @Nullable net.minecraft.world.entity.SpawnGroupData spawnGroupData) {
+            @Nullable net.minecraft.world.entity.SpawnGroupData spawnGroupData, net.minecraft.nbt.CompoundTag spawnTag) {
         // 注意顺序：父类 finalizeSpawn 自己就会 setSize(随机 1/2/4/8)，所以必须**先**让它跑完，
         // 再把体型钉回来；反过来写会被父类覆盖掉。
         net.minecraft.world.entity.SpawnGroupData data =
-                super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+                super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, spawnTag);
         // 固定成第 2 档体型：视觉上就是需求要的"小史莱姆"。
         setSize(FIXED_SIZE, true);
         return data;
@@ -300,7 +299,7 @@ public final class AcidGelSlimeEntity extends Slime implements GeoEntity {
                 server,
                 server.getCurrentDifficultyAt(net.minecraft.core.BlockPos.containing(spot)),
                 MobSpawnType.MOB_SUMMONED,
-                null);
+                null, null);
         server.addFreshEntity(child);
         // 半血：必须在入世界之后再设，否则 finalizeSpawn / 难度缩放会把血量顶回满。
         // 放在 addFreshEntity **之后**：入世界时 SpdDifficultyEvents 会按难度重算血量，

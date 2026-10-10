@@ -2,9 +2,7 @@ package com.example.spd.difficulty;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.SpdPrey;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -15,12 +13,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
 
 /**
  * 难度的服务端消费点：把 {@link SpdDifficulty} 里的倍率真的接到游戏里。
@@ -42,12 +40,10 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class SpdDifficultyEvents {
 
     /** 生命值倍率的修饰符 id（同一个 id 每次重挂前先删，绝不叠加）。 */
-    private static final ResourceLocation HEALTH_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "difficulty_health");
+    private static final java.util.UUID HEALTH_MODIFIER_ID = java.util.UUID.nameUUIDFromBytes("spd:difficulty_health".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     /** 攻击力倍率的修饰符 id。 */
-    private static final ResourceLocation DAMAGE_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "difficulty_damage");
+    private static final java.util.UUID DAMAGE_MODIFIER_ID = java.util.UUID.nameUUIDFromBytes("spd:difficulty_damage".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     /**
      * 主世界刚加载完时，它的存档里有没有难度数据。
@@ -171,7 +167,7 @@ public final class SpdDifficultyEvents {
     }
 
     private static void applyModifier(
-            Mob mob, Holder<Attribute> attribute, ResourceLocation id, double amount) {
+            Mob mob, Attribute attribute, java.util.UUID id, double amount) {
         AttributeInstance instance = mob.getAttribute(attribute);
         if (instance == null) {
             return;
@@ -179,14 +175,14 @@ public final class SpdDifficultyEvents {
         // 先删再挂：实体换维度、区块反复加载都会再次走到这里，不删就会叠成 2 倍、3 倍……
         instance.removeModifier(id);
         if (amount != 0.0D) {
-            instance.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            instance.addTransientModifier(new AttributeModifier(id, "spd difficulty", amount, AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 
     // ---------- 自然生成率 ----------
 
     @SubscribeEvent
-    public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
+    public static void onFinalizeSpawn(FinalizeSpawn event) {
         Mob mob = event.getEntity();
         if (!SpdPrey.isSpdEntity(mob) || !isNaturalSpawn(event.getSpawnType())) {
             return;
@@ -194,11 +190,11 @@ public final class SpdDifficultyEvents {
         float rate = SpdDifficultyState.current().spawnRateMultiplier();
         if (rate < 1.0F && mob.getRandom().nextFloat() >= rate) {
             // 稀一些：这一只根本不生成。
-            // 必须先用 isAddedToLevel 挡一道：原版 Mob#setSpawnCancelled 对「已经进入世界的实体」
+            // 必须先用 isAddedToWorld 挡一道：原版 Mob#setSpawnCancelled 对「已经进入世界的实体」
             // 直接抛 UnsupportedOperationException（它只在 Level#addFreshEntity 里被消费，
             // 加进来的怪再标"取消生成"没有意义）。自然生成路径上实体此时一定还没入世界，
             // 但别的模组/原版流程若在实体入世界后再走一次 finalizeSpawn，少了这道判断就是崩游戏。
-            if (!mob.isAddedToLevel()) {
+            if (!mob.isAddedToWorld()) {
                 event.setSpawnCancelled(true);
             }
             // 取消事件只是顺带把这次 finalizeSpawn 掐掉（EventHooks 里 isCanceled 就不调 finalizeSpawn）。

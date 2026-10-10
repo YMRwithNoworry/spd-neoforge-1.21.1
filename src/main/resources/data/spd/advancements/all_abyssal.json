@@ -1,0 +1,31 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:dark_eroded_sea_crystal"
+    },
+    "title": {
+      "translate": "advancements.spd.all_abyssal.title"
+    },
+    "description": {
+      "translate": "advancements.spd.all_abyssal.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_abyssal_sea",
+  "rewards": {
+    "experience": 200
+  }
+}

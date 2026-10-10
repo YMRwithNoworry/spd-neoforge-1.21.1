@@ -1,6 +1,5 @@
 package com.example.spd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -18,27 +17,24 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class GrudgeQuicksandBlock extends Block {
-    public static final MapCodec<GrudgeQuicksandBlock> CODEC = simpleCodec(GrudgeQuicksandBlock::new);
+
     private static final VoxelShape FALLING_COLLISION_SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9, 1.0);
 
     public GrudgeQuicksandBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this)) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (!(entity instanceof LivingEntity) || entity.level().getBlockState(entity.blockPosition()).is(this)) {
             entity.makeStuckInBlock(state, new Vec3(0.9F, 1.5, 0.9F));
         }
     }
 
     @Override
-    protected VoxelShape getCollisionShape(
+    public VoxelShape getCollisionShape(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
@@ -53,7 +49,7 @@ public final class GrudgeQuicksandBlock extends Block {
     }
 
     @Override
-    protected VoxelShape getVisualShape(
+    public VoxelShape getVisualShape(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
@@ -62,12 +58,12 @@ public final class GrudgeQuicksandBlock extends Block {
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) {
         return true;
     }
 
     @Override
-    protected boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
+    public boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
         return adjacentState.is(this) || super.skipRendering(state, adjacentState, direction);
     }
 }

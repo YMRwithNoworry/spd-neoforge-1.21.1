@@ -14,12 +14,12 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.server.ServerStartedEvent;
 
 /**
  * 难度系统的开发期自检。<b>传了系统属性 {@code spd.difficulty.selfTest=true} 才会执行</b>，
@@ -65,7 +65,7 @@ public final class SpdDifficultySelfTest {
         // 必须在任何世界加载之前把交接棒放好：新世界是在 LevelEvent.Load 之后紧接着被
         // CreateSpawnPosition 定档的，晚了就来不及。
         SpdDifficultySetup.arm(ARM_FOR_TEST);
-        NeoForge.EVENT_BUS.addListener(SpdDifficultySelfTest::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(SpdDifficultySelfTest::onServerStarted);
         Spd.LOGGER.info("[难度自检] 已开启，交接棒预置为 {}（仅全新存档会用它）", ARM_FOR_TEST.chineseName());
     }
 
@@ -133,7 +133,7 @@ public final class SpdDifficultySelfTest {
      * 自然生成率自检。
      *
      * <p>刷怪蛋 / {@code /summon} 走的是 {@code MobSpawnType.COMMAND}，按设计<b>不受</b>生成率影响，
-     * 所以这里直接调原版自然生成用的那条通道 {@link EventHooks#finalizeMobSpawn}（NeoForge 的
+     * 所以这里直接调原版自然生成用的那条通道 {@link EventHooks#finalizeMobSpawn}（MinecraftForge 的
      * coremod 把 {@code NaturalSpawner} 里的调用重定向到它），两侧各验一次：</p>
      * <ul>
      *   <li>倍率 &gt; 1（最难档 ×2）：一次自然生成应当变成两只；</li>
@@ -159,8 +159,8 @@ public final class SpdDifficultySelfTest {
             // 数增量而不是数总数：`/kill` 掉的实体在**同一 tick 内**仍留在实体查找表里
             // （EntityManager 要到下一次 tick 才重建分区），数总数会把它一起算进来。
             int before = countZombies(level, at);
-            EventHooks.finalizeMobSpawn(
-                    seed, level, level.getCurrentDifficultyAt(seed.blockPosition()), MobSpawnType.NATURAL, null);
+            ForgeEventFactory.onFinalizeSpawn(
+                    seed, level, level.getCurrentDifficultyAt(seed.blockPosition()), MobSpawnType.NATURAL, null, null);
             server.execute(() -> {
                 int spawned = countZombies(level, at) - before;
                 Spd.LOGGER.info("[难度自检] {} 生成率 ×{}：1 次自然生成 → 补生成 {} 只（期望 1）",
@@ -177,8 +177,8 @@ public final class SpdDifficultySelfTest {
             if (mob == null) {
                 continue;
             }
-            EventHooks.finalizeMobSpawn(
-                    mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.NATURAL, null);
+            ForgeEventFactory.onFinalizeSpawn(
+                    mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.NATURAL, null, null);
             if (mob.isSpawnCancelled()) {
                 cancelled++;
             }

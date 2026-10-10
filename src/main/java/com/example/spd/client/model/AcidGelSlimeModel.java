@@ -16,11 +16,11 @@ import software.bernie.geckolib.model.GeoModel;
  */
 public final class AcidGelSlimeModel extends GeoModel<AcidGelSlimeEntity> {
     private static final ResourceLocation MODEL =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "geo/acid_gel_slime.geo.json");
+            new ResourceLocation(Spd.MOD_ID, "geo/acid_gel_slime.geo.json");
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/acid_gel_slime.png");
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/acid_gel_slime.png");
     private static final ResourceLocation ANIMATION =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "animations/acid_gel_slime.animation.json");
+            new ResourceLocation(Spd.MOD_ID, "animations/acid_gel_slime.animation.json");
 
     @Override
     public ResourceLocation getModelResource(AcidGelSlimeEntity animatable) {

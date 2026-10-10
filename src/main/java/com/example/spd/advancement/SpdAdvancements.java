@@ -1,7 +1,7 @@
 package com.example.spd.advancement;
 
 import com.example.spd.Spd;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -94,7 +94,7 @@ public final class SpdAdvancements {
 
     /** 把某个 {@code spd:<path>} 成就直接发给玩家；已获得时 {@code award} 会自动忽略。 */
     public static void award(ServerPlayer player, String path) {
-        AdvancementHolder holder = holder(player, path);
+        Advancement holder = holder(player, path);
         if (holder != null) {
             player.getAdvancements().award(holder, IMPOSSIBLE_CRITERION);
         }
@@ -115,7 +115,7 @@ public final class SpdAdvancements {
 
     /** 该玩家是否已经完成指定成就。 */
     public static boolean isDone(ServerPlayer player, String path) {
-        AdvancementHolder holder = holder(player, path);
+        Advancement holder = holder(player, path);
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
 
@@ -129,12 +129,12 @@ public final class SpdAdvancements {
         return true;
     }
 
-    private static AdvancementHolder holder(ServerPlayer player, String path) {
+    private static Advancement holder(ServerPlayer player, String path) {
         MinecraftServer server = player.getServer();
         if (server == null) {
             return null;
         }
         return server.getAdvancements()
-                .get(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, path));
+                .getAdvancement(new ResourceLocation(Spd.MOD_ID, path));
     }
 }

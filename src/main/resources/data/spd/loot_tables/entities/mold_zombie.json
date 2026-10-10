@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "spd:grudge_stigma"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "spd:grudge_bone_handle"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "spd:grudge_fleece"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "spd:grudge_condensate"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "spd:entities/mold_zombie"
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MM",
+    "MH",
+    " H"
+  ],
+  "key": {
+    "M": {
+      "item": "spd:grudge_forged_ingot"
+    },
+    "H": {
+      "item": "spd:grudge_bone_handle"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "spd:grudge_forged_axe"
+  }
+}

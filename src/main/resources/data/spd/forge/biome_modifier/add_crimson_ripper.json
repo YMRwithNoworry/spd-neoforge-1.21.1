@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#spd:crimson_ripper_spawns",
+  "spawners": {
+    "type": "spd:crimson_ripper",
+    "weight": 45,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

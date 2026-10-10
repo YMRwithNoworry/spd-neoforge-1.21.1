@@ -18,8 +18,8 @@ import java.util.List;
 public class GrudgeForgedSwordItem extends SwordItem {
     private static final int DISRUPTION_COOLDOWN_TICKS = 20;
 
-    public GrudgeForgedSwordItem(Tier tier, Properties properties) {
-        super(tier, properties);
+    public GrudgeForgedSwordItem(Tier tier, int damage, float speed, Properties properties) {
+        super(tier, damage, speed, properties);
     }
 
     @Override
@@ -33,7 +33,7 @@ public class GrudgeForgedSwordItem extends SwordItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.spd.grudge_forged_sword.desc"));
         super.appendHoverText(stack, context, tooltip, flag);
     }

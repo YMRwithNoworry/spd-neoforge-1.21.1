@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "spd:grudge_forged_powder"
+    },
+    {
+      "item": "spd:grudge_forged_powder"
+    },
+    {
+      "item": "spd:grudge_forged_powder"
+    },
+    {
+      "item": "spd:grudge_forged_powder"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "spd:grudge_forged_ingot"
+  }
+}

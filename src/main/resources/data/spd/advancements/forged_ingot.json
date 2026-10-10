@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:grudge_forged_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_forged_ingot"
+    },
+    "title": {
+      "translate": "advancements.spd.forged_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.spd.forged_ingot.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:forged_powder",
+  "rewards": {
+    "experience": 10
+  }
+}

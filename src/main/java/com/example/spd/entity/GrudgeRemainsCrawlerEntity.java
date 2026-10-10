@@ -39,11 +39,11 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -470,11 +470,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         for (LivingEntity living : this.level()
                 .getEntitiesOfClass(LivingEntity.class, area, candidate -> candidate != this && candidate.isAlive())) {
             // 已经带着怨恨的个体不必再分配一次实例（注意不能把同一个实例共享给多个实体）。
-            if (living.hasEffect(Spd.GRUDGE)) {
+            if (living.hasEffect(Spd.GRUDGE.get())) {
                 continue;
             }
             living.addEffect(new MobEffectInstance(
-                    Spd.GRUDGE, FUSION_PULSE_GRUDGE_TICKS, 0, false, true, true));
+                    Spd.GRUDGE.get(), FUSION_PULSE_GRUDGE_TICKS, 0, false, true, true));
         }
     }
 
@@ -556,7 +556,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         evolved.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
         // 进化出来的个体是「事件产物」，不参与自然消失，否则玩家赶到时就只剩一堆粒子了。
         evolved.setPersistenceRequired();
-        evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
+        evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null, null);
         // 加成在入世界之前就挂上：它"一出生就是这副样子"，而不是落地后过一 tick 才变强。
         applyNewbornBuffs(evolved);
         server.addFreshEntity(evolved);
@@ -616,7 +616,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         boolean hurt = super.doHurtTarget(target);
         if (hurt && !this.level().isClientSide && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(
-                    Spd.GRUDGE_INJECTION, BITE_INJECTION_TICKS, 0, false, true, true));
+                    Spd.GRUDGE_INJECTION.get(), BITE_INJECTION_TICKS, 0, false, true, true));
         }
         return hurt;
     }

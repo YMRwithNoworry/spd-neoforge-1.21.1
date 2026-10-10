@@ -25,17 +25,17 @@ public final class GrudgeGazeEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration % TICK_INTERVAL == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (entity.level().isClientSide) {
-            return true;
+            return;
         }
         // 每秒掉 1 点，等级越高额外加成。
         entity.hurt(entity.damageSources().magic(), 1.0F + 0.5F * amplifier);
-        return true;
+        return;
     }
 }

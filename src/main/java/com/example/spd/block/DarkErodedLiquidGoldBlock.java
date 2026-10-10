@@ -1,6 +1,5 @@
 package com.example.spd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -18,17 +17,13 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class DarkErodedLiquidGoldBlock extends Block {
 
-    public static final MapCodec<DarkErodedLiquidGoldBlock> CODEC =
-            simpleCodec(DarkErodedLiquidGoldBlock::new);
+
 
     public DarkErodedLiquidGoldBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
+
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {

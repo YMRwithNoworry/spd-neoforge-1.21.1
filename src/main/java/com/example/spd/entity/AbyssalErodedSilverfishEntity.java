@@ -27,13 +27,13 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class AbyssalErodedSilverfishEntity extends Silverfish implements GeoEntity {
@@ -74,7 +74,7 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
     private static final int DETONATE_COOLDOWN_TICKS = 20;
     /** 可被侵蚀成孕怨蚀岩的方块：原版石头，以及感染群系的怨蚀岩与怨渊板岩。 */
     private static final TagKey<Block> ERODIBLE_BLOCKS = BlockTags.create(
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "erodible_blocks"));
+            new ResourceLocation(Spd.MOD_ID, "erodible_blocks"));
     private static final RawAnimation MOVEMENT = RawAnimation.begin().thenLoop("ru dong");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("si wang");
 
@@ -112,7 +112,7 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
         }
         if (!this.level().isClientSide
                 && this.tickCount % EROSION_INTERVAL_TICKS == 0
-                && EventHooks.canEntityGrief(this.level(), this)) {
+                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level(), this)) {
             erodeNearbyStone();
         }
     }

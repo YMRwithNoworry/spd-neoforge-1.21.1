@@ -48,24 +48,24 @@ public final class HatredEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration % RETARGET_INTERVAL_TICKS == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         // 只有 Mob 有 setTarget 可言；玩家拿到这个效果不做任何事。
         if (!(entity instanceof Mob mob) || mob.level().isClientSide) {
-            return true;
+            return;
         }
         LivingEntity current = mob.getTarget();
         // 已经贴脸时没必要为了“找更近的”再扫一圈：保持当前目标，省下一次实体查询。
         if (current != null && current.isAlive() && mob.distanceToSqr(current) <= ENGAGED_DISTANCE_SQR) {
-            return true;
+            return;
         }
         LivingEntity victim = findNearestVictim(mob);
         if (victim == null) {
-            return true;
+            return;
         }
         // 只在「没有目标 / 目标已死 / 当前目标还没贴身」时按更近者换目标：方便收掉远处的猎物，
         // 又不会在已经接战时抖动。
@@ -74,7 +74,7 @@ public final class HatredEffect extends MobEffect {
                 || mob.distanceToSqr(victim) < mob.distanceToSqr(current)) {
             mob.setTarget(victim);
         }
-        return true;
+        return;
     }
 
     @Nullable

@@ -13,6 +13,6 @@ public final class GrudgeBoneHandleItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return super.getName(stack).copy().withColor(NAME_COLOR);
+        return super.getName(stack).copy().withStyle(style -> style.withColor(NAME_COLOR));
     }
 }

@@ -4,8 +4,6 @@ import com.example.spd.Spd;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -21,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * 怨骸末影巢穴：一座由怨祠砖砌成的骨质塔楼。
@@ -46,9 +43,7 @@ public class GrievewraithNestFeature extends Feature<NoneFeatureConfiguration> {
     private static final int WRAITH_SPAN = 3;
 
     /** 中央宝箱的战利品表。 */
-    private static final ResourceKey<LootTable> NEST_LOOT_TABLE = ResourceKey.create(
-            Registries.LOOT_TABLE,
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "chests/grievewraith_nest"));
+    private static final ResourceLocation NEST_LOOT_TABLE = new ResourceLocation(Spd.MOD_ID, "chests/grievewraith_nest");
 
     public GrievewraithNestFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -232,7 +227,7 @@ public class GrievewraithNestFeature extends Feature<NoneFeatureConfiguration> {
         if (entity instanceof Mob mob) {
             // 结构生物不参与自然消失，否则玩家靠近前巢穴就空了。
             mob.setPersistenceRequired();
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
         }
         level.addFreshEntity(entity);
     }

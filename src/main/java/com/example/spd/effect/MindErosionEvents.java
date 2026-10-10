@@ -5,13 +5,13 @@ import com.example.spd.entity.AwakenedGrievewraithEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * 怨骸末影相关的玩法限制。
@@ -57,7 +57,7 @@ public final class MindErosionEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         if (isLocked(player) || isTeleportBlocked(player, event.getItemStack())) {
-            event.setUseItem(TriState.FALSE);
+            event.setUseItem(Event.Result.DENY);
         }
     }
 
@@ -84,7 +84,7 @@ public final class MindErosionEvents {
 
     /** 心智侵蚀期间不能做任何“主动操作”。 */
     private static boolean isLocked(Player player) {
-        return player.hasEffect(Spd.MIND_EROSION);
+        return player.hasEffect(Spd.MIND_EROSION.get());
     }
 
     /** 觉醒态怨恨领域内不能使用传送类道具。 */

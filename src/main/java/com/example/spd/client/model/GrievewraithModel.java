@@ -12,17 +12,17 @@ import software.bernie.geckolib.model.GeoModel;
  * 按 {@link GrievewraithEntity#getVariant()} 选择：0 默认、1 溺亡、2 灰烬、3 藤缚。</p>
  */
 public final class GrievewraithModel extends GeoModel<GrievewraithEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation MODEL = new ResourceLocation(
             Spd.MOD_ID,
             "geo/grievewraith.geo.json");
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation ANIMATION = new ResourceLocation(
             Spd.MOD_ID,
             "animations/grievewraith.animation.json");
     private static final ResourceLocation[] TEXTURES = {
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/grievewraith.png"),
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/grievewraith_drowned.png"),
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/grievewraith_ashen.png"),
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/entity/grievewraith_vineridden.png"),
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/grievewraith.png"),
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/grievewraith_drowned.png"),
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/grievewraith_ashen.png"),
+            new ResourceLocation(Spd.MOD_ID, "textures/entity/grievewraith_vineridden.png"),
     };
 
     @Override

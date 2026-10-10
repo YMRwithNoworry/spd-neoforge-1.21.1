@@ -2,7 +2,6 @@ package com.example.spd.weather;
 
 import com.example.spd.Spd;
 import com.example.spd.worldgen.SpdBiomes;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -17,12 +16,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /**
  * 血雨天气的开发期自检。<b>传了系统属性 {@code spd.weather.selfTest=true} 才会执行</b>。
@@ -89,8 +88,8 @@ public final class BloodRainSelfTest {
         if (!ENABLED) {
             return;
         }
-        NeoForge.EVENT_BUS.addListener(BloodRainSelfTest::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(BloodRainSelfTest::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(BloodRainSelfTest::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(BloodRainSelfTest::onServerTick);
         Spd.LOGGER.info("[血雨自检] 已开启，服务端启动后开跑");
     }
 
@@ -98,7 +97,8 @@ public final class BloodRainSelfTest {
         started = true;
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!started || phase == Phase.FINISHED) {
             return;
         }

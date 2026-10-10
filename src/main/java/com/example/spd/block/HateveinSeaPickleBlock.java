@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class HateveinSeaPickleBlock extends SeaPickleBlock {
 
-    public static final MapCodec<HateveinSeaPickleBlock> CODEC = simpleCodec(HateveinSeaPickleBlock::new);
+
 
     public HateveinSeaPickleBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -28,11 +28,7 @@ public class HateveinSeaPickleBlock extends SeaPickleBlock {
      * <p>{@link SeaPickleBlock#codec()} 已把返回类型固定为 {@code MapCodec<SeaPickleBlock>}（泛型不变，
      * {@code MapCodec<HateveinSeaPickleBlock>} 不是它的子类型），因此这里做一次受控的未检查转换。</p>
      */
-    @Override
-    @SuppressWarnings("unchecked")
-    public MapCodec<SeaPickleBlock> codec() {
-        return (MapCodec<SeaPickleBlock>) (MapCodec<?>) CODEC;
-    }
+
 
     /**
      * 骨粉增殖：在原版半径内找海床播种本模组海刺；一株都没种上才退回原版逻辑。

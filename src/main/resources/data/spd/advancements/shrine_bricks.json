@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:grudge_shrine_bricks"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_shrine_bricks"
+    },
+    "title": {
+      "translate": "advancements.spd.shrine_bricks.title"
+    },
+    "description": {
+      "translate": "advancements.spd.shrine_bricks.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_grove",
+  "rewards": {
+    "experience": 10
+  }
+}

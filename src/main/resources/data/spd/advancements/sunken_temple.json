@@ -1,0 +1,31 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_shrine_bricks"
+    },
+    "title": {
+      "translate": "advancements.spd.sunken_temple.title"
+    },
+    "description": {
+      "translate": "advancements.spd.sunken_temple.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_abyssal_sea",
+  "rewards": {
+    "experience": 100
+  }
+}

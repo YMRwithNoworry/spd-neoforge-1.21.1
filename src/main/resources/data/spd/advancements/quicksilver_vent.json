@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:dark_eroded_liquid_gold_block"
+    },
+    "title": {
+      "translate": "advancements.spd.quicksilver_vent.title"
+    },
+    "description": {
+      "translate": "advancements.spd.quicksilver_vent.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_abyssal_sea",
+  "rewards": {
+    "experience": 100
+  }
+}

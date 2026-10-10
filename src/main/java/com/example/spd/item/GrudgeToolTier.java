@@ -1,11 +1,8 @@
 package com.example.spd.item;
 
 import com.example.spd.Spd;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.Block;
 
 public enum GrudgeToolTier implements Tier {
     INSTANCE;
@@ -26,8 +23,8 @@ public enum GrudgeToolTier implements Tier {
     }
 
     @Override
-    public TagKey<Block> getIncorrectBlocksForDrops() {
-        return BlockTags.INCORRECT_FOR_IRON_TOOL;
+    public int getLevel() {
+        return 2;
     }
 
     @Override

@@ -20,18 +20,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class MoldZombieEntity extends Zombie implements GeoEntity {
     private static final int HYSTERIA_DURATION_TICKS = 5 * 60 * 20;
     private static final int HYSTERIA_REFRESH_INTERVAL_TICKS = 20;
     private static final TagKey<Block> INFECTIOUS_BLOCKS = BlockTags.create(
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_blocks"));
+            new ResourceLocation(Spd.MOD_ID, "infectious_blocks"));
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("mold_zombie.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("mold_zombie.walk");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("mold_zombie.run");
@@ -86,7 +86,7 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
                 && this.tickCount % HYSTERIA_REFRESH_INTERVAL_TICKS == 0
                 && this.onGround()
                 && this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).is(INFECTIOUS_BLOCKS)) {
-            this.addEffect(new MobEffectInstance(Spd.HYSTERIA, HYSTERIA_DURATION_TICKS));
+            this.addEffect(new MobEffectInstance(Spd.HYSTERIA.get(), HYSTERIA_DURATION_TICKS));
             SpdAdvancements.awardNearby(
                     this.level(),
                     this.getX(),

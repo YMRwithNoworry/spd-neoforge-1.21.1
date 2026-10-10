@@ -1,6 +1,5 @@
 package com.example.spd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -16,20 +15,16 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class DarkErodedSeaCrystalBlock extends Block {
 
-    public static final MapCodec<DarkErodedSeaCrystalBlock> CODEC =
-            simpleCodec(DarkErodedSeaCrystalBlock::new);
+
 
     public DarkErodedSeaCrystalBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
             SpdDepthPressure.schedule(level, pos, this);
@@ -37,7 +32,7 @@ public class DarkErodedSeaCrystalBlock extends Block {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         SpdDepthPressure.run(level, pos, state);
     }
 
@@ -46,7 +41,7 @@ public class DarkErodedSeaCrystalBlock extends Block {
      * （{@link SpdDepthPressure#schedule} 在崩解高度以下会自行跳过，因此不会造成常驻 tick）。
      */
     @Override
-    protected void neighborChanged(
+    public void neighborChanged(
             BlockState state,
             Level level,
             BlockPos pos,

@@ -15,7 +15,7 @@ public final class GrudgeStigmaBlock extends Block {
     }
 
     @Override
-    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return super.getDestroyProgress(state, player, level, pos) * MINING_SPEED_MULTIPLIER;
     }
 }

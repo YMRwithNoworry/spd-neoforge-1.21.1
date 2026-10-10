@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "spd:dark_gold_silt"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:dark_gold_silt"
+    },
+    "title": {
+      "translate": "advancements.spd.dark_gold_silt.title"
+    },
+    "description": {
+      "translate": "advancements.spd.dark_gold_silt.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "item"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:enter_abyssal_sea",
+  "rewards": {
+    "experience": 10
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "effect": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "spd:grudge_gaze": {}
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grievewraith_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.spd.grievewraith_gaze.title"
+    },
+    "description": {
+      "translate": "advancements.spd.grievewraith_gaze.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "effect"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:root",
+  "rewards": {
+    "experience": 10
+  }
+}

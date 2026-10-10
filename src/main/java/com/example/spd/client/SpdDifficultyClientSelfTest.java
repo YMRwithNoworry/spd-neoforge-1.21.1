@@ -9,12 +9,12 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent.ClientTickEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * 建世界界面里那个「SPD 难度」按钮的开发期自检。
@@ -42,12 +42,13 @@ public final class SpdDifficultyClientSelfTest {
             return;
         }
         event.enqueueWork(() -> {
-            NeoForge.EVENT_BUS.addListener(SpdDifficultyClientSelfTest::onClientTick);
+            MinecraftForge.EVENT_BUS.addListener(SpdDifficultyClientSelfTest::onClientTick);
             Spd.LOGGER.info("[难度自检] 客户端自检已开启");
         });
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick(ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (finished) {
             return;
         }

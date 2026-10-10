@@ -16,7 +16,7 @@ import com.mojang.datafixers.util.Pair;
 
 public final class SpdOverworldRegion extends Region {
     public SpdOverworldRegion() {
-        super(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "overworld"), RegionType.OVERWORLD, 2);
+        super(new ResourceLocation(Spd.MOD_ID, "overworld"), RegionType.OVERWORLD, 2);
     }
 
     @Override

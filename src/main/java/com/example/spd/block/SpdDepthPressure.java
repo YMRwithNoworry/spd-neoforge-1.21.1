@@ -90,7 +90,7 @@ public final class SpdDepthPressure {
 
         AABB gasBox = new AABB(pos).inflate(GAS_RADIUS);
         for (Player player : level.getEntitiesOfClass(Player.class, gasBox)) {
-            player.addEffect(new MobEffectInstance(Spd.GRUDGE, GRUDGE_DURATION_TICKS, 0));
+            player.addEffect(new MobEffectInstance(Spd.GRUDGE.get(), GRUDGE_DURATION_TICKS, 0));
             if (player instanceof ServerPlayer serverPlayer) {
                 SpdAdvancements.award(serverPlayer, SpdAdvancements.ABYSSAL_PRESSURE);
             }

@@ -4,10 +4,6 @@ import com.example.spd.Spd;
 import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.worldgen.SpdBiomes;
-import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
-import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
-import com.lowdragmc.lowdraglib2.gui.ui.UI;
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -25,13 +21,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
-public final class DarkErosionReactionVesselBlock extends Block implements EntityBlock, BlockUIMenuType.BlockUI {
+public final class DarkErosionReactionVesselBlock extends Block implements EntityBlock {
     public DarkErosionReactionVesselBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
@@ -60,13 +56,14 @@ public final class DarkErosionReactionVesselBlock extends Block implements Entit
     }
 
     @Override
-    public InteractionResult useWithoutItem(
-            BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    public InteractionResult use(
+            BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            BlockUIMenuType.openUI(serverPlayer, pos);
+            if (!(level.getBlockEntity(pos) instanceof DarkErosionReactionVesselBlockEntity vessel)) return InteractionResult.PASS;
+            net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, vessel, pos);
             SpdAdvancements.award(serverPlayer, SpdAdvancements.REACTION_VESSEL_REMAINS);
             if (level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA)) {
                 SpdAdvancements.award(serverPlayer, SpdAdvancements.SUNKEN_TEMPLE);
@@ -85,18 +82,4 @@ public final class DarkErosionReactionVesselBlock extends Block implements Entit
         super.onRemove(state, level, pos, replacement, moving);
     }
 
-    @Override
-    public boolean stillValid(BlockUIMenuType.BlockUIHolder holder) {
-        return holder.player.level().getBlockEntity(holder.pos)
-                        instanceof DarkErosionReactionVesselBlockEntity vessel
-                && vessel.stillValid(holder.player);
-    }
-
-    @Override
-    public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
-        if (holder.player.level().getBlockEntity(holder.pos) instanceof DarkErosionReactionVesselBlockEntity vessel) {
-            return vessel.createUI(holder);
-        }
-        return new ModularUI(UI.of(new UIElement()), holder.player);
-    }
 }

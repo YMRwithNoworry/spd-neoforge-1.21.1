@@ -14,12 +14,12 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /**
  * 怨缠藤野外生成率的开发期自检。传了系统属性 spd.vine.selfTest=true 才会执行。
@@ -52,7 +52,7 @@ public final class VineWorldGenSelfTest {
     private static final int BUDGET_TICKS = 1200;
 
     private static final TagKey<Block> INFECTED_TERRAIN =
-            BlockTags.create(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infected_terrain"));
+            BlockTags.create(new ResourceLocation(Spd.MOD_ID, "infected_terrain"));
 
     private static boolean started;
     private static boolean ran;
@@ -66,8 +66,8 @@ public final class VineWorldGenSelfTest {
         if (!ENABLED) {
             return;
         }
-        NeoForge.EVENT_BUS.addListener(VineWorldGenSelfTest::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(VineWorldGenSelfTest::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(VineWorldGenSelfTest::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(VineWorldGenSelfTest::onServerTick);
         Spd.LOGGER.info("[藤蔓自检] 已开启，服务端启动后开跑");
     }
 
@@ -75,7 +75,8 @@ public final class VineWorldGenSelfTest {
         started = true;
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!started || ran) {
             return;
         }

@@ -32,20 +32,20 @@ public final class GrudgeEffect extends MobEffect {
      * 群体融合脉冲成批施加给附近生物，回调次数会随生物数量线性放大。</p>
      */
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration % TARGET_SEARCH_INTERVAL_TICKS == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity instanceof Mob mob) || entity.level().isClientSide || mob.isNoAi()) {
-            return true;
+            return;
         }
 
-        MobEffectInstance effect = entity.getEffect(Spd.GRUDGE);
+        MobEffectInstance effect = entity.getEffect(Spd.GRUDGE.get());
         if (effect != null && effect.getDuration() <= 1) {
             stopAttacking(mob);
-            return true;
+            return;
         }
 
         LivingEntity target = mob.getTarget();
@@ -59,7 +59,7 @@ public final class GrudgeEffect extends MobEffect {
                 || mob.distanceToSqr(target) > TARGET_SEARCH_RANGE * TARGET_SEARCH_RANGE) {
             mob.setAggressive(false);
             mob.getNavigation().stop();
-            return true;
+            return;
         }
 
         mob.setAggressive(true);
@@ -79,7 +79,7 @@ public final class GrudgeEffect extends MobEffect {
             target.hurt(mob.damageSources().mobAttack(mob), DEFAULT_ATTACK_DAMAGE);
         }
 
-        return true;
+        return;
     }
 
     private static LivingEntity findTarget(Mob mob) {

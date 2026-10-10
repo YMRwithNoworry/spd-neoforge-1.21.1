@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#spd:mold_husk_spawns",
+  "spawners": {
+    "type": "spd:mold_husk",
+    "weight": 110,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

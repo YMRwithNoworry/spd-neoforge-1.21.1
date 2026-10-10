@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "spd:lingering_regret"
+    },
+    {
+      "item": "spd:lingering_regret"
+    },
+    {
+      "item": "spd:dark_eroded_liquid_gold"
+    },
+    {
+      "item": "spd:dark_eroded_liquid_gold"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "spd:grudge_condensate"
+  }
+}

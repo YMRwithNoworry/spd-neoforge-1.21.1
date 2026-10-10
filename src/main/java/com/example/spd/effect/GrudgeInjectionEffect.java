@@ -35,18 +35,18 @@ public final class GrudgeInjectionEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         int interval = DAMAGE_INTERVAL_TICKS >> amplifier;
         return interval > 0 && duration % interval == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (entity.level().isClientSide) {
-            return true;
+            return;
         }
         entity.hurt(entity.damageSources().magic(), DAMAGE_PER_TICK);
-        entity.addEffect(new MobEffectInstance(Spd.GRUDGE, GRUDGE_REFRESH_TICKS, 0, false, false, false));
-        return true;
+        entity.addEffect(new MobEffectInstance(Spd.GRUDGE.get(), GRUDGE_REFRESH_TICKS, 0, false, false, false));
+        return;
     }
 }

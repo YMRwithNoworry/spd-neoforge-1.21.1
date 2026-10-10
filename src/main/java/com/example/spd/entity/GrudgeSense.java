@@ -52,7 +52,7 @@ public final class GrudgeSense {
     /** 感染材料标签：携带即被锁定。 */
     private static final TagKey<Item> INFECTIOUS_MATERIALS = TagKey.create(
             BuiltInRegistries.ITEM.key(),
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infectious_materials"));
+            new ResourceLocation(Spd.MOD_ID, "infectious_materials"));
 
     private GrudgeSense() {
     }

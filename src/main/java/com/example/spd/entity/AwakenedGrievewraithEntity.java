@@ -20,8 +20,8 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 
 /**
  * 怨骸末影·觉醒态：设计稿 §6.2 的 Boss 形态。
@@ -79,7 +79,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
                 .add(Attributes.MOVEMENT_SPEED, GrievewraithEntity.MOVEMENT_SPEED)
                 .add(Attributes.FOLLOW_RANGE, GrievewraithEntity.FOLLOW_RANGE)
                 .add(Attributes.KNOCKBACK_RESISTANCE, GrievewraithEntity.KNOCKBACK_RESISTANCE)
-                .add(Attributes.ENTITY_INTERACTION_RANGE, GrievewraithEntity.INTERACTION_RANGE);
+                .add(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), GrievewraithEntity.INTERACTION_RANGE);
     }
 
     /**
@@ -118,7 +118,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
                 double angle = (Math.PI * 2.0D / 12.0D) * i + this.tickCount * 0.05D;
                 double x = this.getX() + Math.cos(angle) * FIELD_RADIUS;
                 double z = this.getZ() + Math.sin(angle) * FIELD_RADIUS;
-                server.sendParticles(ParticleTypes.DUST_PLUME, x, this.getY() + 0.3D, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                server.sendParticles(ParticleTypes.POOF, x, this.getY() + 0.3D, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
         }
     }
@@ -229,9 +229,9 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_FLYING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_FLYING, false);
     }
 
     private void setFlying(boolean value) {
@@ -275,7 +275,7 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
         float damage = target.isBlocking() ? REAP_BLOCKED_DAMAGE : REAP_DAMAGE;
         target.hurt(this.damageSources().indirectMagic(this, this), damage);
         target.addEffect(new MobEffectInstance(
-                Spd.MIND_EROSION, MindErosionEffect.DURATION_TICKS, 1, false, true, true));
+                Spd.MIND_EROSION.get(), MindErosionEffect.DURATION_TICKS, 1, false, true, true));
     }
 
     /**
@@ -288,5 +288,9 @@ public class AwakenedGrievewraithEntity extends GrievewraithEntity {
                         player.getBoundingBox().inflate(FIELD_RADIUS),
                         wraith -> wraith.isAlive())
                 .isEmpty();
+    }
+    @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return 3.6F;
     }
 }

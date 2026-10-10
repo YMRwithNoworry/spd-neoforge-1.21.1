@@ -1,0 +1,32 @@
+{
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grudge_condensate"
+    },
+    "title": {
+      "translate": "advancements.spd.crawler_fusion.title"
+    },
+    "description": {
+      "translate": "advancements.spd.crawler_fusion.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:crawler_tier3",
+  "rewards": {
+    "experience": 200
+  }
+}

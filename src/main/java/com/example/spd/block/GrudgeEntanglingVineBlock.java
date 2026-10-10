@@ -1,7 +1,6 @@
 package com.example.spd.block;
 
 import com.example.spd.Spd;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,8 +21,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class GrudgeEntanglingVineBlock extends BushBlock {
-    public static final MapCodec<GrudgeEntanglingVineBlock> CODEC =
-            simpleCodec(GrudgeEntanglingVineBlock::new);
+
     public static final int GROWTH_INTERVAL_TICKS = 30 * 20;
     private static final int MAX_HEIGHT = 16;
     /**
@@ -34,20 +32,17 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
      * 顺带改掉刷怪平衡。这里只描述"藤蔓能爬什么"，并用 tag 嵌套保留神殿砖。</p>
      */
     private static final TagKey<Block> INFECTED_TERRAIN =
-            BlockTags.create(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infected_terrain"));
+            BlockTags.create(new ResourceLocation(Spd.MOD_ID, "infected_terrain"));
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
 
     public GrudgeEntanglingVineBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends BushBlock> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide && !state.is(oldState.getBlock())) {
             level.scheduleTick(pos, this, GROWTH_INTERVAL_TICKS);
@@ -55,7 +50,7 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.canSurvive(level, pos)) {
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             return;
@@ -96,13 +91,13 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState below = level.getBlockState(pos.below());
         return below.is(this) || below.is(INFECTED_TERRAIN);
     }
 
     @Override
-    protected BlockState updateShape(
+    public BlockState updateShape(
             BlockState state,
             Direction direction,
             BlockState neighborState,
@@ -117,7 +112,7 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 

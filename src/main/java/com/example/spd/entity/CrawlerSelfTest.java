@@ -9,7 +9,6 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -24,12 +23,12 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /**
  * 怨骸爬噬者的开发期行为自检。<b>传了系统属性 {@code spd.crawler.selfTest=true} 才会执行</b>，
@@ -147,8 +146,8 @@ public final class CrawlerSelfTest {
         if (!ENABLED) {
             return;
         }
-        NeoForge.EVENT_BUS.addListener(CrawlerSelfTest::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(CrawlerSelfTest::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(CrawlerSelfTest::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(CrawlerSelfTest::onServerTick);
         Spd.LOGGER.info("[爬噬自检] 已开启，服务端启动后开跑");
     }
 
@@ -156,7 +155,8 @@ public final class CrawlerSelfTest {
         started = true;
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!started || phase == Phase.FINISHED) {
             return;
         }
@@ -484,7 +484,7 @@ public final class CrawlerSelfTest {
     }
 
     private static void assertBuff(
-            Mob evolved, Holder<MobEffect> effect, String label, int expectedTicks, int sinceBorn) {
+            Mob evolved, MobEffect effect, String label, int expectedTicks, int sinceBorn) {
         MobEffectInstance instance = evolved.getEffect(effect);
         if (instance == null) {
             check(false, "新生个体身上没有" + label);

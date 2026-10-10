@@ -1,0 +1,42 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "spd:grievewraith"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "item": "spd:grievewraith_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.spd.grievewraith_kill.title"
+    },
+    "description": {
+      "translate": "advancements.spd.grievewraith_kill.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "spd:grievewraith_gaze",
+  "rewards": {
+    "experience": 100
+  }
+}

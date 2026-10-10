@@ -4,7 +4,6 @@ import com.example.spd.Spd;
 import com.example.spd.worldgen.SpdBiomes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -18,10 +17,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.living.LivingBreatheEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 /**
  * 怨渊海的生态与玩法逻辑。
@@ -37,10 +36,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class AbyssalGrudgeSeaEvents {
 
-    private static final ResourceLocation MINING_PENALTY =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "drowning_grudge_mining");
-    private static final ResourceLocation ATTACK_SPEED_PENALTY =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "drowning_grudge_attack_speed");
+    private static final java.util.UUID MINING_PENALTY = java.util.UUID.nameUUIDFromBytes("spd:drowning_grudge_mining".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final java.util.UUID ATTACK_SPEED_PENALTY = java.util.UUID.nameUUIDFromBytes("spd:drowning_grudge_attack_speed".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final double MINING_PENALTY_AMOUNT = -0.45D;
     private static final double ATTACK_SPEED_PENALTY_AMOUNT = -0.30D;
 
@@ -65,16 +62,17 @@ public final class AbyssalGrudgeSeaEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof Player player)
-                || !(player.level() instanceof ServerLevel level)) {
+    public static void onPlayerTick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        Player player = event.player;
+        if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
 
         boolean inSea = isInAbyssalSea(level, player);
         boolean submerged = player.isEyeInFluid(FluidTags.WATER);
 
-        if (inSea && submerged && !player.hasEffect(Spd.PURIFIED)) {
+        if (inSea && submerged && !player.hasEffect(Spd.PURIFIED.get())) {
             accumulate(player);
         }
         if (inSea) {
@@ -94,7 +92,7 @@ public final class AbyssalGrudgeSeaEvents {
 
     /** 每 {@link DrowningGrudgeEffect#TICKS_PER_STAGE} tick 提升一级溺怨，直到最高级。 */
     private static void accumulate(Player player) {
-        MobEffectInstance current = player.getEffect(Spd.DROWNING_GRUDGE);
+        MobEffectInstance current = player.getEffect(Spd.DROWNING_GRUDGE.get());
         if (current == null) {
             addStage(player, 0);
             return;
@@ -107,7 +105,7 @@ public final class AbyssalGrudgeSeaEvents {
 
     private static void addStage(Player player, int amplifier) {
         player.addEffect(new MobEffectInstance(
-                Spd.DROWNING_GRUDGE,
+                Spd.DROWNING_GRUDGE.get(),
                 DrowningGrudgeEffect.TICKS_PER_STAGE,
                 amplifier,
                 false,
@@ -116,29 +114,27 @@ public final class AbyssalGrudgeSeaEvents {
     }
 
     /** 满级溺怨：挖掘与攻击减速 + 偶尔的溺尸低语。 */
+    @SubscribeEvent
+    public static void onBreakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed event) {
+        MobEffectInstance effect = event.getEntity().getEffect(Spd.DROWNING_GRUDGE.get());
+        if (effect != null && effect.getAmplifier() >= DrowningGrudgeEffect.MAX_AMPLIFIER) {
+            event.setNewSpeed(event.getNewSpeed() * (float) (1.0D + MINING_PENALTY_AMOUNT));
+        }
+    }
     private static void updateMaxPenalty(Player player) {
-        MobEffectInstance effect = player.getEffect(Spd.DROWNING_GRUDGE);
+        MobEffectInstance effect = player.getEffect(Spd.DROWNING_GRUDGE.get());
         boolean atMax = effect != null && effect.getAmplifier() >= DrowningGrudgeEffect.MAX_AMPLIFIER;
-        AttributeInstance mining = player.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         AttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
 
         if (!atMax) {
-            if (mining != null) {
-                mining.removeModifier(MINING_PENALTY);
-            }
             if (attackSpeed != null) {
                 attackSpeed.removeModifier(ATTACK_SPEED_PENALTY);
             }
             return;
         }
 
-        if (mining != null && mining.getModifier(MINING_PENALTY) == null) {
-            mining.addOrUpdateTransientModifier(new AttributeModifier(
-                    MINING_PENALTY, MINING_PENALTY_AMOUNT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        }
         if (attackSpeed != null && attackSpeed.getModifier(ATTACK_SPEED_PENALTY) == null) {
-            attackSpeed.addOrUpdateTransientModifier(new AttributeModifier(
-                    ATTACK_SPEED_PENALTY, ATTACK_SPEED_PENALTY_AMOUNT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            attackSpeed.addTransientModifier(new AttributeModifier(ATTACK_SPEED_PENALTY, "spd penalty", ATTACK_SPEED_PENALTY_AMOUNT, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
 
         if (player.level() instanceof ServerLevel level
@@ -163,7 +159,7 @@ public final class AbyssalGrudgeSeaEvents {
                 || isGrievetangleKelp(level.getBlockState(pos.above()))) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, false, false));
             player.addEffect(new MobEffectInstance(
-                    Spd.GRUDGE, GrudgeEffect.DURATION_TICKS, 0, false, true, true));
+                    Spd.GRUDGE.get(), GrudgeEffect.DURATION_TICKS, 0, false, true, true));
         }
     }
 
