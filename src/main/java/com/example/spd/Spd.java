@@ -32,7 +32,9 @@ import com.example.spd.effect.HatredEffect;
 import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
+import com.example.spd.effect.WorshipEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
+import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AcidGelSlimeEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
@@ -56,6 +58,7 @@ import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
 import com.example.spd.item.SpdGuidebookItem;
+import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
@@ -107,8 +110,8 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -474,6 +477,9 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, BrainHerniaEffect> BRAIN_HERNIA = MOB_EFFECTS.register(
             "brain_hernia",
             BrainHerniaEffect::new);
+    public static final DeferredHolder<MobEffect, WorshipEffect> WORSHIP = MOB_EFFECTS.register(
+            "worship",
+            WorshipEffect::new);
     public static final DeferredItem<PurifyingWaterItem> PURIFYING_WATER = ITEMS.registerItem(
             "purifying_water",
             PurifyingWaterItem::new,
@@ -620,6 +626,13 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BloodHandEntity>> BLOOD_HAND = ENTITY_TYPES.register(
+            "blood_hand",
+            () -> EntityType.Builder.<BloodHandEntity>of(BloodHandEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 1.2F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("blood_hand"));
     public static final DeferredBlock<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VINE)));
@@ -1016,5 +1029,12 @@ public final class Spd {
             EntityInfectionState.addExposure(victim, Math.max(1, (int) Math.ceil(event.getAmount())),
                     victim.level().getGameTime());
         }
+
+        if (attackerEntity instanceof LivingEntity attacker
+                && attacker != event.getEntity()
+                && event.getEntity() instanceof LivingEntity victim) {
+            BloodRainGameplay.reflectPlayerAttack(victim, attacker, event.getAmount());
+        }
+
     }
 }

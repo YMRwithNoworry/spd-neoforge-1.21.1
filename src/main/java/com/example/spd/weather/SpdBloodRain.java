@@ -121,6 +121,7 @@ public final class SpdBloodRain {
                 return;
             }
             BloodRainGrowth.tick(server);
+            BloodRainGameplay.tick(server);
             if (--nextResyncTicks <= 0) {
                 nextResyncTicks = RESYNC_INTERVAL_TICKS;
                 broadcast(server, true);
@@ -180,9 +181,9 @@ public final class SpdBloodRain {
         if (!active) {
             return;
         }
+        BloodRainGameplay.clearWorship(server);
         active = false;
         remainingTicks = 0;
-        // 结束后静默一段时间，避免"刚停又开始"的连绵雨。
         nextRollTicks = Math.max(nextRollTicks, MIN_GAP_TICKS);
         if (server != null) {
             broadcast(server, false);
