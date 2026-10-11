@@ -24,7 +24,7 @@ The underwater infected, found in the Abyssal Grudge Sea and other waters. Far w
 
 ### Abyssal Eroded Silverfish (disabled)
 
-An eroded silverfish. It used to **detonate nearby cysts** when struck, chaining across a whole wall. The creature is now **disabled by request**: it no longer spawns, no longer erodes stone, no longer hatches cysts, and no longer results from kill-conversion. A spawn egg or `/summon` still places one, but it is left with plain silverfish behaviour.
+An eroded silverfish. It used to detonate nearby cysts when struck. It is now disabled: it no longer spawns, erodes stone, hatches cysts, or results from kill-conversion. A spawn egg or `/summon` still places one with plain silverfish behaviour.
 
 ## Advanced infected
 
@@ -36,25 +36,15 @@ An eroded silverfish. It used to **detonate nearby cysts** when struck, chaining
 
 ### Grudge Guardian
 
-The abyssal guard: heavy health and armor, knockback on hit. One of the "tier above" infected.
+The abyssal guard: heavy health and armor, knockback on hit. One of the more advanced infected.
 
 ### Grievewraith
 
-The closest thing here to a hunter, and the only one that **actively, relentlessly and ever more furiously hunts you**.
+The Death-Interference Dreamer only attacks survival and adventure players. Its old gaze, execution, domain, bone-pickup, and variant mechanics are gone.
 
-- **It no longer needs you to look first** — it attacks players, villagers, animals, ordinary monsters and even
-  other endermen; only spectators are exempt
-- It keeps its own **hatred value**: it climbs slowly while it can see you, **spikes when you hit it (the more
-  damage, the more hatred)**, and rises when creatures die nearby. Once raised it **does not decay for 15 seconds**,
-  so **you cannot simply run away** — fleeing only stops the gain
-- On finding you it **halts for 0.2–0.6 s**, turns its whole body to face you, then starts the chase — the lock-on is deliberate
-- Close in but without an opening, it **faces you and trembles**, makes a low distorted sound, then suddenly teleports or swings
-- **Five kinds of teleport**: cutting you off ahead (predicting your movement), flanking, backstabbing with an
-  immediate hit, backing off after heavy damage, and a low-health encirclement. Every destination is safety-checked
-- Below **30% health it enters a hatred frenzy**: faster, denser attacks, half the teleport cooldown, far more
-  backstabs, and **it stops retreating** — the more hurt it is, the more it wants you dead
-- Break eye contact and the timer resets, the red eyes dim, and you start over
+- About every 12 ticks it tries to blink behind the player and strike immediately; failed searches retry a few ticks later.
+- When a player lands a successful hit, it immediately attempts a safe flank evade, checking collision, ground, hazards, and loaded chunks.
+- It randomly moves nearby already-loaded infected mobs around the player as reinforcements. It never duplicates entities or force-loads chunks; reinforcements pursue for about 30 seconds and then return to their own AI.
+- Every real hit adds a screen-interference strike: a red overlay and TV-like fault bars build to 8 strikes. Five seconds after the last hit they fade; death, dimension change, or logout clears them.
 
-::: warning
-The duel gets **worse the longer it lasts**: erosion climbs up to level IV, draining health faster.
-Either look away, or finish the stare in one go.
+The awakened form uses the same frantic AI at a larger scale and is the stage VI finale entity.

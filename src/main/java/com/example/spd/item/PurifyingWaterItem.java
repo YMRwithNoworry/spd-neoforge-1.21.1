@@ -21,6 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.WorldInfectionData;
+import com.example.spd.infection.InfectionEvidence;
+import com.example.spd.infection.InfectionStage;
 import com.example.spd.block.ResonanceNodeBlock;
 
 /**
@@ -66,6 +68,9 @@ public class PurifyingWaterItem extends Item {
         if (state.getBlock() instanceof ResonanceNodeBlock
                 && state.getValue(ResonanceNodeBlock.ACTIVE)) {
             infection.nodeRemoved(level, pos, true);
+            if (infection.stage() == InfectionStage.INVERSE_CATASTROPHE) {
+                infection.recordFinaleOutcome(level, pos, InfectionEvidence.FINAL_STABILIZED);
+            }
             level.setBlock(pos, state.setValue(ResonanceNodeBlock.ACTIVE, false), 3);
         } else if (infection.pressure(level, pos) > 0) {
             infection.changePressure(level, pos, -25);

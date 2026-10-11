@@ -13,6 +13,8 @@
   "item.spd.guidebook.missing": "Requires Ageratum to open",
   "item.spd.lingering_trace": "Lingering Trace",
   "item.spd.resonance_probe": "Resonance Probe",
+  "item.spd.resonance_valve": "Resonance Valve",
+  "item.spd.resonance_valve.desc": "Store or release up to 25% regional pressure for routing and finale stabilization",
   "item.spd.resonance_probe.desc": "Survey infected terrain and resonance nodes. Use with a Hatefire Core on a node to tune the endgame event.",
   "itemGroup.spd": "SPD",
   "block.spd.grudge_flesh_jaw": "Grudge Flesh Jaw",

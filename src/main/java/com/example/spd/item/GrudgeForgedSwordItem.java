@@ -1,6 +1,5 @@
 package com.example.spd.item;
 
-import com.example.spd.entity.GrievewraithEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -16,7 +15,6 @@ import java.util.List;
  * A grudge-forged sword gives players a short, readable counter window against wraith teleports.
  */
 public class GrudgeForgedSwordItem extends SwordItem {
-    private static final int DISRUPTION_COOLDOWN_TICKS = 20;
 
     public GrudgeForgedSwordItem(Tier tier, Properties properties) {
         super(tier, properties);
@@ -25,10 +23,6 @@ public class GrudgeForgedSwordItem extends SwordItem {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         boolean hurt = super.hurtEnemy(stack, target, attacker);
-        if (hurt && target instanceof GrievewraithEntity wraith && attacker instanceof Player player) {
-            wraith.disruptByGrudgeForgedWeapon(player);
-            player.getCooldowns().addCooldown(this, DISRUPTION_COOLDOWN_TICKS);
-        }
         return hurt;
     }
 

@@ -49,7 +49,6 @@ public final class ResonanceProbeItem extends Item {
             data.record(level, pos, InfectionEvidence.MIGRATION_TRACED);
         }
         if (data.activeNodeCount() >= 3) data.record(level, pos, InfectionEvidence.THREE_ANCHORS);
-        if (data.pressure(level, pos) >= 70) data.record(level, pos, InfectionEvidence.MIGRATION_TRACED);
         if (firstSurvey) context.getPlayer().addItem(new ItemStack(Spd.LINGERING_TRACE.get()));
 
         boolean tuningWithCore = node && context.getPlayer().getOffhandItem().is(Spd.HATEFIRE_CORE.get());

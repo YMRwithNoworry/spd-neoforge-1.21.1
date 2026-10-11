@@ -77,6 +77,11 @@ public final class WorldInfectionData extends SavedData {
         return pressure(level, pos) >= ACTIVE_PRESSURE;
     }
 
+    public InfectionEcology ecology(ServerLevel level, BlockPos pos) {
+        RegionRecord record = regions.get(InfectionRegionKey.at(level, pos).encode());
+        return record == null ? InfectionEcology.TRACE : InfectionEcology.from(record.pressure, record.nodes);
+    }
+
     public boolean survey(ServerLevel level, BlockPos pos, String biomeId) {
         InfectionRegionKey key = InfectionRegionKey.at(level, pos);
         boolean firstSurvey = surveyedRegions.add(key.encode());
@@ -107,8 +112,35 @@ public final class WorldInfectionData extends SavedData {
         region.lastActive = level.getGameTime();
         if (region.pressure == 0 && region.nodes == 0) regions.remove(key.encode());
         setDirty();
+        if (delta > 0 && old < 70 && region.pressure >= 70) announceRegionalWarning(level, key, region);
         advance(level);
         return region.pressure;
+    }
+
+    /** Routes a bounded pressure charge through a player tool without exceeding regional caps. */
+    public int routePressure(ServerLevel level, BlockPos pos, int delta) {
+        int result = changePressure(level, pos, delta);
+        if (delta > 0 && stage == InfectionStage.INVERSE_CATASTROPHE.level()) {
+            record(level, pos, InfectionEvidence.FINAL_REDIRECTED);
+        }
+        return result;
+    }
+
+    public void recordFinaleOutcome(ServerLevel level, BlockPos pos, InfectionEvidence outcome) {
+        if (stage == InfectionStage.INVERSE_CATASTROPHE.level()) record(level, pos, outcome);
+    }
+
+    private void announceRegionalWarning(ServerLevel level, InfectionRegionKey key, RegionRecord region) {
+        String text = "感染预警：" + InfectionEcology.from(region.pressure, region.nodes).displayName()
+                + "（区域压力 " + region.pressure + "%）";
+        level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
+                        new net.minecraft.world.phys.AABB(
+                                key.x() * 64, level.getMinBuildHeight(), key.z() * 64,
+                                key.x() * 64 + 64, level.getMaxBuildHeight(), key.z() * 64 + 64))
+                .forEach(player -> player.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true));
+        level.playSound(null, key.x() * 64 + 32, 80, key.z() * 64 + 32,
+                net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD,
+                net.minecraft.sounds.SoundSource.HOSTILE, 0.65F, 0.7F);
     }
 
     public void nodePlaced(ServerLevel level, BlockPos pos) {

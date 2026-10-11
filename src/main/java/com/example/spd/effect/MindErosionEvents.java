@@ -1,7 +1,6 @@
 package com.example.spd.effect;
 
 import com.example.spd.Spd;
-import com.example.spd.entity.AwakenedGrievewraithEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -89,7 +88,6 @@ public final class MindErosionEvents {
 
     /** 觉醒态怨恨领域内不能使用传送类道具。 */
     private static boolean isTeleportBlocked(Player player, ItemStack stack) {
-        return (stack.is(Items.ENDER_PEARL) || stack.is(Items.CHORUS_FRUIT))
-                && AwakenedGrievewraithEntity.isInsideAnyField(player);
+        return false;
     }
 }

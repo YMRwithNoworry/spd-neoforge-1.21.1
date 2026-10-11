@@ -180,9 +180,6 @@ public final class GrudgeConversionEvents {
             if (mob != null) {
                 // 怨骸末影按出生地选变种（水里 → 溺怨、恶地/沙漠 → 烬怨、其余 → 默认），
                 // 转化出来的个体也走同一条规则，否则永远是默认变种。
-                if (mob instanceof GrievewraithEntity wraith) {
-                    wraith.assignVariantForSpawn(level, wraith.blockPosition());
-                }
                 return mob;
             }
         }

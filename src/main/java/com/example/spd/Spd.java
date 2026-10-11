@@ -51,6 +51,7 @@ import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
+import com.example.spd.item.ResonanceValveItem;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
@@ -201,6 +202,8 @@ public final class Spd {
             ITEMS.registerSimpleItem("lingering_trace", new Item.Properties());
     public static final DeferredItem<ResonanceProbeItem> RESONANCE_PROBE = ITEMS.registerItem(
             "resonance_probe", ResonanceProbeItem::new);
+    public static final DeferredItem<ResonanceValveItem> RESONANCE_VALVE = ITEMS.registerItem(
+            "resonance_valve", ResonanceValveItem::new);
     public static final DeferredBlock<GrudgeFleshJawBlock> GRUDGE_FLESH_JAW = BLOCKS.register(
             "grudge_flesh_jaw",
             () -> new GrudgeFleshJawBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
@@ -779,6 +782,7 @@ public final class Spd {
                         output.accept(HATEFUL_GRASS_BLOCK_ITEM);
                         output.accept(LINGERING_TRACE);
                         output.accept(RESONANCE_PROBE);
+                        output.accept(RESONANCE_VALVE);
                         output.accept(GRUDGE_FLESH_JAW_ITEM);
                         output.accept(GRUDGE_MARROW_LOG_ITEM);
                         output.accept(GRUDGE_MARROW_PLANKS_ITEM);

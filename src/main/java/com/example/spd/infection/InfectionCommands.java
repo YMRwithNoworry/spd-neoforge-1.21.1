@@ -32,6 +32,13 @@ public final class InfectionCommands {
                 + " / 回声样本 " + yes(data, InfectionEvidence.ECHO_SAMPLE)
                 + " / 迁徙 " + yes(data, InfectionEvidence.MIGRATION_TRACED)), false);
         source.sendSuccess(() -> Component.literal("下一阶段条件：" + nextRequirement(data)), false);
+        source.sendSuccess(() -> Component.literal("终局路线：击败 " + yes(data, InfectionEvidence.FINAL_DEFEATED)
+                + " / 净化稳定 " + yes(data, InfectionEvidence.FINAL_STABILIZED)
+                + " / 压力导流 " + yes(data, InfectionEvidence.FINAL_REDIRECTED)), false);
+        if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity entity
+                && entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            source.sendSuccess(() -> Component.literal("当前位置生态：" + data.ecology(level, entity.blockPosition()).displayName()), false);
+        }
         return 1;
     }
 

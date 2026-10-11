@@ -47,7 +47,16 @@ reports evidence, regional activity, and the next stage requirement.
    a Hatefire Core in the offhand.
 6. **Inverse Catastrophe** is the persistent finale state.
 
-Nodes add local pressure every 1,200 ticks. Crouch-use an active node to
-suppress it; Purifying Water also lowers local pressure or suppresses a node.
-Quiet regions slowly recover. Entity exposure and recent attacker memories are
+Nodes add 1% local pressure every 1,200 ticks. Crossing 70% announces a
+regional warning; quiet regions with no nodes recover by 1% every 6,000 ticks.
+The four regional ecologies are Trace, Infected Bloom, Liquid Migration, and
+Blacktide Nest, derived from pressure and node count. `/spd infection status`
+also reports the ecology at the player's position.
+
+Crouch-use an active node with an empty hand to suppress it; Purifying Water
+also lowers local pressure or suppresses a node. The Resonance Valve stores or
+releases up to 25% regional pressure, and release during the finale records the
+pressure-routing outcome. Finale evidence can record three routes: defeating
+the Inverse Catastrophe, stabilizing a node with Purifying Water, or routing
+pressure with the valve. Entity exposure and recent attacker memories are
 stored per entity and decay over time.

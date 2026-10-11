@@ -32,8 +32,7 @@ public final class GrievewraithModel extends GeoModel<GrievewraithEntity> {
 
     @Override
     public ResourceLocation getTextureResource(GrievewraithEntity animatable) {
-        int variant = animatable.getVariant();
-        return variant >= 0 && variant < TEXTURES.length ? TEXTURES[variant] : TEXTURES[0];
+        return TEXTURES[0];
     }
 
     @Override
