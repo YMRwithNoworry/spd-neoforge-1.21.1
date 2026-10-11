@@ -1,7 +1,14 @@
 package com.example.spd.client.weather;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.SpdPrey;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import org.joml.Vector3f;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
@@ -27,6 +34,9 @@ public final class BloodRainClient {
     private static BloodRainSound sound;
     /** 距离下一次远处闷雷还有多少 tick。 */
     private static int nextThunderTicks = 200;
+    private static int visualTick;
+    private static final DustParticleOptions BLOOD_DUST = new DustParticleOptions(new Vector3f(0.62F, 0.015F, 0.025F), 0.55F);
+    private static final DustParticleOptions MEMBRANE_DUST = new DustParticleOptions(new Vector3f(0.72F, 0.16F, 0.20F), 0.28F);
 
     private BloodRainClient() {
     }
@@ -56,6 +66,7 @@ public final class BloodRainClient {
         }
         tickSound(minecraft);
         tickThunder(minecraft);
+        tickVisuals(minecraft);
     }
 
     /** 退出世界时清空。 */
@@ -82,6 +93,43 @@ public final class BloodRainClient {
     /**
      * 远处闷雷：血雨里偶尔滚一声，音调压低、音量很小 —— 这是"压抑"最省力也最有效的一笔。
      */
+    private static void tickVisuals(Minecraft minecraft) {
+        visualTick++;
+        for (int i = 0; i < 4; i++) {
+            double x = minecraft.player.getX() + (minecraft.level.random.nextDouble() - 0.5D) * 18.0D;
+            double z = minecraft.player.getZ() + (minecraft.level.random.nextDouble() - 0.5D) * 18.0D;
+            minecraft.level.addParticle(BLOOD_DUST, x, minecraft.player.getY() + 7.0D
+                    + minecraft.level.random.nextDouble() * 7.0D, z, 0.0D, -0.55D, 0.0D);
+        }
+        if ((visualTick & 1) == 0) {
+            double x = minecraft.player.getX() + (minecraft.level.random.nextDouble() - 0.5D) * 14.0D;
+            double z = minecraft.player.getZ() + (minecraft.level.random.nextDouble() - 0.5D) * 14.0D;
+            minecraft.level.addParticle(ParticleTypes.CLOUD, x, minecraft.player.getY() + 1.5D, z,
+                    (minecraft.level.random.nextDouble() - 0.5D) * 0.025D, 0.005D,
+                    (minecraft.level.random.nextDouble() - 0.5D) * 0.025D);
+        }
+        if (visualTick % 3 == 0) {
+            for (int i = 0; i < 3; i++) {
+                double x = minecraft.player.getX() + (minecraft.level.random.nextDouble() - 0.5D) * 16.0D;
+                double z = minecraft.player.getZ() + (minecraft.level.random.nextDouble() - 0.5D) * 16.0D;
+                BlockPos pos = BlockPos.containing(x, minecraft.player.getY(), z);
+                BlockPos ground = minecraft.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
+                minecraft.level.addParticle(BLOOD_DUST, x, ground.getY() + 0.04D, z, 0.0D, 0.01D, 0.0D);
+            }
+        }
+        if (visualTick % 4 == 0) {
+            for (LivingEntity entity : minecraft.level.getEntitiesOfClass(LivingEntity.class,
+                    minecraft.player.getBoundingBox().inflate(24.0D), SpdPrey::isSpdEntity)) {
+                double radius = Math.max(0.45D, Math.max(entity.getBbWidth(), entity.getBbHeight() * 0.22D));
+                for (int i = 0; i < 10; i++) {
+                    double angle = Math.PI * 2.0D * i / 10.0D;
+                    minecraft.level.addParticle(MEMBRANE_DUST, entity.getX() + Math.cos(angle) * radius,
+                            entity.getY() + 0.04D, entity.getZ() + Math.sin(angle) * radius, 0.0D, 0.006D, 0.0D);
+                }
+            }
+        }
+    }
+
     private static void tickThunder(Minecraft minecraft) {
         if (--nextThunderTicks > 0) {
             return;

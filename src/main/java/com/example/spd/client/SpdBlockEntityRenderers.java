@@ -1,9 +1,10 @@
 package com.example.spd.client;
 
 import com.example.spd.Spd;
+import com.example.spd.client.renderer.BloodHandRenderer;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
-import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.AcidGelSlimeRenderer;
+import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
@@ -15,9 +16,9 @@ import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.client.event.EntityRenderersEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class SpdBlockEntityRenderers {
@@ -26,7 +27,7 @@ public final class SpdBlockEntityRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
+        event.registerEntityRenderer(Spd.BLOOD_HAND.get(), BloodHandRenderer::new);
         event.registerEntityRenderer(Spd.MOLD_HUSK.get(), MoldHuskRenderer::new);
         event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), AbyssalDrownedRenderer::new);
         // 污海守卫：GeoEntityRenderer + 自发光层。漏登记会在进存档第一帧直接 NPE（见下面守卫者那条）。

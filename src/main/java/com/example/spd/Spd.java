@@ -34,7 +34,9 @@ import com.example.spd.effect.HatredEffect;
 import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
+import com.example.spd.effect.WorshipEffect;
 import com.example.spd.entity.AbyssalDrownedEntity;
+import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AcidGelSlimeEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
@@ -58,6 +60,7 @@ import com.example.spd.item.SpdGuidebookItem;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
+import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
@@ -447,6 +450,8 @@ public final class Spd {
     public static final RegistryObject<BrainHerniaEffect> BRAIN_HERNIA = MOB_EFFECTS.register(
             "brain_hernia",
             BrainHerniaEffect::new);
+    public static final RegistryObject<WorshipEffect> WORSHIP = MOB_EFFECTS.register(
+            "worship", WorshipEffect::new);
     public static final RegistryObject<PurifyingWaterItem> PURIFYING_WATER = ITEMS.register("purifying_water", () -> new PurifyingWaterItem(new Item.Properties().stacksTo(1)));
     /**
      * 《怨念纪要》：SPD 的游戏内介绍书。内容在 assets/spd/ageratum/<lang>/，由可选的 Ageratum 手册框架渲染；
@@ -587,6 +592,9 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final RegistryObject<EntityType<BloodHandEntity>> BLOOD_HAND = ENTITY_TYPES.register(
+            "blood_hand", () -> EntityType.Builder.<BloodHandEntity>of(BloodHandEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 1.2F).clientTrackingRange(8).updateInterval(1).build("blood_hand"));
     public static final RegistryObject<GrudgeEntanglingVineBlock> GRUDGE_ENTANGLING_VINE = BLOCKS.register(
             "grudge_entangling_vine",
             () -> new GrudgeEntanglingVineBlock(BlockBehaviour.Properties.copy(Blocks.VINE)));
@@ -990,6 +998,11 @@ public final class Spd {
             LivingEntity victim = event.getEntity();
             EntityInfectionState.addExposure(victim, Math.max(1, (int) Math.ceil(event.getAmount())),
                     victim.level().getGameTime());
+        }
+
+        if (attackerEntity instanceof LivingEntity attacker
+                && attacker != event.getEntity()) {
+            BloodRainGameplay.reflectPlayerAttack(event.getEntity(), attacker, event.getAmount());
         }
     }
 
