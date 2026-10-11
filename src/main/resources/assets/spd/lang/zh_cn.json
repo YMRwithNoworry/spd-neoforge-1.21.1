@@ -13,6 +13,8 @@
   "item.spd.guidebook.missing": "需要安装 Ageratum 才能翻开",
   "item.spd.lingering_trace": "留痕",
   "item.spd.resonance_probe": "共鸣探针",
+  "item.spd.resonance_valve": "共鸣导流阀",
+  "item.spd.resonance_valve.desc": "抽取或释放最多 25% 的区域感染压力，用于导流和终局稳定",
   "item.spd.resonance_probe.desc": "调查感染区域、采集回声并调谐逆相心核",
   "block.spd.resonance_node": "共鸣节点",
   "itemGroup.spd": "SPD",

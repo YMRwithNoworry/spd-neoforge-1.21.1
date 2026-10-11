@@ -53,6 +53,7 @@ import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
+import com.example.spd.item.ResonanceValveItem;
 import com.example.spd.item.SpdGuidebookItem;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
@@ -193,6 +194,8 @@ public final class Spd {
             ITEMS.register("lingering_trace", () -> new Item(new Item.Properties()));
     public static final RegistryObject<ResonanceProbeItem> RESONANCE_PROBE =
             ITEMS.register("resonance_probe", () -> new ResonanceProbeItem(new Item.Properties()));
+    public static final RegistryObject<ResonanceValveItem> RESONANCE_VALVE = ITEMS.register(
+            "resonance_valve", () -> new ResonanceValveItem(new Item.Properties()));
     public static final RegistryObject<GrudgeFleshJawBlock> GRUDGE_FLESH_JAW = BLOCKS.register(
             "grudge_flesh_jaw",
             () -> new GrudgeFleshJawBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -746,6 +749,7 @@ public final class Spd {
                         output.accept(HATEFUL_GRASS_BLOCK_ITEM.get());
                         output.accept(LINGERING_TRACE.get());
                         output.accept(RESONANCE_PROBE.get());
+                        output.accept(RESONANCE_VALVE.get());
                         output.accept(GRUDGE_FLESH_JAW_ITEM.get());
                         output.accept(GRUDGE_MARROW_LOG_ITEM.get());
                         output.accept(GRUDGE_MARROW_PLANKS_ITEM.get());

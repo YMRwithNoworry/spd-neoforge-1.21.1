@@ -24,7 +24,7 @@ The underwater infected, found in the Abyssal Grudge Sea and other waters. Far w
 
 ### Abyssal Eroded Silverfish (disabled)
 
-An eroded silverfish. It used to **detonate nearby cysts** when struck, chaining across a whole wall. The creature is now **disabled by request**: it no longer spawns, no longer erodes stone, no longer hatches cysts, and no longer results from kill-conversion. A spawn egg or `/summon` still places one, but it is left with plain silverfish behaviour.
+An eroded silverfish. It used to detonate nearby cysts when struck. It is now disabled: it no longer spawns, erodes stone, hatches cysts, or results from kill-conversion. A spawn egg or `/summon` still places one with plain silverfish behaviour.
 
 ## Advanced infected
 
@@ -36,14 +36,15 @@ An eroded silverfish. It used to **detonate nearby cysts** when struck, chaining
 
 ### Grudge Guardian
 
-The abyssal guard: heavy health and armor, knockback on hit. One of the "tier above" infected.
+The abyssal guard: heavy health and armor, knockback on hit. One of the more advanced infected.
 
-### Death Interference Dreamer
+### Grievewraith
 
-Hunts players relentlessly, repeatedly attempting to teleport behind them and attack. A landed player hit triggers an immediate dodge followed by renewed pursuit.
+The Death-Interference Dreamer only attacks survival and adventure players. Its old gaze, execution, domain, bone-pickup, and variant mechanics are gone.
 
-Each damaging hit intensifies a blood-red screen tint and moving television glitch bands. Interference fades after disengagement.
+- About every 12 ticks it tries to blink behind the player and strike immediately; failed searches retry a few ticks later.
+- When a player lands a successful hit, it immediately attempts a safe flank evade, checking collision, ground, hazards, and loaded chunks.
+- It randomly moves nearby already-loaded infected mobs around the player as reinforcements. It never duplicates entities or force-loads chunks; reinforcements pursue for about 30 seconds and then return to their own AI.
+- Every real hit adds a screen-interference strike: a red overlay and TV-like fault bars build to 8 strikes. Five seconds after the last hit they fade; death, dimension change, or logout clears them.
 
-During combat it randomly relocates existing infected mobs from nearby loaded chunks to help attack the player. It does not duplicate mobs or force-load distant chunks.
-
-The giant form shares the same frenzied AI. Gaze, execution, bone collection, rage phases and teleport-blocking fields are removed; the grudge-forged sword no longer disrupts it.
+The awakened form uses the same frantic AI at a larger scale and is the stage VI finale entity.

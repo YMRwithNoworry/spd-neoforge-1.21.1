@@ -29,11 +29,19 @@ Lingering Regret -> Grudge Condensate -> Grudge Forged Powder -> Grudge Forged I
 
 Pickaxe, axe, shovel, hoe and sword from Grudge Forged Ingot, plus the **Grudge Bone Handle**.
 
-## Grudge-Forged Sword: a counter window
+## Resonance Probe and Resonance Nodes
 
-Hitting a Grievewraith with the Grudge-Forged Sword breaks its current hatred stare and briefly interrupts repeated teleports. A short critical-particle and sound cue confirms the hit; the sword has a one-second internal cooldown, so it rewards timing the strike as the wraith closes in or prepares to reposition.
+The Resonance Probe drives stage progression. Use it on infected terrain, Grudge Grove, Abyssal Grudge Sea, or a Resonance Node to survey the current 4x4 chunk region, add a small amount of regional pressure, and record an echo sample; the first survey also gives a Lingering Trace. Once nodes are linked and reach the pressure threshold, probe surveys record migration, node links, and the three-anchor network.
 
-This does not make the wraith harmless. It gives melee players a readable counter rhythm: disrupt it, then use the brief recovery window to disengage or cleanse the infection.
+A Resonance Node pulses every 1,200 ticks and adds pressure to its region. Crouch-use it with an empty hand to suppress or reactivate it; Purifying Water can also suppress a node and lower pressure.
+
+## Resonance Valve
+
+The Resonance Valve is single-stack. Use it on a region with pressure to draw up to 25% into the valve, then use it on another region to release the stored charge. Releasing pressure during the finale records the pressure-routing outcome.
+
+## Grudge-Forged Sword
+
+The Grudge-Forged Sword remains a high-damage melee weapon, but it no longer interrupts an old gaze mechanic. Against the Death-Interference Dreamer, landing a hit triggers its evade, so use the brief opening after it blinks to the flank to keep pressure on it.
 
 ## The Reaction Vessel
 

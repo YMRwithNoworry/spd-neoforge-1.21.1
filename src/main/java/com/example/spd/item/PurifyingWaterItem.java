@@ -21,6 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import com.example.spd.block.ResonanceNodeBlock;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.WorldInfectionData;
+import com.example.spd.infection.InfectionEvidence;
+import com.example.spd.infection.InfectionStage;
 
 /**
  * 净水药水：饮下后立刻清除溺怨，并在 90 秒内免疫溺怨积累。
@@ -66,6 +68,9 @@ public class PurifyingWaterItem extends Item {
         var infection = WorldInfectionData.get(level);
         if (state.getBlock() instanceof ResonanceNodeBlock && state.getValue(ResonanceNodeBlock.ACTIVE)) {
             infection.nodeRemoved(level, pos, true);
+            if (infection.stage() == InfectionStage.INVERSE_CATASTROPHE) {
+                infection.recordFinaleOutcome(level, pos, InfectionEvidence.FINAL_STABILIZED);
+            }
             level.setBlock(pos, state.setValue(ResonanceNodeBlock.ACTIVE, false), 3);
         } else if (infection.pressure(level, pos) > 0) {
             infection.changePressure(level, pos, -25);
