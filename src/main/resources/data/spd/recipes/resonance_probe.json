@@ -7,5 +7,5 @@
     "C": { "item": "minecraft:copper_ingot" },
     "T": { "item": "spd:lingering_trace" }
   },
-  "result": { "count": 1, "id": "spd:resonance_probe" }
+  "result": { "count": 1, "item": "spd:resonance_probe" }
 }

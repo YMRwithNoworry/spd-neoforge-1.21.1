@@ -7,5 +7,5 @@
     { "item": "minecraft:redstone" },
     { "item": "minecraft:iron_block" }
   ],
-  "result": { "count": 1, "id": "spd:resonance_node" }
+  "result": { "count": 1, "item": "spd:resonance_node" }
 }

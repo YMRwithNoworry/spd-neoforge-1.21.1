@@ -7,5 +7,5 @@
     "C": { "item": "minecraft:copper_ingot" },
     "R": { "item": "minecraft:redstone" }
   },
-  "result": { "count": 1, "id": "spd:resonance_valve" }
+  "result": { "count": 1, "item": "spd:resonance_valve" }
 }
