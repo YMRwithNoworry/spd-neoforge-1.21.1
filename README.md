@@ -43,8 +43,8 @@ reports evidence, regional activity, and the next stage requirement.
 4. **Liquid Migration** advances after surveying both infected biomes and
    recording three active anchors.
 5. **Blacktide Nest** advances when the three-anchor network has been
-   established, one node is suppressed, and a player tunes an active node with
-   a Hatefire Core in the offhand.
+   established, one node is suppressed, and a player tunes a node with a
+   Hatefire Core in the offhand.
 6. **Inverse Catastrophe** is the persistent finale state.
 
 Nodes add 1% local pressure every 1,200 ticks. Crossing 70% announces a
