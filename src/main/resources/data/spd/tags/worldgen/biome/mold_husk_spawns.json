@@ -3,6 +3,8 @@
   "values": [
     "minecraft:desert",
     "#minecraft:is_badlands",
-    "#minecraft:is_savanna"
+    "#minecraft:is_savanna",
+    "spd:grudge_cinder_waste",
+    "spd:inverse_grudge_rift"
   ]
 }

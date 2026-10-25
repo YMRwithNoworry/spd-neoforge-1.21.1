@@ -115,7 +115,11 @@ public final class BloodRainGrowth {
         if (level.getBlockState(pos.below()).is(INFECTED_TERRAIN)) {
             return true;
         }
-        return level.getBiome(pos).is(SpdBiomes.GRUDGE_GROVE) || level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA);
+        return level.getBiome(pos).is(SpdBiomes.GRUDGE_GROVE)
+                || level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA)
+                || level.getBiome(pos).is(SpdBiomes.GRUDGE_CINDER_WASTE)
+                || level.getBiome(pos).is(SpdBiomes.BLOODMARROW_MIRE)
+                || level.getBiome(pos).is(SpdBiomes.INVERSE_GRUDGE_RIFT);
     }
 
     /**

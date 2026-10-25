@@ -14,7 +14,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
  * SPD 地面怪共用的自然生成判据。
  *
  * <p>与原版 {@link Monster#checkMonsterSpawnRules} 只差<b>亮度那一条</b>：站在感染地形上
- * （脚下是 {@code spd:infected_terrain} 里的方块，或者身处怨林 / 怨渊海）就无视亮度，白天照刷。
+ * （脚下是 {@code spd:infected_terrain} 里的方块，或者身处任一 SPD 感染群系）就无视亮度，白天照刷。
  * 这样「感染在扩散」与「怪越来越多」接成同一条链 —— 玩家自己铺的感染地同样会招来怪物，
  * 而且用的是 {@link BloodRainGrowth#isInfectedTerrain} 这一条判定，血雨疯长与刷怪对
  * 「什么算感染地形」的理解永远不会走样。</p>

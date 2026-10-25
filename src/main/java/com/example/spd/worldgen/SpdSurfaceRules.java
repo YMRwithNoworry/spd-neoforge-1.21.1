@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.VerticalAnchor;
  *
  * <p>规则只负责各群系需要替换的方块，其余深度不返回任何方块状态，TerraBlender 会自动回退到主世界默认规则。</p>
  *
- * <p>两个感染群系（怨林、怨渊海）的整条岩石柱都会被替换：石头 → 怨蚀岩，深板岩 → 怨渊板岩。
+ * <p>五座感染群系（怨林、怨渊海、怨烬荒原、血髓沼泽、逆相裂谷）都替换感染地形中的石柱：石头 → 怨蚀岩，深板岩 → 怨渊板岩。
  * 深板岩分层沿用与原版 {@code minecraft:overworld} 完全相同的 {@code minecraft:deepslate} 随机梯度
  * （Y ≤ 0 恒为真、Y ≥ 8 恒为假，中间随机过渡），因此替换边界与原版深板岩逐块一致。</p>
  *
@@ -50,11 +50,38 @@ public final class SpdSurfaceRules {
             SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), HATEFUL_GRASS_BLOCK),
             GRUDGE_SOIL);
 
+    /** 怨烬荒原：裸露的怨蚀岩覆盖焦化高地，表层夹一层怨壤。 */
+    private static final SurfaceRules.RuleSource CINDER_WASTE_SURFACE = SurfaceRules.sequence(
+            SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, GRUDGE_ERODED_ROCK),
+            SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, GRUDGE_SOIL),
+            INFECTED_STONE);
+
+    /** 血髓沼泽：低地覆以怨壤，水下则形成黯蚀黑砂的感染泥床。 */
+    private static final SurfaceRules.RuleSource BLOODMARROW_MIRE_SURFACE = SurfaceRules.sequence(
+            SurfaceRules.ifTrue(
+                    SurfaceRules.ON_FLOOR,
+                    SurfaceRules.sequence(
+                            SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), GRUDGE_SOIL),
+                            BLIGHTGRIT)),
+            SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, GRUDGE_SOIL),
+            INFECTED_STONE);
+
+    /** 逆相裂谷：高耸裸岩与怨渊板岩层构成破碎裂壁。 */
+    private static final SurfaceRules.RuleSource INVERSE_GRUDGE_RIFT_SURFACE = SurfaceRules.sequence(
+            SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, GRUDGE_ERODED_ROCK),
+            SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, GRUDGE_ABYSSAL_DEEPSLATE),
+            INFECTED_STONE);
+
     private SpdSurfaceRules() {
     }
 
     public static SurfaceRules.RuleSource overworldRules() {
-        return SurfaceRules.sequence(grudgeGroveRules(), abyssalGrudgeSeaRules());
+        return SurfaceRules.sequence(
+                grudgeGroveRules(),
+                abyssalGrudgeSeaRules(),
+                grudgeCinderWasteRules(),
+                bloodmarrowMireRules(),
+                inverseGrudgeRiftRules());
     }
 
     public static SurfaceRules.RuleSource grudgeGroveRules() {
@@ -74,6 +101,27 @@ public final class SpdSurfaceRules {
                         SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, BLIGHTGRIT),
                         SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, BLIGHTGRIT),
                         INFECTED_STONE));
+    }
+
+    /** 怨烬荒原：焦化高地裸露怨蚀岩，地表以下覆以怨壤。 */
+    public static SurfaceRules.RuleSource grudgeCinderWasteRules() {
+        return SurfaceRules.ifTrue(
+                SurfaceRules.isBiome(SpdBiomes.GRUDGE_CINDER_WASTE),
+                CINDER_WASTE_SURFACE);
+    }
+
+    /** 血髓沼泽：水下地表铺黯蚀黑砂，湿地陆地保留怨壤。 */
+    public static SurfaceRules.RuleSource bloodmarrowMireRules() {
+        return SurfaceRules.ifTrue(
+                SurfaceRules.isBiome(SpdBiomes.BLOODMARROW_MIRE),
+                BLOODMARROW_MIRE_SURFACE);
+    }
+
+    /** 逆相裂谷：露出怨蚀岩，裂壁深层转为怨渊板岩。 */
+    public static SurfaceRules.RuleSource inverseGrudgeRiftRules() {
+        return SurfaceRules.ifTrue(
+                SurfaceRules.isBiome(SpdBiomes.INVERSE_GRUDGE_RIFT),
+                INVERSE_GRUDGE_RIFT_SURFACE);
     }
 
     private static SurfaceRules.RuleSource makeStateRule(Block block) {
