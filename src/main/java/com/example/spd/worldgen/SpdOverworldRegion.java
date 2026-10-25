@@ -43,5 +43,35 @@ public final class SpdOverworldRegion extends Region {
                 ParameterUtils.Depth.FULL_RANGE,
                 0.3F,
                 SpdBiomes.ABYSSAL_GRUDGE_SEA);
+        addBiome(
+                mapper,
+                ParameterUtils.Temperature.HOT,
+                ParameterUtils.Humidity.DRY,
+                ParameterUtils.Continentalness.MID_INLAND,
+                ParameterUtils.Erosion.EROSION_2,
+                ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING,
+                ParameterUtils.Depth.FULL_RANGE,
+                0.32F,
+                SpdBiomes.GRUDGE_CINDER_WASTE);
+        addBiome(
+                mapper,
+                ParameterUtils.Temperature.WARM,
+                ParameterUtils.Humidity.HUMID,
+                ParameterUtils.Continentalness.NEAR_INLAND,
+                ParameterUtils.Erosion.EROSION_3,
+                ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING,
+                ParameterUtils.Depth.FULL_RANGE,
+                0.3F,
+                SpdBiomes.BLOODMARROW_MIRE);
+        addBiome(
+                mapper,
+                ParameterUtils.Temperature.NEUTRAL,
+                ParameterUtils.Humidity.ARID,
+                ParameterUtils.Continentalness.FAR_INLAND,
+                ParameterUtils.Erosion.EROSION_0,
+                ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING,
+                ParameterUtils.Depth.FULL_RANGE,
+                0.34F,
+                SpdBiomes.INVERSE_GRUDGE_RIFT);
     }
 }

@@ -4,17 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概览
 
-**SPD** 是 Minecraft 1.21.1 / NeoForge 21.1.244 的感染类模组（Mod ID `spd`，Java 21，包名 `com.example.spd`）。
+**SPD** 是 Minecraft 1.20.1 / Forge 47.4.10 的感染类模组（Mod ID `spd`，Java 17，包名 `com.example.spd`）。
 视觉语言：黑色液态金属、暗红感染核心、神经/血管/触手/裂纹、少量白色高亮。
+
+本工作树对应 1.20.1 Forge；配套工作树 `D:/code/MC模组/spd` 对应 Minecraft 1.21.1 / NeoForge 21.1.244 / Java 21。新增玩法和资源默认两版同步，保持注册 ID、数据包语义和玩家文档一致；Java API 按各自版本实现。
 
 `AGENTS.md` 里有目录约定与硬性规则，本文件补充「构建/验证命令」与「需要读多个文件才能看懂的大图」。
 
 ## 构建与运行
 
-JDK 在 `D:\MC\jdk`（项目要求 Java 21）。Gradle 用项目自带的 `gradlew.bat`。
+JDK 17 位于 `D:\MC\jdk\graalvm-community-openjdk-17.0.9+9.1`。Gradle 使用项目自带的 `gradlew.bat`。
 
 ```bash
-JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
+JAVA_HOME=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1 ./gradlew.bat build
 ```
 
 常用运行配置：
@@ -55,10 +57,7 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 
 **一条会静默失败的坑**：
 
-- **1.21 的声音事件是注册表项**，不是只写 `sounds.json` 就存在。群系 JSON 的 `effects.music.sound` 会在服务端
-  加载数据包时解析，漏注册会让**整个群系解析失败、世界都进不去**（报 `Failed to get element
-  ResourceKey[minecraft:sound_event / ...]`）。必须像 `sound/SpdSounds` 那样用 `DeferredRegister<SoundEvent>`
-  注册，`sounds.json` 只负责把事件映射到 .ogg 文件。
+- **1.20.1 的声音事件**需同时按 Forge 47 / Minecraft 1.20.1 的注册 API 与资源格式处理；本仓库的 1.21.1 注册表细节不能直接照搬。
 
 ## 通用代码不得接触客户端
 
@@ -70,7 +69,7 @@ JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build
 发现 `net/minecraft/client/`、`com/lowdragmc/photon`、`com/lowdragmc/ldlib2/client` 任何一处引用即 fail。
 
 ```bash
-JAVAP=D:/MC/jdk/jdk-21.0.2/bin/javap.exe node tools/check-dist-safety.js
+JAVAP=D:/MC/jdk/graalvm-community-openjdk-17.0.9+9.1/bin/javap.exe node tools/check-dist-safety.js
 ```
 
 另一条硬性约束：**不要把本模组的类放进 `com.lowdragmc.*` 包**——模组模块与 LDLib2 模块会同时导出该包，
@@ -199,7 +198,7 @@ STARE 期间贴脸挂 `effect/GrudgeGazeEffect`（等级一路爬到 IV），累
   藤蔓直接调 `GrudgeEntanglingVineBlock.growOne(...)`（爬完最上面那一节再长一格）；感染草调它自己的 `randomTick`
   加速蔓延；其它植物按概率往旁边扩散一株。**不要**用 `level.scheduleTick(pos, vine, 1)` 去"催"藤蔓：原版的方块刻
   调度对同一格会去重，实测排 6 次只长 1 格。
-- **感染地形的判定**：脚下是 `spd:infected_terrain` 里的方块，**或者**身处两座感染群系之一。用方块而不只看群系，
+- **感染地形的判定**：脚下是 `spd:infected_terrain` 里的方块，**或者**身处任意感染群系（怨林、怨渊海、怨烬荒原、血髓沼泽或逆相裂谷）。用方块而不只看群系，
   是让玩家自己铺的感染地（与怨渊海床）同样算数，也让自检能随便找块地搭场景验证。
 - **藤蔓的野外生成率**：`grudge_grove_vines`（configured + placed feature，用 `would_survive` 谓词只落在能活的格子上）
   已挂进怨林的地表装饰。可攀附的方块由 `spd:infected_terrain` 描述 —— 它**刻意与 `spd:infectious_blocks` 分开**：
@@ -216,8 +215,7 @@ STARE 期间贴脸挂 `effect/GrudgeGazeEffect`（等级一路爬到 IV），累
 
 ## 其他约定
 
-- **世界生成**：两座群系（怨林 `spd:grudge_grove`、怨渊海 `spd:abyssal_grudge_sea`）通过 TerraBlender
-  `Regions.register` 注入主世界，注册在 `Spd.commonSetup` 的 `enqueueWork` 里（必须在方块注册完成后）。
+- **世界生成**：五座群系（怨林 `spd:grudge_grove`、怨渊海 `spd:abyssal_grudge_sea`、怨烬荒原 `spd:grudge_cinder_waste`、血髓沼泽 `spd:bloodmarrow_mire`、逆相裂谷 `spd:inverse_grudge_rift`）通过 TerraBlender `Regions.register` 注入主世界，注册在 `Spd.commonSetup` 的 `enqueueWork` 里（必须在方块注册完成后）；逆相裂谷另用只挂载于该群系的专属 canyon carver。
   地表与岩石替换由 `SpdSurfaceRules` 的命名空间规则完成（TerraBlender 让命名空间规则先于原版求值，仅在返回
   `null` 时回退原版，所以深板岩分层与基岩曲线都用原版随机名复刻以保证边界逐块一致）。
 - **数据包为主**：绝大多数内容（配方、战利品表、成就、群系、特征）是 `src/main/resources/data/spd/` 下的 JSON，

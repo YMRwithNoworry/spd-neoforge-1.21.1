@@ -3,6 +3,7 @@
   "values": [
     "spd:hateful_dirt",
     "spd:hateful_grass_block",
-    "spd:grudge_soil"
+    "spd:grudge_soil",
+    "spd:grudge_eroded_rock"
   ]
 }

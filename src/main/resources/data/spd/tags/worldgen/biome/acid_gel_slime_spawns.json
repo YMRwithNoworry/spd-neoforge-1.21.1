@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "spd:abyssal_grudge_sea"
+    "spd:abyssal_grudge_sea",
+    "spd:bloodmarrow_mire"
   ]
 }
