@@ -1,5 +1,6 @@
 package com.example.spd.entity;
 
+import com.example.spd.fx.EyeFxDispatcher;
 import com.example.spd.entity.ai.DreamerCombat;
 import com.example.spd.entity.ai.InfectedReinforcements;
 import com.example.spd.sound.SpdSounds;
@@ -34,8 +35,12 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+
 /** 死干扰梦人：只追杀玩家，持续背后突袭，受击立即闪避并搬运感染援军。 */
 public class GrievewraithEntity extends Monster implements GeoEntity {
+    public static final double EYE_HEIGHT = 3.25D;
+    public static final double EYE_FORWARD = 0.66D;
+    public static final double EYE_HALF_SPACING = 0.16D;
     public static final double MAX_HEALTH = 60.0D;
     public static final double ARMOR = 6.0D;
     public static final double ATTACK_DAMAGE = 8.0D;
@@ -88,7 +93,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || !isAlive() || isNoAi()) return;
+        if (level().isClientSide) {
+            EyeFxDispatcher.dispatch(this);
+            return;
+        }
+        if (!isAlive() || isNoAi()) return;
         if (blinkCooldown > 0) blinkCooldown--;
         if (attackCooldown > 0) attackCooldown--;
         if (evadeRecoveryTicks > 0) evadeRecoveryTicks--;

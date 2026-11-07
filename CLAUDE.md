@@ -78,15 +78,13 @@ JAVAP=D:/MC/jdk/jdk-21.0.2/bin/javap.exe node tools/check-dist-safety.js
 另一条硬性约束：**不要把本模组的类放进 `com.lowdragmc.*` 包**——模组模块与 LDLib2 模块会同时导出该包，
 ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export package ...` 启动失败。
 
-## 特效现状：Photon2 已整体移除
+## 特效现状：Photon2 仅恢复红眼
 
-模组曾经有一整套 Photon2 特效（十个技能演出、怨骸末影红眼、血雨雨幕、屏幕后处理），**现已按需求全部删除**：
-`client/vfx`、`fx`、`vfx`、`network` 四个包、`command/SpdVfxCommand`（`/spd vfx`）、`tools/fxgen`、
-`docs/VFX.md`、`docs/photon2-fx-schema.txt` 与 53 份 `.fx` 资源都已移除，Photon2 依赖也从 `build.gradle` 拿掉了。
+Photon2 2.2.6 仅用于怨骸末影的常驻红眼粒子（`assets/spd/fx/hatefire_eyes.fx`）；十个旧技能特效、血雨雨幕及屏幕后处理仍保持移除状态。依赖仅为客户端必需。
 
-保留下来的只有「表现的事实」这一侧：伤害、音效、原版粒子（`ServerLevel#sendParticles`、`playSound`）与状态同步
-（例如 `GrievewraithEntity#DATA_LOCKING` 仍然同步"正在锁定/注视"这个状态，只是没有客户端消费者了）。
-以后要加"表现"，优先用原版粒子/音效，不要再往通用代码里引入客户端特效库。
+Photon2 API 是客户端专用：通用实体只能经 `fx/EyeFxDispatcher` 将更新转发给 `client/GrievewraithEyeFx`，专用服务器不得链接 Photon2 客户端类。守门检查仍由 `tools/check-dist-safety.js` 执行。
+
+其余玩法演出优先用原版粒子、音效与状态同步。
 
 ## 实体行为的两套「命名空间判定」，语义不同，不要合并
 

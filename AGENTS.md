@@ -5,7 +5,7 @@
 **SPD** —— Minecraft 1.21.1 / NeoForge 21.1.244 的感染类模组。
 核心视觉语言：黑色液态金属、暗红感染核心、神经/血管/触手/裂纹、少量白色高亮，压迫感与 Boss 级演出。
 
-- 依赖：LDLib2 2.2.35、GeckoLib 4.9.2、TerraBlender 4.1.0.8。（Photon2 曾是技能特效引擎，现已整体移除，不再是依赖。）
+- 依赖：LDLib2 2.2.35、GeckoLib 4.9.2、TerraBlender 4.1.0.8、Photon2 2.2.6（仅怨骸末影红眼特效使用，客户端必需；服务端不加载Photon客户端类）。
 - 可选依赖：**Ageratum**（手册框架，两端都装）—— 装了就能用 `spd:guidebook` 翻开《怨念纪要》，没装照常运行。
 - JDK：`D:\MC\jdk\jdk-21.0.2`（Java 21）。Gradle 用项目自带的 `gradlew.bat`。
 - 构建：`JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build`
@@ -30,9 +30,8 @@
 - 保持与现有代码风格一致
 - **通用代码里不允许出现客户端类**：专用服务器会加载这些类，一旦链接到只有客户端的类就会
   `NoClassDefFoundError`。守门人是 `tools/check-dist-safety.js`（用 `javap` 扫 `build/classes/java/main`，跳过 `client/` 包）。
-- **Photon2 特效已整体移除**（曾用于十个技能、红眼与血雨雨幕，相关的 `client/vfx`、`fx`、`vfx`、
-  `network` 包与 `tools/fxgen`、53 份 `.fx` 都已删除）。不要再往通用代码里引入客户端特效库；
-  需要"表现"时优先用原版粒子与音效（`ServerLevel#sendParticles` / `playSound`），血雨就是这么保留玩法的。
+- **Photon2 仅用于怨骸末影红眼**：其余旧技能特效与血雨视觉已移除；Photon2 依赖和 `.fx` 资源仅服务客户端红眼。通用代码不得直接引用 Photon2 客户端类，实体通过 `fx/EyeFxDispatcher` 转发给 `client/GrievewraithEyeFx`。
+  需要其它表现时仍优先用原版粒子与音效（`ServerLevel#sendParticles` / `playSound`）。
 - 提交信息用中文、围绕“为什么”写一句。
 
 <!-- BEGIN dsh-global-system-prompt -->

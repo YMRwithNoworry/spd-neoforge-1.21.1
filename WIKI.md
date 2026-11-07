@@ -484,7 +484,7 @@
 
 **AI 旗标**：锁定 / 注视用的 `LockGoal` **只声明 `Goal.Flag.MOVE`、不声明 `LOOK`**。声明 LOOK 会把 `MeleeAttackGoal`（需要 MOVE + LOOK）挡在门外，表现就是**只会瞬移/处决、从不近战**——这个坑在旧版踩过，新版保持同样的规避方式：朝向由状态机直接调 `LookControl.setLookAt(..., 360)` 写。
 
-**眼中的恨火（原 Photon2 特效，已移除）**：怨骸末影的眼睛位置由模型几何量得（头骨 cube 2 的 y 为 48～56 单位、前表面 z = −11 单位；头和 cube 都带 22.5° 的 X 轴旋转，最终眼睛中心在脚底上方约 3.10 格、身前约 0.84 格，两眼左右各偏 0.16 格）。这里原本用 Photon2 在两只眼睛上各挂一个常驻特效（平时是暗红余烬、凝视锁定时点燃）——该特效现已随整套 Photon2 一起移除，凝视时只剩音效与“怨念侵蚀”的屏幕扭曲。这段几何数据保留下来是因为它是模型事实，将来若要用原版粒子重做眼睛高亮可以直接用。
+**眼中的恨火（Photon2）**：Photon2 在两只眼睛上各挂一个循环 GPU 粒子特效，粒子固定大小、不再呼吸缩放，保持暗红发光。特效根节点跟随实体视线与移动。眼位基于模型几何（眼睛约高 3.10 格、身前约 0.84 格，两眼左右各偏 0.16 格）；觉醒态按实体缩放同步调整。Photon2 只在客户端使用，专用服务器不链接其客户端类。
 
 **仇恨 AI（本版重做）**：它不再对玩家中立、也不再需要玩家先看它。它默认主动攻击<b>绝大多数活物</b>——玩家、村民、牛羊、普通怪物，<b>连其他末影人也打</b>；只有旁观者不算数。目标由一套独立的<b>仇恨值</b>决定，行为由一个状态机驱动，而"怎么走、怎么打"仍然交给原版寻路与近战目标。
 
@@ -1072,8 +1072,8 @@ spd:infectious_materials
 
 - **SPD 难度系统**（见《SPD 难度》）：难度本身是 `difficulty/SpdDifficulty` 一个枚举，五档的九个数值全写在那里，是唯一真相来源；存档写在主世界的 `data/spd_difficulty.dat`（`difficulty/SpdDifficultyState`，普通档 = 加难度之前的源码数值，所以旧存档不受影响）。消费点在 `difficulty/SpdDifficultyEvents`（怪物属性缩放 / 自然生成率 / 建世界接管档位）与怨骸转化、爬噬者融合、怨骸末影对视三处。**建世界界面那一行是唯一一处 mixin**：原版没给模组留扩展点，`CreateWorldScreen$GameTab` 是包内私有的内部类，只能在它构造完成时自己加一行（`client/mixin/*`，配置里只登记在 `client` 列表，专用服务器不加载；布局字段在父类上，所以另有一个 `GridLayoutTabAccessor` 接口 mixin）。客户端选的档位通过 `difficulty/SpdDifficultySetup` 这个静态交接棒传给服务端，并且只有「存档里本来没有难度数据 **且** 原版触发 `CreateSpawnPosition`（只在新世界）」时才消费，因此读旧存档永远不会被误改。
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
-- **Photon2 已移除**：模组曾经用它做技能特效、红眼与血雨雨幕（连同 com.lowdragmc.photon 依赖、53 份 .fx 资源与离线生成器 tools/fxgen 一起删掉了）。现在剩下的“表现”只有原版粒子（ServerLevel#sendParticles）、音效与状态同步；通用代码里不再引用任何客户端特效库。
-- **particle_core 冲突已成历史**：那个性能模组曾与 Photon2 冲突（它直接读 vanilla 的 Particle.level 字段，而 Photon2 把 level 存在自己的 realLevel 里 → NPE）。Photon2 移除后这条冲突不再存在，装不装 particle_core 都可以。
+- **Photon2**：当前仅为怨骸末影红眼提供固定尺寸的循环粒子效果；技能演出、血雨雨幕与屏幕后处理仍使用原版粒子、音效或不提供视觉层。Photon2 只用于客户端，通用实体通过调度桥接到客户端实现，专用服务器不链接 Photon 客户端类。
+- **particle_core 兼容性**：此前曾与 Photon2 存在 `Particle.level` / `realLevel` 字段冲突；当前 Photon2 仅用于红眼效果，仍需在玩家实际模组组合中验证兼容性。
 - **模组生物默认敌视非模组生物**：除**怨骸爬噬者**（它是吃尸体与掉落物的食腐生物，不加这项敌意，反而会用同一套判定**躲开**非模组活体，见《怨骸爬噬者 · 行为基调》）外，模组的全部怪物（怨骸僵尸 / 怨烬尸壳 / 怨渊溺尸 / 怨蚀蠹虫（已禁用） / 怨骸守卫者 / 怨骸末影及其觉醒态）都会主动攻击**所有非 `spd` 命名空间的生物**——按用户要求**包括牛、羊、猪、村民等被动生物**。共用的判定与目标写在 `entity/ai/SpdPrey`（命名空间判定 + `isValidPrey`）与 `entity/ai/SpdPreyTargetGoal`。后者**没有**用原版的 `NearestAttackableTargetGoal`：那条路要经过 `TargetingConditions` 的战斗条件（`canAttack` / `canAttackType` / `!isAlliedTo`）与旗标抢占，而这些规则本是为“同类不互殴 / 打不了恶魂”设计的，与“模组外一切都是猎物”相反，出问题时也难以定位。现在它自己实现最小逻辑——每 20 tick 用谓词做一次实体查询，把最近的猎物直接 `setTarget` 下去，之后交给该生物**原有的近战行为目标**去追打（那些行为目标本来就只看 `getTarget()`，与目标是怎么选出来的无关）。为避免抢掉原有智能：生物已有存活目标时完全不动（玩家/村民/铁傀儡优先）、一次赋值后立即结束（只短暂占用 TARGET 旗标）、搜索距离取 `min(FOLLOW_RANGE, 16)` 格、垂直只查 8 格；并用实体 id 做相位错开，避免同批刷出的怪在同一 tick 一起查询实体。
 - **击杀转化**：上述模组生物击杀模组外生物时，会在尸体位置**额外**长出一只感染生物 —— 先查 `entity/GrudgeConversionEvents` 里的对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、末影人 → 怨骸末影；蠹虫的条目随怨蚀蠹虫禁用一起撤掉），**表里没有对应关系的一律是一阶**（tier 1，与血肉碎块重新聚合时一致）**怨骸爬噬者**，并播放一套 SCULK 粒子与音效。规则（`LivingDeathEvent`，事件驱动、无每 tick 扫描）：击杀者必须是 `spd` 的 `Mob`，受害者必须是非 `spd` 的 `Mob` 且**永远不包括玩家**；**不取消事件、掉落照常**（该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有）。为避免刷怪场把实体数量无限叠高，尸体周围 32 格内的**转化产物**（打了 `spd_converted` 标签的实体）达到当前难度的上限时不再继续转化，上限**按难度取**（普通 16、有点难 32、最难档 64；超简单档为 0 = 整条转化链关掉），见《SPD 难度》。**只数转化产物**而不数附近所有模组生物：自然刷出来的怪再多也不该把转化关掉，那是刷怪平衡该管的事。因为 `LivingEntity#handleEntityEvent` 在客户端也会调用 `die()`，入口处挡掉了客户端，否则会凭空生成实体。
 - 配方查看器适配只针对反应釜：其加工表硬编码在 `DarkErosionReactionVesselBlockEntity` 中，没有原版 `RecipeType`，所以由 `com.example.spd.compat.emi` 下的 `@EmiEntrypoint` 插件手动登记 EMI 类别与配方（数据源直接复用方块实体的公开常量与 `oreOutputs()`，避免第二份硬编码漂移）。EMI 为 `compileOnly` + 开发期 `localRuntime`，并在 `neoforge.mods.toml` 里声明为 `optional` / `CLIENT`。
