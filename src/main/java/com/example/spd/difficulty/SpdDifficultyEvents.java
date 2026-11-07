@@ -3,7 +3,6 @@ package com.example.spd.difficulty;
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.SpdPrey;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +18,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
@@ -259,12 +257,4 @@ public final class SpdDifficultyEvents {
                 || type == MobSpawnType.STRUCTURE;
     }
 
-    // ---------- 让玩家知道现在是哪一档 ----------
-
-    @SubscribeEvent
-    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        SpdDifficulty difficulty = SpdDifficultyState.current();
-        event.getEntity().displayClientMessage(
-                Component.translatable("spd.difficulty.joined", difficulty.displayName()), false);
-    }
 }

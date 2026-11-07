@@ -223,7 +223,6 @@
   "advancements.spd.five_grudges.title": "怨念缠身",
   "advancements.spd.five_grudges.description": "你已经分不清哪些恨是它的，哪些恨是你的。",
   "spd.difficulty.option": "SPD 难度",
-  "spd.difficulty.joined": "当前 SPD 难度：%s（用 /spd difficulty 查看）",
   "spd.difficulty.very_easy": "超简单",
   "spd.difficulty.very_easy.info": "感染生物只有六成血、一半攻击，刷得也稀。尸体里不会再长出怨骸爬噬者，融合难得几乎看不见，盯它三秒就动手。",
   "spd.difficulty.easy": "有点简单",

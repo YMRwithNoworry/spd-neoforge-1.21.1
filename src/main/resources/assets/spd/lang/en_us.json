@@ -223,7 +223,6 @@
   "advancements.spd.five_grudges.title": "Wreathed in Grudges",
   "advancements.spd.five_grudges.description": "You can no longer tell which grudges are its, and which are yours.",
   "spd.difficulty.option": "SPD Difficulty",
-  "spd.difficulty.joined": "SPD difficulty: %s (see /spd difficulty)",
   "spd.difficulty.very_easy": "Super Easy",
   "spd.difficulty.very_easy.info": "Infected mobs have 60% health and half the damage, and spawn rarely. Corpses no longer grow crawlers, fusions are almost unheard of, and it only strikes after three seconds of eye contact.",
   "spd.difficulty.easy": "A Bit Easy",
