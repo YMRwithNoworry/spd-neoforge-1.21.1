@@ -41,9 +41,13 @@ public final class GrievewraithEyeFx {
             return;
         }
         EyePair pair = ACTIVE.get(wraith);
-        if (pair == null) {
+        if (pair == null || !pair.isValid()) {
+            if (pair != null) pair.stop();
             pair = EyePair.start(wraith);
-            if (pair == null) return;
+            if (pair == null) {
+                ACTIVE.remove(wraith);
+                return;
+            }
             ACTIVE.put(wraith, pair);
         }
         pair.update(wraith);
@@ -56,6 +60,15 @@ public final class GrievewraithEyeFx {
         private EyePair(EntityEffectExecutor left, EntityEffectExecutor right) {
             this.left = left;
             this.right = right;
+        }
+
+        boolean isValid() {
+            return isValid(left) && isValid(right);
+        }
+
+        private static boolean isValid(EntityEffectExecutor executor) {
+            var runtime = executor.getRuntime();
+            return runtime != null && runtime.isValid();
         }
 
         @Nullable
