@@ -82,10 +82,10 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
         int baseX = origin.getX();
         int baseZ = origin.getZ();
 
-        // 先在原点柱上定位海床表层；原点柱不在水下（露头/岸边）就直接放弃。
-        // 原点 Y 已经来自 OCEAN_FLOOR_WG 高度图，这里直接往下扫，不再重复调用 getHeight。
-        int baseY = findSeafloorY(level, baseX, baseZ, origin.getY());
-        if (baseY == NO_SEAFLOOR || !isWaterAbove(level, baseX, baseY, baseZ)) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int baseY = findSeafloorY(level, baseX, baseZ, origin.getY(), cursor);
+        cursor.set(baseX, baseY + 1, baseZ);
+        if (baseY == NO_SEAFLOOR || !level.getBlockState(cursor).is(Blocks.WATER)) {
             return false;
         }
 
@@ -106,7 +106,7 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
                 if (distanceSqr > innerEdge * innerEdge && random.nextFloat() < 0.35F) {
                     continue;
                 }
-                placed += placeSiltColumn(level, baseX + dx, baseZ + dz, thickness, silt, baseY);
+                placed += placeSiltColumn(level, baseX + dx, baseZ + dz, thickness, silt, baseY, cursor);
             }
         }
 
@@ -121,7 +121,7 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
                     if (distanceSqr < ringMin * ringMin || distanceSqr > ringMax * ringMax) {
                         continue;
                     }
-                    placed += placeSiltColumn(level, baseX + dx, baseZ + dz, ringThickness, silt, baseY);
+                    placed += placeSiltColumn(level, baseX + dx, baseZ + dz, ringThickness, silt, baseY, cursor);
                 }
             }
         }
@@ -139,9 +139,14 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
      * @return 该柱实际铺下的淤泥格数
      */
     private int placeSiltColumn(
-            WorldGenLevel level, int x, int z, int thickness, BlockState silt, int baseY) {
-        int topY = findSeafloorY(level, x, z, baseY + SEA_FLOOR_SCAN_UP);
-        if (topY == NO_SEAFLOOR || !isWaterAbove(level, x, topY, z)) {
+            WorldGenLevel level, int x, int z, int thickness, BlockState silt, int baseY,
+            BlockPos.MutableBlockPos cursor) {
+        int topY = findSeafloorY(level, x, z, baseY + SEA_FLOOR_SCAN_UP, cursor);
+        if (topY == NO_SEAFLOOR) {
+            return 0;
+        }
+        cursor.set(x, topY + 1, z);
+        if (!level.getBlockState(cursor).is(Blocks.WATER)) {
             return 0;
         }
         int placed = 0;
@@ -150,11 +155,11 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
             if (y >= MAX_SILT_Y || y <= level.getMinBuildHeight()) {
                 break;
             }
-            BlockPos pos = new BlockPos(x, y, z);
-            if (!isSiltReplaceable(level.getBlockState(pos))) {
+            cursor.set(x, y, z);
+            if (!isSiltReplaceable(level.getBlockState(cursor))) {
                 break;
             }
-            level.setBlock(pos, silt, 2);
+            level.setBlock(cursor, silt, 2);
             placed++;
         }
         return placed;
@@ -170,19 +175,15 @@ public class DarkGoldSiltLayerFeature extends Feature<NoneFeatureConfiguration> 
      * @return 海床表层方块的 Y；下落超过 {@link #SEA_FLOOR_MAX_DROP} 或整柱都是水/空气时返回
      *     {@link #NO_SEAFLOOR}
      */
-    private static int findSeafloorY(WorldGenLevel level, int x, int z, int startY) {
+    private static int findSeafloorY(
+            WorldGenLevel level, int x, int z, int startY, BlockPos.MutableBlockPos cursor) {
         int top = Math.min(startY, level.getMaxBuildHeight() - 1);
         int bottom = Math.max(level.getMinBuildHeight(), top - SEA_FLOOR_MAX_DROP);
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, top, z);
+        cursor.set(x, top, z);
         while (cursor.getY() > bottom && !isGround(level.getBlockState(cursor))) {
             cursor.move(Direction.DOWN);
         }
         return isGround(level.getBlockState(cursor)) ? cursor.getY() : NO_SEAFLOOR;
-    }
-
-    /** 目标格正上方（{@code y + 1}）是否是水。 */
-    private static boolean isWaterAbove(WorldGenLevel level, int x, int y, int z) {
-        return level.getBlockState(new BlockPos(x, y + 1, z)).is(Blocks.WATER);
     }
 
     /** 海床判定：非空气、非水（比 {@code isSolid()} 更稳，兼容本模组的自定义沉积物）。 */
