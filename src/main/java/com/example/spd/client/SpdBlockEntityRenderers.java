@@ -27,6 +27,7 @@ public final class SpdBlockEntityRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
         event.registerEntityRenderer(Spd.BLOOD_HAND.get(), BloodHandRenderer::new);
         event.registerEntityRenderer(Spd.MOLD_HUSK.get(), MoldHuskRenderer::new);
         event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), AbyssalDrownedRenderer::new);
