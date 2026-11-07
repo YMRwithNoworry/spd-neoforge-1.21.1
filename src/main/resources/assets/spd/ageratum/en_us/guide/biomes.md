@@ -57,7 +57,7 @@ The waste is dry and exposed. Mold Husks wander its open ground, while other inf
 
 Corpses and infected fluid have drained into the lowlands, where a warm, wet mire slowly swallows the old roads. Bloodmarrow Coral rises from the dark water, Grievetangle Kelp coils around sunken ground, and Dark Gold Silt and Hatevein Sea-Pickles mark the deepest deposits of infection.
 
-Frogs, pigs, chickens and fish still move through the mire. Grudge Sea Guardians lurk in shallow water along the shore; watch for them where water is no deeper than four blocks and land is nearby. The underground carries both ordinary and infected mineral veins, including Scarlet Grudge Ore and hateful iron, gold, redstone, lapis, diamond and emerald.
+Frogs, pigs, chickens and fish still move through the mire. The underground carries both ordinary and infected mineral veins, including Scarlet Grudge Ore and hateful iron, gold, redstone, lapis, diamond and emerald.
 
 ## Inverse Grudge Rift
 
