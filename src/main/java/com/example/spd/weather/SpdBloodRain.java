@@ -50,9 +50,6 @@ public final class SpdBloodRain {
     private static final int RESYNC_INTERVAL_TICKS = 200;
     /** 雨幕强度倍率（客户端据此缩放雨量、雾气、音效与屏幕压边）。 */
     private static final float INTENSITY = 1.0F;
-    /** 开始时给主世界玩家的一行提示。 */
-    private static final Component START_MESSAGE = Component.literal(
-            "血雨开始下起来了 —— 感染地形上的植物会疯狂生长（/spd weather 查看状态）");
     /** 结束时的一行提示。 */
     private static final Component STOP_MESSAGE = Component.literal("血雨停了。");
     /** 世界刚加载时的初始抽签延迟：给玩家一点安生时间。 */
@@ -201,27 +198,22 @@ public final class SpdBloodRain {
     // ---------- 通知 ----------
 
     /**
-     * 把天气变化告诉主世界里的玩家：一行文字 + 一个状态包。
-     *
-     * <p>服务端只说"在下 / 不下了"，雨长什么样全在客户端算（见 {@code client/weather}）——
-     * 每个客户端只画自己身边那一块，因此不需要坐标、也不需要谁来触发。</p>
+     * 向主世界玩家同步天气状态；只在血雨结束时发送聊天提示。
      */
     private static void broadcast(MinecraftServer server, boolean state) {
-        Component message = state ? START_MESSAGE : STOP_MESSAGE;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level().dimension().equals(Level.OVERWORLD)) {
-                player.sendSystemMessage(message);
+                if (!state) {
+                    player.sendSystemMessage(STOP_MESSAGE);
+                }
                 send(player, state);
             }
         }
     }
 
-    /** 进服 / 换维度时补发当前状态（不在主世界的玩家收到的是"没在下"）。 */
+    /** 进服 / 换维度时补发客户端血雨状态包（非主世界按未下雨处理）。 */
     private static void push(ServerPlayer player) {
         boolean inOverworld = player.level().dimension().equals(Level.OVERWORLD);
-        if (active && inOverworld) {
-            player.sendSystemMessage(START_MESSAGE);
-        }
         send(player, active && inOverworld);
     }
 
