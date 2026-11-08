@@ -60,3 +60,8 @@ pressure-routing outcome. Finale evidence can record three routes: defeating
 the Inverse Catastrophe, stabilizing a node with Purifying Water, or routing
 pressure with the valve. Entity exposure and recent attacker memories are
 stored per entity and decay over time.
+
+## Item Textures
+
+Purifying Water uses the supplied 21×22 transparent PNG at
+`assets/spd/textures/item/purifying_water.png`, without cropping or rescaling.

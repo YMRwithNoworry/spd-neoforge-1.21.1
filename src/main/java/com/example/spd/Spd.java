@@ -57,7 +57,6 @@ import com.example.spd.item.ResonanceValveItem;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
-import com.example.spd.item.SpdGuidebookItem;
 import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
@@ -484,14 +483,6 @@ public final class Spd {
             "purifying_water",
             PurifyingWaterItem::new,
             new Item.Properties().stacksTo(1));
-    /**
-     * 《怨念纪要》：SPD 的游戏内介绍书。内容在 assets/spd/ageratum/<lang>/，由可选的 Ageratum 手册框架渲染；
-     * 没装 Ageratum 时物品照常存在，只是打不开（见 SpdGuidebookItem）。
-     */
-    public static final DeferredItem<Item> GUIDEBOOK = ITEMS.registerItem(
-            "guidebook",
-            SpdGuidebookItem::new,
-            new Item.Properties().stacksTo(1));
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -570,9 +561,8 @@ public final class Spd {
             ENTITY_TYPES.register(
                     "grievewraith",
                     () -> EntityType.Builder.of(GrievewraithEntity::new, MobCategory.MONSTER)
-                            .sized(0.6F, 2.7F)
-                            .eyeHeight(2.4F)
-                            .clientTrackingRange(10)
+                            .sized(0.6F, 3.6F)
+                            .eyeHeight(3.25F)
                             .build("grievewraith"));
     public static final DeferredItem<DeferredSpawnEggItem> GRIEVEWRAITH_SPAWN_EGG = ITEMS.register(
             "grievewraith_spawn_egg",
@@ -581,8 +571,9 @@ public final class Spd {
             AWAKENED_GRIEVEWRAITH = ENTITY_TYPES.register(
                     "awakened_grievewraith",
                     () -> EntityType.Builder.of(AwakenedGrievewraithEntity::new, MobCategory.MONSTER)
-                            .sized(0.9F, 4.05F)
-                            .eyeHeight(3.6F)
+                            // Shared model dimensions; getScale() applies the awakened 1.5× to box and eye height.
+                            .sized(0.6F, 3.6F)
+                            .eyeHeight(3.25F)
                             .clientTrackingRange(10)
                             .build("awakened_grievewraith"));
     public static final DeferredItem<DeferredSpawnEggItem> AWAKENED_GRIEVEWRAITH_SPAWN_EGG = ITEMS.register(
@@ -850,7 +841,6 @@ public final class Spd {
                         output.accept(DARK_GOLD_SILT_ITEM);
                         output.accept(HATEVEIN_SEA_PICKLE_ITEM);
                         output.accept(PURIFYING_WATER);
-                        output.accept(GUIDEBOOK);
                     })
                     .build());
 

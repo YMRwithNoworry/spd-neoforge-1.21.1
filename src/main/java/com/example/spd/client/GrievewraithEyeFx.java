@@ -22,7 +22,7 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GrievewraithEyeFx {
     private static final ResourceLocation FX_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "hatefire_eyes");
+            ResourceLocation.fromNamespaceAndPath("trailer", "trailer");
     private static final Map<GrievewraithEntity, EyePair> ACTIVE = new WeakHashMap<>();
     private static boolean missingFxLogged;
 
@@ -77,7 +77,7 @@ public final class GrievewraithEyeFx {
             if (fx == null) {
                 if (!missingFxLogged) {
                     missingFxLogged = true;
-                    Spd.LOGGER.warn("Missing Photon2 eye effect {} (assets/spd/fx/hatefire_eyes.fx)", FX_ID);
+                    Spd.LOGGER.warn("Missing Photon2 eye effect {} (assets/trailer/fx/trailer.fx)", FX_ID);
                 }
                 return null;
             }
@@ -101,7 +101,7 @@ public final class GrievewraithEyeFx {
             float bodyScale = wraith.getScale();
             float spacing = (float) (GrievewraithEntity.EYE_HALF_SPACING * bodyScale);
             float forward = (float) (GrievewraithEntity.EYE_FORWARD * bodyScale);
-            float lift = (float) ((GrievewraithEntity.EYE_HEIGHT - wraith.getEyeHeight()) * bodyScale);
+            float lift = (float) (GrievewraithEntity.EYE_HEIGHT * bodyScale - wraith.getEyeHeight());
             apply(left, -1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift);
             apply(right, 1, forwardX, forwardZ, rightX, rightZ, spacing, forward, lift);
         }

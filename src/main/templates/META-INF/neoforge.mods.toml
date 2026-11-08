@@ -121,15 +121,6 @@ A NeoForge mod for Minecraft 1.21.1.
     ordering="AFTER"
     side="CLIENT"
 
-# Ageratum 是可选的手册框架：装了就能用 spd:guidebook 翻开《怨念纪要》（内容在 assets/spd/ageratum/），
-# 没装时物品照样存在、模组照常运行 —— 代码侧走 compat/ageratum 的反射桥，绝不硬链接它的类。
-# 它两端都装（打开手册由服务端下发），所以 side="BOTH"。
-[[dependencies.${mod_id}]]
-    modId="ageratum"
-    type="optional"
-    versionRange="[0.0.1,)"
-    ordering="AFTER"
-    side="BOTH"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't

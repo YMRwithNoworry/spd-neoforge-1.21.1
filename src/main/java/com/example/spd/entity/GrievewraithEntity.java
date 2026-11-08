@@ -44,7 +44,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double MAX_HEALTH = 60.0D;
     public static final double ARMOR = 6.0D;
     public static final double ATTACK_DAMAGE = 8.0D;
-    public static final double MOVEMENT_SPEED = 0.40D;
+    public static final double MOVEMENT_SPEED = 0.30D;
     public static final double FOLLOW_RANGE = 48.0D;
     public static final double KNOCKBACK_RESISTANCE = 0.5D;
     public static final int BACKSTAB_INTERVAL_TICKS = 12;
@@ -242,7 +242,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
             if (--pathCooldown <= 0) {
                 pathCooldown = 8;
-                dreamer.getNavigation().moveTo(target, 1.65D);
+                dreamer.getNavigation().moveTo(target, 1.2D);
             }
             dreamer.attackPlayer(target);
         }
