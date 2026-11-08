@@ -90,7 +90,7 @@ public final class FogZoneEvents {
 
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
-        if (SpdPrey.isSpdEntity(event.getEntity()) || !isAutomaticSpawn(event.getSpawnType())) {
+        if (!isAutomaticSpawn(event.getSpawnType())) {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();
@@ -99,8 +99,17 @@ public final class FogZoneEvents {
         if (!ACTIVE_ZONES.containsKey(zone)) {
             return;
         }
+        if (SpdPrey.isSpdEntity(event.getEntity()) && !isSpawnCapReached(level, pos)) {
+            return;
+        }
         event.setSpawnCancelled(true);
         event.setCanceled(true);
+    }
+
+    public static boolean isSpawnCapReached(ServerLevel level, BlockPos pos) {
+        FogZone zone = new FogZone(level.dimension(), pos.getX() >> 4, pos.getZ() >> 4);
+        return ACTIVE_ZONES.containsKey(zone)
+                && countSpdMobs(level, zone) >= MAX_SPD_MOBS_PER_CHUNK;
     }
 
     @SubscribeEvent
@@ -171,6 +180,23 @@ public final class FogZoneEvents {
         if (!level.hasChunkAt(chunkOrigin)) {
             return;
         }
+        int spdMobCount = countSpdMobs(level, zone);
+        float spawnBudget = SPAWNS_PER_INTERVAL * SpdDifficultyState.current().spawnRateMultiplier();
+        int requestedSpawns = (int) spawnBudget;
+        if (level.random.nextFloat() < spawnBudget - requestedSpawns) {
+            requestedSpawns++;
+        }
+        int spawnSlots = Math.min(requestedSpawns, Math.max(0, MAX_SPD_MOBS_PER_CHUNK - spdMobCount));
+        for (int spawned = 0; spawned < spawnSlots; spawned++) {
+            if (spawnFogMob(level, zone)) {
+                spdMobCount++;
+            }
+        }
+    }
+
+    private static int countSpdMobs(ServerLevel level, FogZone zone) {
+        int minX = zone.chunkX() << 4;
+        int minZ = zone.chunkZ() << 4;
         AABB bounds = new AABB(
                 minX,
                 level.getMinBuildHeight(),
@@ -178,17 +204,7 @@ public final class FogZoneEvents {
                 minX + 16.0D,
                 level.getMaxBuildHeight(),
                 minZ + 16.0D);
-        int spdMobCount = level.getEntitiesOfClass(Mob.class, bounds, SpdPrey::isSpdEntity).size();
-        int spawnSlots = Math.min(SPAWNS_PER_INTERVAL, MAX_SPD_MOBS_PER_CHUNK - spdMobCount);
-        float spawnRate = SpdDifficultyState.current().spawnRateMultiplier();
-        for (int spawned = 0; spawned < spawnSlots; spawned++) {
-            if (spawnRate < 1.0F && level.random.nextFloat() >= spawnRate) {
-                continue;
-            }
-            if (spawnFogMob(level, zone)) {
-                spdMobCount++;
-            }
-        }
+        return level.getEntitiesOfClass(Mob.class, bounds, SpdPrey::isSpdEntity).size();
     }
 
     private static boolean spawnFogMob(ServerLevel level, FogZone zone) {

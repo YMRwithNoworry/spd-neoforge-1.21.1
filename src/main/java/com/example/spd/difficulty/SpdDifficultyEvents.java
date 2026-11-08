@@ -2,6 +2,8 @@ package com.example.spd.difficulty;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.fog.FogZoneEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -131,8 +133,12 @@ public final class SpdDifficultyEvents {
         double z = mob.getZ();
         float yaw = mob.getYRot();
         var type = mob.getType();
+        BlockPos spawnPos = BlockPos.containing(x, y, z);
         server.execute(() -> {
             for (int i = 0; i < extraCount; i++) {
+                if (FogZoneEvents.isSpawnCapReached(level, spawnPos)) {
+                    break;
+                }
                 Entity created = type.create(level);
                 if (!(created instanceof Mob copy)) {
                     continue;
