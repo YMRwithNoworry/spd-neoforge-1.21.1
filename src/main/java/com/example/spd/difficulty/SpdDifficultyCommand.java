@@ -83,7 +83,7 @@ public final class SpdDifficultyCommand {
         return SpdDifficulty.values().length;
     }
 
-    /** 改档：写盘 + 换算已加载怪物的属性 + 广播。 */
+    /** 改档：更新世界规则、缩放已加载怪物属性并广播。 */
     private static int set(CommandContext<CommandSourceStack> ctx, String raw) {
         SpdDifficulty difficulty = SpdDifficulty.byId(raw);
         if (difficulty == null) {
@@ -94,8 +94,6 @@ public final class SpdDifficultyCommand {
         MinecraftServer server = ctx.getSource().getServer();
         ServerLevel overworld = server.overworld();
         boolean changed = SpdDifficultyState.set(overworld, difficulty);
-        // 已经刷出来的怪也要跟着变，否则「改完难度还得等它们重新加载区块」。
-        SpdDifficultyEvents.rescaleLoadedMobs(server);
 
         Component message = Component.literal("SPD 难度已设为：" + difficulty.chineseName()
                 + (changed ? " —— " + numbers(difficulty) : "（本来就是这一档）"));

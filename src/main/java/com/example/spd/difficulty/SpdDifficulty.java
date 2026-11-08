@@ -1,15 +1,12 @@
 package com.example.spd.difficulty;
 
-import net.minecraft.network.chat.Component;
-
 /**
  * SPD 模组自身的世界难度，与 MC 原版的和平 / 简单 / 普通 / 困难<b>无关</b>。
  *
  * <p>五档的全部数值都写在这一个枚举里，是「这模组有多难」的唯一真相来源。<b>普通档刻意等于本功能
  * 落地前的源码数值</b>，所以已有存档与既有平衡不受影响；另外四档都以它为基准整体缩放。</p>
  *
- * <p>档位是<b>按世界存</b>的：建世界时在「游戏」页签里选，之后由 {@code /spd difficulty set} 改，
- * 存在主世界的存档数据里（见 {@link SpdDifficultyState}）。</p>
+ * <p>档位按世界保存于 {@code spdDifficulty} 游戏规则；旧版本的私有存档值会在首次加载时迁移。</p>
  *
  * <p>各档目前接在五处，消费点见 {@link SpdDifficultyEvents} 与各调用处：</p>
  * <ul>
@@ -68,14 +65,13 @@ public enum SpdDifficulty {
             64, 0.8F, 1,
             200, 10, 8);
 
-    /** 存档与命令里用的 id，同时也是语言文件里的后缀（{@code spd.difficulty.<id>}）。 */
+    /** Stable textual ID used by commands and retained for legacy save migration. */
     private final String id;
 
     /**
      * 中文名，<b>只用于命令解析与补全</b>。
      *
-     * <p>界面上显示的名字走 {@link #displayName()}（语言文件），所以这里必须单独存一份：专用服务器
-     * 上没有客户端语言文件，{@code Component.getString()} 只会返回翻译键，拿它做解析必然失败。</p>
+     * 中文名仅用于命令解析与补全；不用翻译结果解析，避免专用服务器缺少客户端语言包时失效。
      */
     private final String chineseName;
 
@@ -147,14 +143,27 @@ public enum SpdDifficulty {
         return this.chineseName;
     }
 
-    /** 界面上显示的名字，走语言文件 {@code spd.difficulty.<id>}。 */
-    public Component displayName() {
-        return Component.translatable("spd.difficulty." + this.id);
+    /** Stable integer stored in the {@code spdDifficulty} game rule. */
+    public int gameRuleValue() {
+        return switch (this) {
+            case VERY_EASY -> 0;
+            case EASY -> 1;
+            case NORMAL -> 2;
+            case HARD -> 3;
+            case INHUMAN -> 4;
+        };
     }
 
-    /** 一句话说明，用作建世界界面里按钮的提示与 {@code /spd difficulty list} 的注解。 */
-    public Component info() {
-        return Component.translatable("spd.difficulty." + this.id + ".info");
+    /** Resolves a game-rule integer; invalid values return {@code null}. */
+    public static SpdDifficulty byGameRuleValue(int value) {
+        return switch (value) {
+            case 0 -> VERY_EASY;
+            case 1 -> EASY;
+            case 2 -> NORMAL;
+            case 3 -> HARD;
+            case 4 -> INHUMAN;
+            default -> null;
+        };
     }
 
     public double mobHealthMultiplier() {

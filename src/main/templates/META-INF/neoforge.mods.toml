@@ -49,11 +49,6 @@ description='''
 A NeoForge mod for Minecraft 1.21.1.
 '''
 
-# The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
-# 本模组只用了一个 mixin：给建世界界面的「游戏」页签补一行「SPD 难度」选项
-#（原版没给模组留扩展点，GameTab 是包内私有的内部类）。配置里的 "client" 列表保证它不会上专用服务器。
-[[mixins]]
-config="${mod_id}.mixins.json"
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg

@@ -23,8 +23,9 @@
 /give @s spd:<物品或方块 ID>
 /summon spd:<实体 ID>
 /effect give @s spd:<效果 ID>
-/spd difficulty            # 查看当前 SPD 难度
-/spd difficulty set <档位>  # 改难度（需要权限等级 2）
+/spd difficulty             # 查看当前 SPD 难度
+/gamerule spdDifficulty 2   # 设置 SPD 难度（0 超简单，1 有点简单，2 普通，3 有点难，4 最难）
+/spd difficulty set <档位> # 兼容命令改难度（需要权限等级 2）
 /spd weather               # 查看血雨天气状态
 /spd weather bloodrain [秒] # 立刻下一场血雨（需要权限等级 2）
 /spd weather clear         # 停掉血雨（需要权限等级 2）
@@ -36,11 +37,11 @@
 ## SPD 难度（模组自己的难度）
 
 这是**本模组**的难度，和原版的和平 / 简单 / 普通 / 困难**没有关系**：原版难度管的是怪物生成与饥饿，这里管的是「感染有多凶」。
-难度是**按世界**存的（写在世界存档里），换存档就换难度。
+难度按世界保存在原版游戏规则 `spdDifficulty`（`level.dat`）中，换存档就换难度。旧版本的私有难度数据会在首次加载时迁移。
 
-**建世界时选**：「创建新的世界 → 游戏」页签里，原版难度下面多了一行「SPD 难度」，五档循环切换，鼠标悬停有说明。
+**游戏内调整**：有权限的玩家可用 `/gamerule spdDifficulty <0–4>` 实时改档，也可在原版游戏规则界面编辑该规则。数值对应：0 超简单、1 有点简单、2 普通、3 有点难、4 这他妈是给人玩的吗。原“创建世界 → 游戏”页签中的自定义 SPD 按钮已移除。
 
-**进游戏后改**：`/spd difficulty set <id 或中文名>`（需要作弊 / OP），改完立刻生效 —— 连已经刷出来的怪都会当场换算属性。没权限的玩家也能用 `/spd difficulty` 与 `/spd difficulty list` 查看。
+`/spd difficulty set <id 或中文名>` 保留为兼容命令（需要作弊 / OP），改完即时生效；`/spd difficulty` 与 `/spd difficulty list` 可查看档位和效果。
 
 | 档位 | id | 怪物生命 | 怪物攻击 | 自然生成率 | 转化上限 | 融合概率 / 进化所需次数 | 对视处决时长 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -50,7 +51,7 @@
 | 有点难 | `hard` | ×1.4 | ×1.5 | ×1 | 32 | 50% / 2 次 | 7 秒 |
 | 这他妈是给人玩的吗 | `inhuman` | ×2.5 | ×2.5 | ×2 | 64 | 80% / 1 次 | 10 秒 |
 
-- **普通档就是本模组原本的数值**：老存档、老平衡完全不受影响，第一次装本模组打开旧存档也会落在普通档。
+- 默认值 `2` 为普通档；包含旧版 `data/spd_difficulty.dat` 的世界会在升级时迁移原档位，其他旧存档继续使用普通档。
 - 「怪物生命 / 攻击」作用于全部 `spd` 命名空间下的怪物，**包含觉醒态**；改档时场上已有的怪会一起换算。
 - 「自然生成率」只作用于**自然生成**：刷怪蛋、刷怪笼、`/summon`、繁殖都不受影响，摆场景不会被难度干扰。
 - 「转化上限」是「模组怪击杀模组外生物、尸体里额外长出一只感染生物」这一条的封顶数量（尸体周围 32 格内已经有几只**转化产物**），**超简单档为「关」**，即整条转化链停摆。只数转化产物（打了 `spd_converted` 标签的那些），自然刷出来的怪不算 —— 详见《感染与生态机制 · 击杀转化：感染怎么扩散》。
@@ -1070,7 +1071,7 @@ spd:infectious_materials
 
 ## 技术说明
 
-- **SPD 难度系统**（见《SPD 难度》）：难度本身是 `difficulty/SpdDifficulty` 一个枚举，五档的九个数值全写在那里，是唯一真相来源；存档写在主世界的 `data/spd_difficulty.dat`（`difficulty/SpdDifficultyState`，普通档 = 加难度之前的源码数值，所以旧存档不受影响）。消费点在 `difficulty/SpdDifficultyEvents`（怪物属性缩放 / 自然生成率 / 建世界接管档位）与怨骸转化、爬噬者融合、怨骸末影对视三处。**建世界界面那一行是唯一一处 mixin**：原版没给模组留扩展点，`CreateWorldScreen$GameTab` 是包内私有的内部类，只能在它构造完成时自己加一行（`client/mixin/*`，配置里只登记在 `client` 列表，专用服务器不加载；布局字段在父类上，所以另有一个 `GridLayoutTabAccessor` 接口 mixin）。客户端选的档位通过 `difficulty/SpdDifficultySetup` 这个静态交接棒传给服务端，并且只有「存档里本来没有难度数据 **且** 原版触发 `CreateSpawnPosition`（只在新世界）」时才消费，因此读旧存档永远不会被误改。
+- **SPD 难度系统**（见《SPD 难度》）：五档参数由 `difficulty/SpdDifficulty` 提供；当前档位保存于主世界 `level.dat` 的 `spdDifficulty` 游戏规则。`difficulty/SpdDifficultyState` 仅负责把旧版 `data/spd_difficulty.dat` 的值迁移一次。规则变更经 `difficulty/SpdDifficultyGameRules` 更新缓存并重算已加载怪物属性；其余效果由 `difficulty/SpdDifficultyEvents`、怨骸转化、爬噬者融合与怨骸末影对视逻辑读取。难度可用 `/gamerule spdDifficulty <0–4>` 调整；已移除创建世界页签的自定义难度按钮及相关客户端 mixin.
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
 - **Photon2**：当前仅为怨骸末影红眼提供固定尺寸的循环粒子效果；技能演出、血雨雨幕与屏幕后处理仍使用原版粒子、音效或不提供视觉层。Photon2 只用于客户端，通用实体通过调度桥接到客户端实现，专用服务器不链接 Photon 客户端类。
 - **particle_core 兼容性**：此前曾与 Photon2 存在 `Particle.level` / `realLevel` 字段冲突；当前 Photon2 仅用于红眼效果，仍需在玩家实际模组组合中验证兼容性。

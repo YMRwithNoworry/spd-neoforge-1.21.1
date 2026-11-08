@@ -220,15 +220,6 @@
   "advancements.spd.hatred_chain.description": "恨会传染，而且不需要理由。",
   "advancements.spd.five_grudges.title": "怨念缠身",
   "advancements.spd.five_grudges.description": "你已经分不清哪些恨是它的，哪些恨是你的。",
-  "spd.difficulty.option": "SPD 难度",
-  "spd.difficulty.very_easy": "超简单",
-  "spd.difficulty.very_easy.info": "感染生物只有六成血、一半攻击，刷得也稀。尸体里不会再长出怨骸爬噬者，融合难得几乎看不见，盯它三秒就动手。",
-  "spd.difficulty.easy": "有点简单",
-  "spd.difficulty.easy.info": "感染生物八成血、七五成攻击，刷得稀一些。转化上限降到 8，融合更慢，盯满四秒才动手。",
-  "spd.difficulty.normal": "普通",
-  "spd.difficulty.normal.info": "与本模组原本的数值完全一致。盯满五秒对视即处决。",
-  "spd.difficulty.hard": "有点难",
-  "spd.difficulty.hard.info": "感染生物 1.4 倍血、1.5 倍攻击，转化上限 32。融合更频繁、融两次就进化，盯满七秒才动手。",
-  "spd.difficulty.inhuman": "这他妈是给人玩的吗",
-  "spd.difficulty.inhuman.info": "感染生物 2.5 倍血、2.5 倍攻击，自然生成翻倍。转化上限 64，融合一次就进化，盯满十秒才动手——而侵蚀从半秒后就开始了。"
+  "gamerule.spdDifficulty": "SPD 难度（0=超简单，1=有点简单，2=普通，3=有点难，4=这他妈是给人玩的吗）",
+  "gamerule.spdDifficulty.description": "设置 SPD 感染难度：0 超简单，1 有点简单，2 普通，3 有点难，4 这他妈是给人玩的吗。"
 }

@@ -22,36 +22,14 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /**
- * 难度系统的开发期自检。<b>传了系统属性 {@code spd.difficulty.selfTest=true} 才会执行</b>，
- * 平时这个类里没有任何代码会被调用（和 {@code VfxAssetValidator}、{@code SkillVfxSelfTest} 一个套路）。
- *
- * <p>验证的是四条链路，全部打 {@code [难度自检]} 前缀写进日志：</p>
- * <ol>
- *   <li><b>建世界交接棒</b>：启动前先 {@link SpdDifficultySetup#arm} 一个非默认档，若这次跑的是
- *       全新存档，世界难度就应该是它 —— 这证明「建世界界面里选的档位真的被写进了新世界」；</li>
- *   <li><b>命令</b>：{@code /spd difficulty list} 与 {@code set} 走的是真实 Brigadier 分发；</li>
- *   <li><b>属性缩放</b>：现场召唤一只 {@code spd:mold_zombie}，逐档改难度并打印它的生命上限 ——
- *       改档时已经站在场上的怪也要立刻跟着变；</li>
- *   <li><b>存档</b>：结束时把难度写回默认档，确认 {@link SpdDifficultyState} 与存档数据一致。</li>
- * </ol>
- *
- * <p>跑法：{@code ./gradlew.bat runServer -PdifficultySelfTest}（全新存档才有第 1 条的可判定结论，
- * 见 {@code build.gradle} 里的说明）。</p>
+ * Development self-test for the SPD difficulty game rule and its gameplay effects.
+ * Runs only when {@code spd.difficulty.selfTest=true} is set.
  */
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class SpdDifficultySelfTest {
-
-    /** 开关：只有显式传 {@code -Dspd.difficulty.selfTest=true} 才跑（客户端自检读的是同一个属性）。 */
     public static final String PROPERTY = "spd.difficulty.selfTest";
-
     private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty(PROPERTY, "false"));
-
-    /** 自检里故意挑一个非默认档，这样「交接棒生效」与「退回默认档」才能区分开。 */
-    private static final SpdDifficulty ARM_FOR_TEST = SpdDifficulty.VERY_EASY;
-
-    /** 自检用实体标记，结束时按它清场。 */
     private static final String TAG = "spd_difficulty_selftest";
-
     private static boolean ran;
 
     private SpdDifficultySelfTest() {
@@ -62,11 +40,8 @@ public final class SpdDifficultySelfTest {
         if (!ENABLED) {
             return;
         }
-        // 必须在任何世界加载之前把交接棒放好：新世界是在 LevelEvent.Load 之后紧接着被
-        // CreateSpawnPosition 定档的，晚了就来不及。
-        SpdDifficultySetup.arm(ARM_FOR_TEST);
         NeoForge.EVENT_BUS.addListener(SpdDifficultySelfTest::onServerStarted);
-        Spd.LOGGER.info("[难度自检] 已开启，交接棒预置为 {}（仅全新存档会用它）", ARM_FOR_TEST.chineseName());
+        Spd.LOGGER.info("[难度自检] 已开启，将验证游戏规则与难度效果");
     }
 
     private static void onServerStarted(ServerStartedEvent event) {
@@ -84,49 +59,38 @@ public final class SpdDifficultySelfTest {
     }
 
     private static void runChecks(MinecraftServer server, CommandSourceStack source) {
-        // 1) 三种存档形态各验一条：
-        //    新世界 → 难度应当就是启动前 arm 的那一档（建世界界面选的档位真的生效了）；
-        //    有数据的旧存档 → 读回来的应当是上一轮写进去的档位（难度真的存下来了）；
-        //    没数据的旧存档（装了本模组之前就存在）→ 默认档，绝不乱改老存档。
         SpdDifficulty startup = SpdDifficultyState.current();
-        if (SpdDifficultyEvents.wasNewWorldThisSession()) {
-            Spd.LOGGER.info("[难度自检] {} 新世界启动难度 = {}（期望建世界交接棒里的 {}）",
-                    startup == ARM_FOR_TEST ? "PASS" : "FAIL",
-                    startup.chineseName(), ARM_FOR_TEST.chineseName());
-        } else if (SpdDifficultyState.hadDataOnLoad()) {
-            Spd.LOGGER.info("[难度自检] INFO 旧存档启动难度 = {}（从存档读回，期望 = 上一轮收尾写入的档位）",
-                    startup.chineseName());
-        } else {
-            Spd.LOGGER.info("[难度自检] {} 无难度数据的旧存档读到 {}（期望默认档 {}）",
-                    startup == SpdDifficulty.defaultDifficulty() ? "PASS" : "FAIL",
-                    startup.chineseName(), SpdDifficulty.defaultDifficulty().chineseName());
-        }
+        int storedValue = server.overworld().getGameRules().getInt(SpdDifficultyGameRules.SPD_DIFFICULTY);
+        SpdDifficulty stored = SpdDifficulty.byGameRuleValue(storedValue);
+        Spd.LOGGER.info("[难度自检] {} 启动缓存={}，游戏规则={}，旧存档数据={}",
+                stored == startup ? "PASS" : "FAIL", startup.id(), storedValue, SpdDifficultyState.hadDataOnLoad());
 
-        // 2) 命令：list / set 走真实分发。
         exec(server, source, "spd difficulty list");
 
-        // 3) 属性缩放：先从最难档开始召唤，再逐档改，看同一只怪的上限有没有跟着动。
-        exec(server, source, "spd difficulty set " + SpdDifficulty.INHUMAN.id());
+        exec(server, source, "gamerule spdDifficulty 99");
+        boolean invalidValueReset = server.overworld().getGameRules().getInt(SpdDifficultyGameRules.SPD_DIFFICULTY)
+                == SpdDifficulty.defaultDifficulty().gameRuleValue()
+                && SpdDifficultyState.current() == SpdDifficulty.defaultDifficulty();
+        Spd.LOGGER.info("[难度自检] {} 超出范围的游戏规则值回退到普通档", invalidValueReset ? "PASS" : "FAIL");
+
+        exec(server, source, "gamerule spdDifficulty " + SpdDifficulty.INHUMAN.gameRuleValue());
+        boolean gameruleApplied = SpdDifficultyState.current() == SpdDifficulty.INHUMAN;
         exec(server, source, "summon spd:mold_zombie ~ ~ ~ {Tags:[\"" + TAG + "\"],PersistenceRequired:1b}");
-        logMobAttributes(server, "召唤后（" + SpdDifficultyState.current().chineseName() + "）");
+        logMobAttributes(server, "游戏规则设为最难档后");
+        Spd.LOGGER.info("[难度自检] {} 游戏规则变更即时更新难度缓存", gameruleApplied ? "PASS" : "FAIL");
 
-        exec(server, source, "spd difficulty set " + SpdDifficulty.VERY_EASY.id());
-        logMobAttributes(server, "改档后（" + SpdDifficultyState.current().chineseName() + "）");
-
+        exec(server, source, "gamerule spdDifficulty " + SpdDifficulty.VERY_EASY.gameRuleValue());
+        boolean lowerDifficultyApplied = SpdDifficultyState.current() == SpdDifficulty.VERY_EASY;
+        logMobAttributes(server, "游戏规则改为超简单后（检查场上怪物是否同步缩放）");
+        Spd.LOGGER.info("[难度自检] {} 游戏规则改档即时生效", lowerDifficultyApplied ? "PASS" : "FAIL");
         exec(server, source, "spd difficulty get");
 
-        // 4) 自然生成率：走原版自然生成用的同一条事件通道，看两个方向都真的生效。
         checkSpawnRate(server, source);
 
-        // 5) 收尾：回到启动时的档位，清掉自检实体。
-        //    刻意还原成「启动档」而不是硬写默认档：这样下一次拿同一个存档启动时，
-        //    「难度有没有真的写进存档」才验证得了（期望读到本次的启动档）。
         exec(server, source, "kill @e[tag=" + TAG + "]");
-        exec(server, source, "spd difficulty set " + startup.id());
-        // 强制落盘：存档数据是懒写的，自检经常是被外部直接杀进程结束的，
-        // 不显式存一次，「难度有没有真的写进存档」这条就无从验证下一轮。
+        exec(server, source, "gamerule spdDifficulty " + startup.gameRuleValue());
         server.saveEverything(true, true, true);
-        Spd.LOGGER.info("[难度自检] 结束（难度已还原为启动档 {}，存档数据已强制落盘）", startup.chineseName());
+        Spd.LOGGER.info("[难度自检] 结束（难度已还原为启动档 {}，游戏规则已强制落盘）", startup.chineseName());
     }
 
     /**
@@ -210,19 +174,6 @@ public final class SpdDifficultySelfTest {
         return mob;
     }
 
-    /** 在控制台位置召唤一只带自检标记的怨骸僵尸，返回它（找不到就返回 null）。 */
-    @Nullable
-    private static Mob summonTagged(MinecraftServer server, CommandSourceStack source) {
-        exec(server, source, "summon spd:mold_zombie ~ ~ ~ {Tags:[\"" + TAG + "\"],PersistenceRequired:1b}");
-        for (ServerLevel level : server.getAllLevels()) {
-            for (Entity entity : level.getAllEntities()) {
-                if (entity instanceof Mob mob && mob.getTags().contains(TAG)) {
-                    return mob;
-                }
-            }
-        }
-        return null;
-    }
 
     /**
      * 数一数某个位置附近有几只<b>活着</b>的怨骸僵尸（补生成的那只没有标记，所以按类型数）。

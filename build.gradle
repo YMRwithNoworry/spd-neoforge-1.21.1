@@ -81,11 +81,6 @@ neoForge {
                     programArgument project.property('clientWorld')
                 }
             }
-            // 开发期用：难度系统自检（见 difficulty/SpdDifficultySelfTest 与 client/SpdDifficultyClientSelfTest）。
-            // 客户端这一侧会自动打开一次建世界界面，检查「SPD 难度」按钮在不在、点击后交接棒有没有跟着变。
-            if (project.hasProperty('difficultySelfTest')) {
-                systemProperty 'spd.difficulty.selfTest', 'true'
-            }
         }
 
         server {
@@ -98,8 +93,8 @@ neoForge {
                 programArgument '--port'
                 programArgument project.property('serverPort')
             }
-            // 开发期用：难度系统自检。会预置一个非默认档再启动，因此**只有全新存档**才能判定
-            // 「建世界选的档位生效了」这一条。
+            // Development self-test for the game-rule difficulty controls and live mob scaling.
+            // It exercises the native /gamerule command and restores the startup rule afterward.
             if (project.hasProperty('difficultySelfTest')) {
                 systemProperty 'spd.difficulty.selfTest', 'true'
             }

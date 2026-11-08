@@ -33,6 +33,7 @@ import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
 import com.example.spd.effect.WorshipEffect;
+import com.example.spd.difficulty.SpdDifficultyGameRules;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
@@ -854,6 +855,7 @@ public final class Spd {
                     .build());
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
+        SpdDifficultyGameRules.register();
         BLOCKS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
