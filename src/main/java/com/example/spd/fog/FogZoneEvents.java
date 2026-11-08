@@ -150,6 +150,19 @@ public final class FogZoneEvents {
                 new FogChunkPayload(level.dimension().location(), selected.chunkX(), selected.chunkZ()));
     }
 
+    public static void summonFog(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        int chunkX = player.getBlockX() >> 4;
+        int chunkZ = player.getBlockZ() >> 4;
+        FogZone selected = new FogZone(level.dimension(), chunkX, chunkZ);
+        removePlayerZone(player.getUUID());
+        PLAYER_ZONES.put(player.getUUID(), selected);
+        ACTIVE_ZONES.merge(selected, 1, Integer::sum);
+        PacketDistributor.sendToPlayer(
+                player,
+                new FogChunkPayload(level.dimension().location(), selected.chunkX(), selected.chunkZ()));
+    }
+
     private static void removePlayerZone(UUID playerId) {
         FogZone previous = PLAYER_ZONES.remove(playerId);
         if (previous == null) {
