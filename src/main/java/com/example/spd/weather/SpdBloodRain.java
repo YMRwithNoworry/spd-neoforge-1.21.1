@@ -167,6 +167,7 @@ public final class SpdBloodRain {
         remainingTicks = Math.max(20, ticks);
         // 自检按"这一场"统计催长次数，所以每次开始都清零。
         BloodRainGrowth.resetCounter();
+        BloodRainGameplay.enforceWorship(server);
         nextResyncTicks = RESYNC_INTERVAL_TICKS;
         totalEvents++;
         broadcast(server, true);

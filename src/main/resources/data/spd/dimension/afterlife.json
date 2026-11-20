@@ -1,0 +1,18 @@
+{
+  "type": "spd:afterlife",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "spd:afterlife",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:barrier",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

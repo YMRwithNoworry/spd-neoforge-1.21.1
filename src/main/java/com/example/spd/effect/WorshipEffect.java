@@ -13,9 +13,15 @@ public final class WorshipEffect extends MobEffect {
     @Override
     public boolean applyEffectTick(net.minecraft.world.entity.LivingEntity entity, int amplifier) {
         if (entity instanceof Mob mob) {
-            mob.setTarget(null);
-            mob.getNavigation().stop();
-            mob.setDeltaMovement(0.0D, mob.getDeltaMovement().y, 0.0D);
+            if (mob.getTarget() != null) {
+                mob.setTarget(null);
+            }
+            if (!mob.getNavigation().isDone()) {
+                mob.getNavigation().stop();
+            }
+            if (mob.getDeltaMovement().x != 0.0D || mob.getDeltaMovement().z != 0.0D) {
+                mob.setDeltaMovement(0.0D, mob.getDeltaMovement().y, 0.0D);
+            }
         }
         return true;
     }

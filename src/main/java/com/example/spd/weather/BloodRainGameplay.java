@@ -3,33 +3,40 @@ package com.example.spd.weather;
 import com.example.spd.Spd;
 import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.ai.SpdPrey;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import org.joml.Vector3f;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /** 血雨的服务端玩法：膜拜冻结、湿地血手和玩家攻击反伤。 */
+@EventBusSubscriber(modid = Spd.MOD_ID)
 public final class BloodRainGameplay {
+    private static final int WORSHIP_REFRESH_INTERVAL_TICKS = 20;
+    private static final int WORSHIP_EFFECT_DURATION_TICKS = 40;
     private static final int HAND_CHECK_INTERVAL = 20;
     private static final int HAND_COOLDOWN = 80;
     private static final float HAND_CHANCE = 0.10F;
     private static final Map<UUID, Integer> HAND_COOLDOWNS = new HashMap<>();
+    private static final Set<Mob> WORSHIP_MOBS = Collections.newSetFromMap(new WeakHashMap<>());
 
     private BloodRainGameplay() {
     }
@@ -38,37 +45,87 @@ public final class BloodRainGameplay {
         if (server.overworld() == null) {
             return;
         }
-        enforceWorship(server);
+        if (server.getTickCount() % WORSHIP_REFRESH_INTERVAL_TICKS == 0) {
+            refreshTrackedWorship();
+        }
         if (server.overworld().getGameTime() % HAND_CHECK_INTERVAL == 0L) {
             tickHands(server);
         }
     }
 
-    /** 所有 SPD 生物都获得膜拜效果，并在效果期间停止导航、目标与 AI。 */
+    /** 扫描一次以初始化；后续维护只访问已登记的模组怪。 */
     public static void enforceWorship(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof Mob mob && SpdPrey.isSpdEntity(mob)) {
-                    mob.addEffect(new MobEffectInstance(Spd.WORSHIP, 40, 0, false, true, true));
-                    mob.setTarget(null);
-                    mob.getNavigation().stop();
-                    mob.setNoAi(true);
-                    mob.setDeltaMovement(0.0D, mob.getDeltaMovement().y, 0.0D);
+                    WORSHIP_MOBS.add(mob);
+                    maintainWorship(mob);
                 }
             }
         }
     }
 
+    private static void refreshTrackedWorship() {
+        Iterator<Mob> iterator = WORSHIP_MOBS.iterator();
+        while (iterator.hasNext()) {
+            Mob mob = iterator.next();
+            if (mob.isRemoved()) {
+                iterator.remove();
+                continue;
+            }
+            maintainWorship(mob);
+        }
+    }
+
+    private static void maintainWorship(Mob mob) {
+        MobEffectInstance effect = mob.getEffect(Spd.WORSHIP);
+        if (effect == null || effect.getDuration() <= WORSHIP_REFRESH_INTERVAL_TICKS + 1) {
+            mob.addEffect(new MobEffectInstance(
+                    Spd.WORSHIP, WORSHIP_EFFECT_DURATION_TICKS, 0, false, true, true));
+        }
+        if (!mob.isNoAi()) {
+            mob.setNoAi(true);
+        }
+        if (mob.getTarget() != null) {
+            mob.setTarget(null);
+        }
+        if (!mob.getNavigation().isDone()) {
+            mob.getNavigation().stop();
+        }
+        if (mob.getDeltaMovement().x != 0.0D || mob.getDeltaMovement().z != 0.0D) {
+            mob.setDeltaMovement(0.0D, mob.getDeltaMovement().y, 0.0D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!SpdBloodRain.isActive()
+                || event.getLevel().isClientSide()
+                || !(event.getEntity() instanceof Mob mob)
+                || !SpdPrey.isSpdEntity(mob)) {
+            return;
+        }
+        WORSHIP_MOBS.add(mob);
+        maintainWorship(mob);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        clearWorship(event.getServer());
+    }
+
     /** 停雨时恢复实体原有的正常行动，并清掉天气效果。 */
     public static void clearWorship(MinecraftServer server) {
-        for (ServerLevel level : server.getAllLevels()) {
-            for (Entity entity : level.getAllEntities()) {
-                if (entity instanceof Mob mob && SpdPrey.isSpdEntity(mob)) {
-                    mob.removeEffect(Spd.WORSHIP);
-                    mob.setNoAi(false);
-                }
+        for (Mob mob : WORSHIP_MOBS) {
+            if (mob.isRemoved()) {
+                continue;
+            }
+            mob.removeEffect(Spd.WORSHIP);
+            if (mob.isNoAi()) {
+                mob.setNoAi(false);
             }
         }
+        WORSHIP_MOBS.clear();
         HAND_COOLDOWNS.clear();
     }
 

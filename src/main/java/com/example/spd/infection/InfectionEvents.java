@@ -23,7 +23,7 @@ public final class InfectionEvents {
     public static void onLivingTick(EntityTickEvent.Post event) {
         Entity ticked = event.getEntity();
         if (!(ticked instanceof LivingEntity entity)) return;
-        if (entity.level().isClientSide || entity.tickCount % 200 != 0
+        if (entity.level().isClientSide || (entity.tickCount + entity.getId()) % 200 != 0
                 || !(entity.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
         int exposure = EntityInfectionState.decay(entity, now);
@@ -35,13 +35,15 @@ public final class InfectionEvents {
         if (entity instanceof Mob mob && mob instanceof Monster && exposure >= 60) {
             UUID remembered = EntityInfectionState.strongestRecentTarget(mob, now);
             Entity candidate = remembered == null ? null : level.getEntity(remembered);
-            if (candidate instanceof LivingEntity target && target.isAlive()
-                    && mob.distanceToSqr(target) <= Math.pow(mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE), 2)
-                    && mob.getSensing().hasLineOfSight(target)) {
-                mob.setTarget(target);
+            if (candidate instanceof LivingEntity target && target.isAlive()) {
+                double followRange = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+                if (mob.distanceToSqr(target) <= followRange * followRange
+                        && mob.getSensing().hasLineOfSight(target)) {
+                    mob.setTarget(target);
+                }
             }
         }
-        if (exposure >= 40 && entity.tickCount % 400 == 0) {
+        if (exposure >= 40 && (entity.tickCount + entity.getId()) % 400 == 0) {
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
                     entity.getX(), entity.getY() + entity.getBbHeight() * 0.6D, entity.getZ(),
                     2, 0.18D, 0.2D, 0.18D, 0.01D);

@@ -23,7 +23,7 @@ public final class WorldInfectionData extends SavedData {
     private static final String TAG_SCHEMA = "Schema";
     private int stage = InfectionStage.SILENT_DEPOSIT.level();
     private final EnumSet<InfectionEvidence> evidence = EnumSet.noneOf(InfectionEvidence.class);
-    private final Map<String, RegionRecord> regions = new HashMap<>();
+    private final Map<InfectionRegionKey, RegionRecord> regions = new HashMap<>();
     private final Set<String> surveyedRegions = new HashSet<>();
     private final Set<String> biomeSamples = new HashSet<>();
 
@@ -47,7 +47,7 @@ public final class WorldInfectionData extends SavedData {
         for (int i = 0; i < regionTag.size() && data.regions.size() < MAX_REGIONS; i++) {
             CompoundTag item = regionTag.getCompound(i);
             InfectionRegionKey key = InfectionRegionKey.decode(item.getString("Key"));
-            if (key != null) data.regions.put(key.encode(), new RegionRecord(
+            if (key != null) data.regions.put(key, new RegionRecord(
                     Math.max(0, Math.min(100, item.getInt("Pressure"))),
                     Math.max(0, item.getInt("Nodes")), Math.max(0L, item.getLong("LastActive"))));
         }
@@ -69,7 +69,7 @@ public final class WorldInfectionData extends SavedData {
     public int observedBiomeCount() { return biomeSamples.size(); }
 
     public int pressure(ServerLevel level, BlockPos pos) {
-        RegionRecord record = regions.get(InfectionRegionKey.at(level, pos).encode());
+        RegionRecord record = regions.get(InfectionRegionKey.at(level, pos));
         return record == null ? 0 : record.pressure;
     }
 
@@ -78,7 +78,7 @@ public final class WorldInfectionData extends SavedData {
     }
 
     public InfectionEcology ecology(ServerLevel level, BlockPos pos) {
-        RegionRecord record = regions.get(InfectionRegionKey.at(level, pos).encode());
+        RegionRecord record = regions.get(InfectionRegionKey.at(level, pos));
         return record == null ? InfectionEcology.TRACE : InfectionEcology.from(record.pressure, record.nodes);
     }
 
@@ -110,7 +110,7 @@ public final class WorldInfectionData extends SavedData {
         int old = region.pressure;
         region.pressure = Math.max(0, Math.min(100, old + delta));
         region.lastActive = level.getGameTime();
-        if (region.pressure == 0 && region.nodes == 0) regions.remove(key.encode());
+        if (region.pressure == 0 && region.nodes == 0) regions.remove(key);
         setDirty();
         if (delta > 0 && old < 70 && region.pressure >= 70) announceRegionalWarning(level, key, region);
         advance(level);
@@ -155,12 +155,12 @@ public final class WorldInfectionData extends SavedData {
 
     public void nodeRemoved(ServerLevel level, BlockPos pos, boolean suppressed) {
         InfectionRegionKey key = InfectionRegionKey.at(level, pos);
-        RegionRecord region = regions.get(key.encode());
+        RegionRecord region = regions.get(key);
         if (region != null) {
             region.nodes = Math.max(0, region.nodes - 1);
             region.pressure = Math.max(0, region.pressure - (suppressed ? 25 : 10));
             region.lastActive = level.getGameTime();
-            if (region.pressure == 0 && region.nodes == 0) regions.remove(key.encode());
+            if (region.pressure == 0 && region.nodes == 0) regions.remove(key);
         }
         if (suppressed) evidence.add(InfectionEvidence.NODE_SUPPRESSED);
         setDirty();
@@ -170,9 +170,9 @@ public final class WorldInfectionData extends SavedData {
     public int nearbyNodeCount(ServerLevel level, BlockPos pos, int radiusRegions) {
         InfectionRegionKey origin = InfectionRegionKey.at(level, pos);
         int count = 0;
-        for (Map.Entry<String, RegionRecord> entry : regions.entrySet()) {
-            InfectionRegionKey candidate = InfectionRegionKey.decode(entry.getKey());
-            if (candidate != null && candidate.dimension().equals(origin.dimension())
+        for (Map.Entry<InfectionRegionKey, RegionRecord> entry : regions.entrySet()) {
+            InfectionRegionKey candidate = entry.getKey();
+            if (candidate.dimension().equals(origin.dimension())
                     && Math.abs(candidate.x() - origin.x()) <= radiusRegions
                     && Math.abs(candidate.z() - origin.z()) <= radiusRegions) count += entry.getValue().nodes;
         }
@@ -255,19 +255,19 @@ public final class WorldInfectionData extends SavedData {
     }
 
     private RegionRecord region(InfectionRegionKey key, long now) {
-        RegionRecord existing = regions.get(key.encode());
+        RegionRecord existing = regions.get(key);
         if (existing != null) return existing;
         if (regions.size() >= MAX_REGIONS) {
-            String removable = regions.entrySet().stream()
+            InfectionRegionKey removable = regions.entrySet().stream()
                     .filter(entry -> entry.getValue().nodes == 0)
-                    .min(java.util.Comparator.comparingInt((Map.Entry<String, RegionRecord> e) -> e.getValue().pressure)
+                    .min(java.util.Comparator.comparingInt((Map.Entry<InfectionRegionKey, RegionRecord> e) -> e.getValue().pressure)
                             .thenComparingLong(e -> e.getValue().lastActive))
                     .map(Map.Entry::getKey).orElse(null);
             if (removable == null) return new RegionRecord(0, 0, now);
             regions.remove(removable);
         }
         RegionRecord created = new RegionRecord(0, 0, now);
-        regions.put(key.encode(), created);
+        regions.put(key, created);
         return created;
     }
 
@@ -279,9 +279,9 @@ public final class WorldInfectionData extends SavedData {
         for (InfectionEvidence item : evidence) evidenceTag.add(net.minecraft.nbt.StringTag.valueOf(item.name()));
         tag.put("Evidence", evidenceTag);
         ListTag regionTag = new ListTag();
-        for (Map.Entry<String, RegionRecord> entry : regions.entrySet()) {
+        for (Map.Entry<InfectionRegionKey, RegionRecord> entry : regions.entrySet()) {
             CompoundTag item = new CompoundTag();
-            item.putString("Key", entry.getKey());
+            item.putString("Key", entry.getKey().encode());
             item.putInt("Pressure", entry.getValue().pressure);
             item.putInt("Nodes", entry.getValue().nodes);
             item.putLong("LastActive", entry.getValue().lastActive);

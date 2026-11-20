@@ -174,11 +174,12 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private void tickProcessing() {
+        int previousProgress = progress;
+        int previousFuelTime = fuelTime;
         boolean canProcess = canProcess();
         if (fuelTime <= 0 && canProcess && getItem(FUEL_SLOT).is(Items.COAL)) {
             fuelTime = COAL_BURN_TIME;
             getItem(FUEL_SLOT).shrink(1);
-            setChanged();
         }
 
         if (canProcess && fuelTime > 0) {
@@ -194,7 +195,9 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (fuelTime > 0) {
             fuelTime--;
         }
-        setChanged();
+        if (progress != previousProgress || fuelTime != previousFuelTime) {
+            setChanged();
+        }
     }
 
     /**
@@ -208,19 +211,21 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
      * 反应釜会停下来等玩家取货——这是刻意的：宁可停，也不要悄悄吞掉产出。</p>
      */
     private boolean canProcess() {
-        int emptySlots = countEmptyOutputSlots();
-        if (emptySlots <= 0) {
+        ItemStack input = getItem(INPUT_SLOT);
+        if (input.isEmpty()) {
             return false;
         }
-        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
+        if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
             // 黯金沉泥没有主产物，整轮就是一次副产物掷骰，一个空槽足够。
-            return true;
+            return countEmptyOutputSlots(1) > 0;
         }
         ItemStack result = getProcessResult();
         if (result.isEmpty()) {
             return false;
         }
-        return canMergeInto(result) || emptySlots >= 2;
+        return canMergeInto(result)
+                ? countEmptyOutputSlots(1) > 0
+                : countEmptyOutputSlots(2) >= 2;
     }
 
     /**
@@ -273,12 +278,12 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         setChanged();
     }
 
-    /** 输出区里还剩几个空槽。 */
-    private int countEmptyOutputSlots() {
+    /** 输出区还剩几个空槽；只统计到当前判定所需的上限。 */
+    private int countEmptyOutputSlots(int limit) {
         int empty = 0;
         for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
-            if (getItem(slot).isEmpty()) {
-                empty++;
+            if (getItem(slot).isEmpty() && ++empty >= limit) {
+                return empty;
             }
         }
         return empty;
