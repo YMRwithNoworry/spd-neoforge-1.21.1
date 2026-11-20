@@ -15,7 +15,7 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float noise2(vec2 p) {
+float valueNoise(vec2 p) {
     vec2 cell = floor(p);
     vec2 local = fract(p);
     vec2 blend = local * local * (3.0 - 2.0 * local);
@@ -28,7 +28,7 @@ float cloudNoise(vec2 p) {
     float value = 0.0;
     float weight = 0.55;
     for (int octave = 0; octave < 2; octave++) {
-        value += noise2(p) * weight;
+        value += valueNoise(p) * weight;
         p = p * 2.02 + vec2(7.1, 3.7);
         weight *= 0.5;
     }
