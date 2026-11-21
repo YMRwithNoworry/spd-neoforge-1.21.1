@@ -63,7 +63,7 @@
   "item.spd.grudge_forged_pickaxe": "Grudge-Forged Pickaxe",
   "item.spd.grudge_forged_shovel": "Grudge-Forged Shovel",
   "item.spd.grudge_forged_sword": "Grudge-Forged Sword",
-  "item.spd.grudge_forged_sword.desc": "Striking a Grievewraith breaks its gaze and briefly disrupts teleporting",
+  "item.spd.grudge_forged_sword.desc": "Hold right-click for 1.5 seconds, then release to launch a ground-hugging fire tornado; striking a Grievewraith breaks its gaze and briefly disables teleporting.",
   "item.spd.grudge_bone_handle": "Grudge Bone Handle",
   "item.spd.mold_zombie_spawn_egg": "Mold Zombie Spawn Egg",
   "entity.spd.mold_zombie": "Mold Zombie",
@@ -226,5 +226,7 @@
   "advancements.spd.five_grudges.title": "Wreathed in Grudges",
   "advancements.spd.five_grudges.description": "You can no longer tell which grudges are its, and which are yours.",
   "gamerule.spdDifficulty": "SPD Difficulty (0=Super Easy, 1=A Bit Easy, 2=Normal, 3=A Bit Hard, 4=Is This Even Meant for Humans?)",
-  "gamerule.spdDifficulty.description": "Sets SPD's infection difficulty. Values: 0 Super Easy, 1 A Bit Easy, 2 Normal, 3 A Bit Hard, 4 Is This Even Meant for Humans?"
+  "gamerule.spdDifficulty.description": "Sets SPD's infection difficulty. Values: 0 Super Easy, 1 A Bit Easy, 2 Normal, 3 A Bit Hard, 4 Is This Even Meant for Humans?",
+  "death.attack.spd_fire_tornado": "%1$s was consumed by a flame tornado",
+  "death.attack.spd_fire_tornado.player": "%1$s was consumed by %2$s’s flame tornado"
 }

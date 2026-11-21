@@ -40,6 +40,7 @@ import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
+import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
@@ -599,6 +600,15 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
+            ENTITY_TYPES.register(
+                    "grudge_flame_tornado",
+                    () -> EntityType.Builder.<GrudgeFlameTornadoEntity>of(GrudgeFlameTornadoEntity::new, MobCategory.MISC)
+                            .sized(0.8F, 2.6F)
+                            .eyeHeight(0.05F)
+                            .clientTrackingRange(64)
+                            .updateInterval(1)
+                            .build("grudge_flame_tornado"));
     public static final DeferredHolder<EntityType<?>, EntityType<BloodHandEntity>> BLOOD_HAND = ENTITY_TYPES.register(
             "blood_hand",
             () -> EntityType.Builder.<BloodHandEntity>of(BloodHandEntity::new, MobCategory.MISC)
