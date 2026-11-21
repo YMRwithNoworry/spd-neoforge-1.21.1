@@ -50,6 +50,10 @@ public final class SpdSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_GRUDGE_GROVE =
             register("music.grudge_grove");
 
+    /** A soft water step and ripple heard while crossing the Afterlife floor. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AFTERLIFE_WATER_STEP =
+            register("block.afterlife.water_step");
+
     private SpdSounds() {
     }
 

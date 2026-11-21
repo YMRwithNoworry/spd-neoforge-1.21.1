@@ -35,6 +35,14 @@
       }
     ]
   },
+  "block.afterlife.water_step": {
+    "subtitle": "subtitles.spd.afterlife.water_step",
+    "sounds": [
+      {
+        "name": "spd:block/afterlife/water_step"
+      }
+    ]
+  },
   "music.grudge_grove": {
     "sounds": [
       {

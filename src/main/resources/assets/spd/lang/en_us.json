@@ -14,6 +14,7 @@
   "item.spd.resonance_valve.desc": "Store or release up to 25% regional pressure for routing and finale stabilization",
   "item.spd.resonance_probe.desc": "Survey infected terrain and resonance nodes. Use with a Hatefire Core on a node to tune the endgame event.",
   "itemGroup.spd": "SPD",
+  "subtitles.spd.afterlife.water_step": "Afterlife water ripples",
   "dimension.spd.afterlife": "The Afterlife",
   "message.spd.afterlife.already_here": "You are already in the Afterlife. Use /spd return to go back.",
   "message.spd.afterlife.entered": "You entered the Afterlife. Use /spd return to go back.",
