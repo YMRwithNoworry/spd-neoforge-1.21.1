@@ -121,7 +121,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
 
     private boolean isBlocked(double x, double y, double z) {
         var bounds = getType().getDimensions().makeBoundingBox(x, y, z);
-        return !level().noCollision(this, bounds);
+        return !level().noBlockCollision(this, bounds);
     }
 
     private double findGroundY(Level level, double x, double z, double referenceY) {
