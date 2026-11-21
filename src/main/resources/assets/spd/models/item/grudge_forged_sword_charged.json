@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:item_layers",
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "spd:item/grudge_forged_sword",
+    "layer1": "spd:item/grudge_forged_sword_charge"
+  },
+  "neoforge_data": {
+    "layers": {
+      "1": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  }
+}
