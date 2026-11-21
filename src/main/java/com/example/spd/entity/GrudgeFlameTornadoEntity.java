@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.fx.GrudgeTornadoFxDispatcher;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -85,6 +86,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            GrudgeTornadoFxDispatcher.dispatch(this);
             return;
         }
         if (!(level() instanceof ServerLevel serverLevel)) {
