@@ -21,11 +21,11 @@ public final class AfterlifeFootstepsClient {
     private static final ResourceLocation AFTERLIFE_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "afterlife");
     private static final DustParticleOptions INNER_RIPPLE =
-            new DustParticleOptions(new Vector3f(0.72F, 0.30F, 0.38F), 0.46F);
+            new DustParticleOptions(new Vector3f(0.78F, 0.48F, 0.58F), 0.68F);
     private static final DustParticleOptions OUTER_RIPPLE =
-            new DustParticleOptions(new Vector3f(0.88F, 0.68F, 0.76F), 0.32F);
+            new DustParticleOptions(new Vector3f(1.0F, 0.88F, 0.94F), 0.48F);
     private static final double STEP_DISTANCE = 0.82D;
-    private static final int PARTICLES_PER_RING = 20;
+    private static final int PARTICLES_PER_RING = 28;
 
     private static ClientLevel trackedLevel;
     private static double lastX;
@@ -99,8 +99,8 @@ public final class AfterlifeFootstepsClient {
 
     private static void spawnRipple(ClientLevel level, LocalPlayer player) {
         double phase = level.random.nextDouble() * Math.PI * 2.0D;
-        spawnRing(level, player, INNER_RIPPLE, 0.08D, 0.038D, phase);
-        spawnRing(level, player, OUTER_RIPPLE, 0.24D, 0.024D, -phase * 0.6D);
+        spawnRing(level, player, INNER_RIPPLE, 0.42D, 0.048D, phase);
+        spawnRing(level, player, OUTER_RIPPLE, 0.72D, 0.032D, -phase * 0.6D);
     }
 
     private static void spawnRing(
@@ -110,7 +110,7 @@ public final class AfterlifeFootstepsClient {
             double radius,
             double expansionSpeed,
             double phase) {
-        double y = player.getY() + 0.012D;
+        double y = player.getY() + 0.045D;
         for (int i = 0; i < PARTICLES_PER_RING; i++) {
             double angle = phase + Math.PI * 2.0D * i / PARTICLES_PER_RING;
             double directionX = Math.cos(angle);
