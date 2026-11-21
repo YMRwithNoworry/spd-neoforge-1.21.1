@@ -5,7 +5,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
-import com.example.spd.fx.GrudgeTornadoFxDispatcher;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,13 +22,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** 服务端控制移动、卷吸与伤害，客户端外观由 Photon2 FX 提供。 */
+/** 服务端控制龙卷风的贴地移动、卷吸、伤害和首次命中后的存续时间。 */
 public final class GrudgeFlameTornadoEntity extends Entity {
     private static final ResourceKey<DamageType> TORNADO_DAMAGE = ResourceKey.create(
             Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "fire_tornado"));
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_AGE = "Age";
+    private static final String NBT_HIT_AGE = "FirstHitAge";
     private static final int LIFETIME_TICKS = 90;
+    private static final int AFTER_HIT_LIFETIME_TICKS = 5 * 20;
     private static final int DAMAGE_INTERVAL_TICKS = 5;
     private static final float DAMAGE = 3.0F;
     private static final double MOVE_SPEED = 0.34D;
@@ -38,6 +39,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private final Map<UUID, Integer> lastDamageTick = new HashMap<>();
     private UUID ownerUuid;
     private int ageTicks;
+    private int firstHitAge = -1;
 
     public GrudgeFlameTornadoEntity(EntityType<? extends GrudgeFlameTornadoEntity> type, Level level) {
         super(type, level);
@@ -67,6 +69,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
             ownerUuid = tag.getUUID(NBT_OWNER);
         }
         ageTicks = tag.getInt(NBT_AGE);
+        firstHitAge = tag.contains(NBT_HIT_AGE) ? tag.getInt(NBT_HIT_AGE) : -1;
     }
 
     @Override
@@ -75,13 +78,13 @@ public final class GrudgeFlameTornadoEntity extends Entity {
             tag.putUUID(NBT_OWNER, ownerUuid);
         }
         tag.putInt(NBT_AGE, ageTicks);
+        tag.putInt(NBT_HIT_AGE, firstHitAge);
     }
 
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            GrudgeTornadoFxDispatcher.dispatch(this);
             return;
         }
         if (!(level() instanceof ServerLevel serverLevel)) {
@@ -89,7 +92,9 @@ public final class GrudgeFlameTornadoEntity extends Entity {
             return;
         }
         ageTicks++;
-        if (ageTicks >= LIFETIME_TICKS) {
+        if (firstHitAge >= 0
+                ? ageTicks - firstHitAge > AFTER_HIT_LIFETIME_TICKS
+                : ageTicks >= LIFETIME_TICKS) {
             discard();
             return;
         }
@@ -167,6 +172,9 @@ public final class GrudgeFlameTornadoEntity extends Entity {
                 DamageSource source = serverLevel.damageSources().source(TORNADO_DAMAGE, this, owner);
                 if (target.hurt(source, DAMAGE)) {
                     lastDamageTick.put(target.getUUID(), ageTicks);
+                    if (firstHitAge < 0) {
+                        firstHitAge = ageTicks;
+                    }
                 }
             }
         }
