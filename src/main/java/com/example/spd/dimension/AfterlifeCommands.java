@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /** Player entry and return commands for the empty Afterlife dimension. */
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class AfterlifeCommands {
-    private static final ResourceKey<Level> AFTERLIFE = ResourceKey.create(
+    static final ResourceKey<Level> AFTERLIFE = ResourceKey.create(
             Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "afterlife"));
     private static final String RETURN_DIMENSION = "SpdAfterlifeReturnDimension";
     private static final String RETURN_X = "SpdAfterlifeReturnX";

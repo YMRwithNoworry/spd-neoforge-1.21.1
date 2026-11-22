@@ -38,6 +38,7 @@ import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
+import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
 import com.example.spd.entity.GrudgeFlameTornadoEntity;
@@ -600,6 +601,14 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<NewbornEntity>> NEWBORN =
+            ENTITY_TYPES.register(
+                    "newborn",
+                    () -> EntityType.Builder.of(NewbornEntity::new, MobCategory.MONSTER)
+                            .sized(1.0F, 2.7F)
+                            .eyeHeight(2.3F)
+                            .clientTrackingRange(10)
+                            .build("newborn"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
             ENTITY_TYPES.register(
                     "grudge_flame_tornado",
@@ -897,6 +906,7 @@ public final class Spd {
         event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
         event.put(CRIMSON_RIPPER.get(), CrimsonRipperEntity.createAttributes().build());
+        event.put(NEWBORN.get(), NewbornEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

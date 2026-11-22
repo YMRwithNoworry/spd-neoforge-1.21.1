@@ -14,6 +14,7 @@ import com.example.spd.client.renderer.GrudgeFlameTornadoRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
+import com.example.spd.client.renderer.NewbornRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,6 +51,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.CRIMSON_RIPPER.get(), CrimsonRipperRenderer::new);
         event.registerEntityRenderer(Spd.CRIMSON_SPIT.get(), context -> new ThrownItemRenderer<>(context));
         event.registerEntityRenderer(Spd.GRUDGE_FLAME_TORNADO.get(), GrudgeFlameTornadoRenderer::new);
+        event.registerEntityRenderer(Spd.NEWBORN.get(), NewbornRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);
