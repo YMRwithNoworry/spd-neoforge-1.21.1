@@ -16,7 +16,6 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /** 怨铸剑的重击：蓄力后沿视线释放贴地烈焰龙卷风。 */
 public class GrudgeForgedSwordItem extends SwordItem {
@@ -54,13 +53,10 @@ public class GrudgeForgedSwordItem extends SwordItem {
             return;
         }
 
-        Vec3 direction = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize();
-        if (direction.lengthSqr() < 1.0E-6D) {
+        if (!GrudgeFlameTornadoEntity.launch(serverLevel, player)) {
             return;
         }
 
-        GrudgeFlameTornadoEntity tornado = new GrudgeFlameTornadoEntity(serverLevel, player, direction);
-        serverLevel.addFreshEntity(tornado);
         serverLevel.playSound(
                 null,
                 player.getX(),

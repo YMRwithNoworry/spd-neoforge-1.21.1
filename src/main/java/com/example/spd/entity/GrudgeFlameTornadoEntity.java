@@ -5,6 +5,7 @@ import com.example.spd.fx.GrudgeTornadoFxDispatcher;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.DoublePredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -36,6 +37,10 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private static final float DAMAGE = 3.0F;
     private static final double MOVE_SPEED = 0.34D;
     private static final double MAX_STEP_HEIGHT = 2.0D;
+    private static final double LAUNCH_DISTANCE = 1.1D;
+    private static final double MAX_LAUNCH_DROP = 16.0D;
+    private static final double TERRAIN_HALF_WIDTH = 0.29D;
+    private static final double TERRAIN_HEIGHT = 1.0D;
     private static final double GROUND_EPSILON = 1.0E-5D;
     private static final double SUCTION_RADIUS = 2.4D;
 
@@ -50,20 +55,31 @@ public final class GrudgeFlameTornadoEntity extends Entity {
         this.setNoGravity(true);
     }
 
-    public GrudgeFlameTornadoEntity(Level level, Player owner, Vec3 direction) {
-        this(Spd.GRUDGE_FLAME_TORNADO.get(), level);
-        this.ownerUuid = owner.getUUID();
-        float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
-        setYRot(yaw);
-        yRotO = yaw;
+    public static boolean launch(ServerLevel level, Player owner) {
+        GrudgeFlameTornadoEntity tornado = new GrudgeFlameTornadoEntity(Spd.GRUDGE_FLAME_TORNADO.get(), level);
+        tornado.ownerUuid = owner.getUUID();
+        float yaw = owner.getYRot();
+        tornado.setYRot(yaw);
+        tornado.yRotO = yaw;
+        tornado.setPos(owner.getX(), owner.getY(), owner.getZ());
 
-        double spawnX = owner.getX() + direction.x * 1.1D;
-        double spawnZ = owner.getZ() + direction.z * 1.1D;
-        setPos(spawnX, owner.getY(), spawnZ);
-        double groundY = findGroundY(getBoundingBox());
-        if (Double.isFinite(groundY)) {
-            setPos(spawnX, groundY, spawnZ);
+        AABB base = tornado.terrainBox();
+        double groundY = tornado.findGroundY(base, Math.max(level.getMinBuildHeight(), owner.getY() - MAX_LAUNCH_DROP),
+                owner.getY(), y -> level.noBlockCollision(tornado, base.expandTowards(0.0D, y - owner.getY(), 0.0D)));
+        if (!Double.isFinite(groundY)) {
+            return false;
         }
+        tornado.setPos(owner.getX(), groundY, owner.getZ());
+
+        // Advance from the grounded position so the cast cannot skip through a wall or snap to a roof.
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+        for (double distance = LAUNCH_DISTANCE; distance > GROUND_EPSILON; distance -= MOVE_SPEED) {
+            double step = Math.min(distance, MOVE_SPEED);
+            if (!tornado.tryAdvance(forward.x * step, forward.z * step)) {
+                break;
+            }
+        }
+        return level.addFreshEntity(tornado);
     }
 
     @Override
@@ -124,25 +140,36 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     }
 
     private boolean tryAdvance(double dx, double dz) {
-        AABB destinationFootprint = getBoundingBox().move(dx, 0.0D, dz);
-        double groundY = findGroundY(destinationFootprint);
+        AABB base = terrainBox();
+        AABB destination = base.move(dx, 0.0D, dz);
+        double groundY = findGroundY(destination, getY() - MAX_STEP_HEIGHT, getY() + MAX_STEP_HEIGHT,
+                y -> canReach(base, destination, dx, dz, y - getY()));
         if (!Double.isFinite(groundY)) {
             return false;
         }
 
-        AABB destination = getBoundingBox().move(dx, groundY - getY(), dz);
-        if (!level().noBlockCollision(this, destination)) {
-            return false;
-        }
-
-        // Move to the clear destination directly so two-block ledges do not clip the intermediate wall face.
         setPos(getX() + dx, groundY, getZ() + dz);
         return true;
     }
 
-    private double findGroundY(AABB footprint) {
-        double minY = getY() - MAX_STEP_HEIGHT;
-        double maxY = getY() + MAX_STEP_HEIGHT;
+    private AABB terrainBox() {
+        // Only the base collides with terrain; the funnel can extend above it in low passages.
+        return new AABB(getX() - TERRAIN_HALF_WIDTH, getY(), getZ() - TERRAIN_HALF_WIDTH,
+                getX() + TERRAIN_HALF_WIDTH, getY() + TERRAIN_HEIGHT, getZ() + TERRAIN_HALF_WIDTH);
+    }
+
+    private boolean canReach(AABB base, AABB destination, double dx, double dz, double dy) {
+        // On ascent, rise before crossing the step. On descent, clear the edge before dropping.
+        if (dy > 0.0D && !level().noBlockCollision(this, base.expandTowards(0.0D, dy, 0.0D))) {
+            return false;
+        }
+        if (dy < 0.0D && !level().noBlockCollision(this, destination.expandTowards(0.0D, dy, 0.0D))) {
+            return false;
+        }
+        return level().noBlockCollision(this, base.move(0.0D, Math.max(0.0D, dy), 0.0D).expandTowards(dx, 0.0D, dz));
+    }
+
+    private double findGroundY(AABB footprint, double minY, double maxY, DoublePredicate canReach) {
         AABB scan = new AABB(
                 footprint.minX + GROUND_EPSILON,
                 minY - GROUND_EPSILON,
@@ -150,14 +177,18 @@ public final class GrudgeFlameTornadoEntity extends Entity {
                 footprint.maxX - GROUND_EPSILON,
                 maxY + GROUND_EPSILON,
                 footprint.maxZ - GROUND_EPSILON);
-        double groundY = Double.NEGATIVE_INFINITY;
+        double groundY = Double.NaN;
+        double closest = Double.POSITIVE_INFINITY;
         for (var shape : level().getBlockCollisions(this, scan)) {
             for (AABB surface : shape.toAabbs()) {
+                double distance = Math.abs(surface.maxY - getY());
                 if (surface.maxY >= minY && surface.maxY <= maxY
-                        && surface.maxY > groundY
+                        && distance < closest
                         && surface.maxX > scan.minX && surface.minX < scan.maxX
-                        && surface.maxZ > scan.minZ && surface.minZ < scan.maxZ) {
+                        && surface.maxZ > scan.minZ && surface.minZ < scan.maxZ
+                        && canReach.test(surface.maxY)) {
                     groundY = surface.maxY;
+                    closest = distance;
                 }
             }
         }
