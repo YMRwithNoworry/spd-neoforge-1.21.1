@@ -51,6 +51,7 @@ import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.evolution.SpdDisguise;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -875,6 +876,7 @@ public final class Spd {
 
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         SpdDifficultyGameRules.register();
+        SpdDisguise.ATTACHMENTS.register(modEventBus);
         BLOCKS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);

@@ -1,6 +1,7 @@
 package com.example.spd.effect;
 
 import com.example.spd.Spd;
+import com.example.spd.evolution.SpdEffectDamage;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -45,7 +46,7 @@ public final class GrudgeInjectionEffect extends MobEffect {
         if (entity.level().isClientSide) {
             return true;
         }
-        entity.hurt(entity.damageSources().magic(), DAMAGE_PER_TICK);
+        entity.hurt(SpdEffectDamage.injection(entity, amplifier), DAMAGE_PER_TICK);
         entity.addEffect(new MobEffectInstance(Spd.GRUDGE, GRUDGE_REFRESH_TICKS, 0, false, false, false));
         return true;
     }

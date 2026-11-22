@@ -1,5 +1,6 @@
 package com.example.spd.entity.ai;
 
+import com.example.spd.evolution.SpdEvolution;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,9 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>三条刻意的克制，避免抢掉生物原本的智能：</p>
  * <ul>
  *   <li>生物<b>已有存活目标时完全不动</b>（玩家、村民、铁傀儡等原版目标始终优先）；</li>
- *   <li>只在 {@link #canUse()} 里赋一次值，随即结束（{@code canContinueToUse} 恒为 false），
+ *   <li>只在 {@link #start()} 里赋一次值，随即结束（{@code canContinueToUse} 恒为 false），
  *       因此只短暂占用 TARGET 旗标，不会长期压住任何原有目标；</li>
- *   <li>搜索距离取 {@code min(FOLLOW_RANGE, }{@value #MAX_SEARCH_RANGE})，垂直只留
+ *   <li>搜索距离取 FOLLOW_RANGE 与当前进化阶段搜索上限中的较小值，垂直只留
  *       {@value #SEARCH_VERTICAL_RANGE} 格，避免为追猎物把查询盒膨胀到 70 格高。</li>
  * </ul>
  */
@@ -36,15 +37,6 @@ public class SpdPreyTargetGoal extends Goal {
 
     /** 搜索间隔（tick）。用实体 id 做相位错开，避免同一批刷出的怪同时查询实体。 */
     private static final int SEARCH_INTERVAL_TICKS = 20;
-
-    /**
-     * 最大横向搜索距离（格）。
-     *
-     * <p>{@code FOLLOW_RANGE} 对僵尸 / 溺尸等原版怪默认是 35，直接用它会让每只模组怪每 20 tick
-     * 构造一次 70×70 的查询盒并遍历里面的所有实体；模组怪越多，这个 O(n²) 的实体查询就越贵。
-     * 主动索敌只需要一个近距范围，真正追击仍由各生物原有的目标行为负责。</p>
-     */
-    private static final double MAX_SEARCH_RANGE = 16.0D;
 
     /**
      * 搜索盒的垂直半径（格）。
@@ -99,7 +91,7 @@ public class SpdPreyTargetGoal extends Goal {
 
     @Nullable
     private LivingEntity findNearestPrey() {
-        double range = Math.min(this.mob.getAttributeValue(Attributes.FOLLOW_RANGE), MAX_SEARCH_RANGE);
+        double range = Math.min(this.mob.getAttributeValue(Attributes.FOLLOW_RANGE), SpdEvolution.preySearchLimit(this.mob));
         List<Mob> candidates = this.mob
                 .level()
                 .getEntitiesOfClass(
@@ -107,7 +99,7 @@ public class SpdPreyTargetGoal extends Goal {
                         this.mob.getBoundingBox().inflate(range, SEARCH_VERTICAL_RANGE, range),
                         SpdPrey::isValidPrey);
         LivingEntity nearest = null;
-        double nearestDistance = Double.MAX_VALUE;
+        double nearestDistance = range * range;
         for (Mob candidate : candidates) {
             double distance = this.mob.distanceToSqr(candidate);
             if (distance < nearestDistance) {

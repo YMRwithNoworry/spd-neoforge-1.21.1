@@ -60,8 +60,8 @@ public final class SpdDifficultyEvents {
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
         SpdDifficulty difficulty = SpdDifficultyState.current();
-        applyModifier(mob, Attributes.MAX_HEALTH, HEALTH_MODIFIER_ID, difficulty.mobHealthMultiplier() - 1.0D);
-        applyModifier(mob, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, difficulty.mobDamageMultiplier() - 1.0D);
+        applyModifier(mob, Attributes.MAX_HEALTH, HEALTH_MODIFIER_ID, difficulty.mobHealthMultiplier() - 1.0D, true);
+        applyModifier(mob, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, difficulty.mobDamageMultiplier() - 1.0D, false);
         if (freshSpawn) {
             mob.setHealth(mob.getMaxHealth());
         } else {
@@ -80,14 +80,21 @@ public final class SpdDifficultyEvents {
         }
     }
 
-    private static void applyModifier(Mob mob, Holder<Attribute> attribute, ResourceLocation id, double amount) {
+    private static void applyModifier(Mob mob, Holder<Attribute> attribute, ResourceLocation id, double amount,
+                                      boolean save) {
         AttributeInstance instance = mob.getAttribute(attribute);
         if (instance == null) {
             return;
         }
         instance.removeModifier(id);
         if (amount != 0.0D) {
-            instance.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            var modifier = new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            if (save) {
+                // Restore the full health limit before vanilla reads Health, including the evolution multiplier.
+                instance.addPermanentModifier(modifier);
+            } else {
+                instance.addTransientModifier(modifier);
+            }
         }
     }
 

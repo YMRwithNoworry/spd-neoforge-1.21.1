@@ -616,7 +616,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         boolean hurt = super.doHurtTarget(target);
         if (hurt && !this.level().isClientSide && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(
-                    Spd.GRUDGE_INJECTION, BITE_INJECTION_TICKS, 0, false, true, true));
+                    Spd.GRUDGE_INJECTION, BITE_INJECTION_TICKS, 0, false, true, true), this);
         }
         return hurt;
     }

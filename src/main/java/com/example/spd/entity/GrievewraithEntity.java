@@ -116,7 +116,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             target = null;
         }
         if (!(target instanceof Player) && (tickCount == 1 || (tickCount + getId()) % 10 == 0)) {
-            Player playerTarget = level().getNearestPlayer(getX(), getY(), getZ(), FOLLOW_RANGE,
+            Player playerTarget = level().getNearestPlayer(getX(), getY(), getZ(), getAttributeValue(Attributes.FOLLOW_RANGE),
                     entity -> entity instanceof Player player && DreamerCombat.isAttackable(player, level()));
             if (playerTarget != null) {
                 setTarget(playerTarget);
