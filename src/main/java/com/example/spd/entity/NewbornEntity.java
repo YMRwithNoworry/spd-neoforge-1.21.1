@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.SpdPrey;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -22,6 +23,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -107,6 +109,8 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true,
                 target -> level().getDifficulty() != Difficulty.PEACEFUL));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true,
+                target -> level().getDifficulty() != Difficulty.PEACEFUL && SpdPrey.isValidPrey(target)));
     }
 
     @Override
