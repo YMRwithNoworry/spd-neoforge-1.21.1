@@ -1,6 +1,7 @@
 package com.example.spd.item;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
@@ -32,6 +33,9 @@ public final class WeaponSocket {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ADAPTATION_BREAKER =
             COMPONENTS.register("adaptation_breaker", () -> DataComponentType.<Boolean>builder()
                     .persistent(Codec.BOOL).build());
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<SocketCrystal>> CRYSTAL =
+            COMPONENTS.register("socket_crystal", () -> DataComponentType.<SocketCrystal>builder()
+                    .persistent(SocketCrystal.CODEC).build());
     static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<WeaponSocketRecipe>> SOCKET_RECIPE =
             RECIPES.register("weapon_socket", () -> new SimpleCraftingRecipeSerializer<>(WeaponSocketRecipe::new));
 
@@ -43,25 +47,47 @@ public final class WeaponSocket {
         RECIPES.register(bus);
     }
 
-    public static boolean breaksAdaptation(ItemStack stack) {
-        return stack != null && stack.getOrDefault(ADAPTATION_BREAKER.get(), false);
+    public static SocketCrystal crystal(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        SocketCrystal crystal = stack.get(CRYSTAL.get());
+        if (crystal != null) {
+            return crystal;
+        }
+        // The first release stored the original crystal as a boolean.
+        return stack.getOrDefault(ADAPTATION_BREAKER.get(), false) ? SocketCrystal.ADAPTATION_BREAKER : null;
     }
 
-    public static boolean breaksAdaptation(DamageSource source) {
+    public static SocketCrystal crystal(DamageSource source) {
+        if (source.getDirectEntity() instanceof GrudgeFlameTornadoEntity tornado) {
+            return tornado.socketCrystal(source);
+        }
         return (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
                 || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)) && source.isDirect()
-                && breaksAdaptation(source.getWeaponItem());
+                ? crystal(source.getWeaponItem()) : null;
     }
 
     @SubscribeEvent
     public static void addTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (breaksAdaptation(stack)) {
-            event.getToolTip().add(Component.translatable("item.spd.socket.adaptation_breaker")
+        SocketCrystal socketed = crystal(stack);
+        if (socketed != null) {
+            event.getToolTip().add(Component.translatable("item.spd.socket.installed",
+                    Component.translatable("item.spd." + socketed.itemId()))
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
-        } else if (stack.is(Spd.ADAPTATION_BREAKER_CRYSTAL.get())) {
-            event.getToolTip().add(Component.translatable("item.spd.adaptation_breaker_crystal.desc")
-                    .withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(effectTooltip(socketed));
+        } else {
+            SocketCrystal loose = SocketCrystalItem.fromStack(stack);
+            if (loose != null) {
+                event.getToolTip().add(effectTooltip(loose));
+                event.getToolTip().add(Component.translatable("item.spd.socket.instructions")
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
         }
+    }
+
+    private static Component effectTooltip(SocketCrystal crystal) {
+        return Component.translatable("item.spd." + crystal.itemId() + ".desc").withStyle(ChatFormatting.GRAY);
     }
 }

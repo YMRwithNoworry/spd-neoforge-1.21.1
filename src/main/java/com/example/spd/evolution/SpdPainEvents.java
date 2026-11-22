@@ -1,8 +1,8 @@
 package com.example.spd.evolution;
 
 import com.example.spd.Spd;
-import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.item.SocketCrystal;
 import com.example.spd.item.WeaponSocket;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
@@ -37,9 +37,7 @@ public final class SpdPainEvents {
             return;
         }
         DamageSource source = event.getSource();
-        if (WeaponSocket.breaksAdaptation(source)
-                || source.getDirectEntity() instanceof GrudgeFlameTornadoEntity tornado
-                        && tornado.breaksAdaptation(source)) {
+        if (WeaponSocket.crystal(source) == SocketCrystal.ADAPTATION_BREAKER) {
             return;
         }
         String key = adaptationKey(victim, source);

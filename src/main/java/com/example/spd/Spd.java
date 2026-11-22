@@ -54,11 +54,13 @@ import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.evolution.SpdDisguise;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
-import com.example.spd.item.WeaponSocket;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
 import com.example.spd.item.ResonanceValveItem;
+import com.example.spd.item.SocketCrystal;
+import com.example.spd.item.SocketCrystalItem;
+import com.example.spd.item.WeaponSocket;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
@@ -406,8 +408,10 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
-    public static final DeferredItem<Item> ADAPTATION_BREAKER_CRYSTAL =
-            ITEMS.registerSimpleItem("adaptation_breaker_crystal", new Item.Properties());
+    public static final DeferredItem<SocketCrystalItem> ADAPTATION_BREAKER_CRYSTAL = ITEMS.registerItem(
+            "adaptation_breaker_crystal", properties -> new SocketCrystalItem(properties, SocketCrystal.ADAPTATION_BREAKER));
+    private static final java.util.List<DeferredItem<SocketCrystalItem>> ADDITIONAL_CRYSTALS =
+            SocketCrystalItem.registerAdditional(ITEMS);
     public static final DeferredItem<Item> GRUDGE_FLEECE =
             ITEMS.registerSimpleItem("grudge_fleece", new Item.Properties());
     // 怨骸末影的专属掉落（设计稿第五节）。
@@ -838,6 +842,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
                         output.accept(ADAPTATION_BREAKER_CRYSTAL);
+                        ADDITIONAL_CRYSTALS.forEach(output::accept);
                         output.accept(GRUDGE_FLEECE);
                         output.accept(GRUDGE_BONE_SHARD);
                         output.accept(SCYTHE_BLADE_REMAINS);

@@ -1,6 +1,5 @@
 package com.example.spd.item;
 
-import com.example.spd.Spd;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -16,40 +15,44 @@ final class WeaponSocketRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
-        return !findWeapon(input).isEmpty();
+        return findSocketing(input) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-        ItemStack weapon = findWeapon(input);
-        if (weapon.isEmpty()) {
+        Socketing socketing = findSocketing(input);
+        if (socketing == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack result = weapon.copyWithCount(1);
-        result.set(WeaponSocket.ADAPTATION_BREAKER.get(), true);
+        ItemStack result = socketing.weapon().copyWithCount(1);
+        result.set(WeaponSocket.CRYSTAL.get(), socketing.crystal());
         return result;
     }
 
-    private static ItemStack findWeapon(CraftingInput input) {
+    private static Socketing findSocketing(CraftingInput input) {
         if (input.ingredientCount() != 2) {
-            return ItemStack.EMPTY;
+            return null;
         }
         ItemStack weapon = ItemStack.EMPTY;
-        boolean hasCrystal = false;
+        SocketCrystal crystal = null;
         for (ItemStack stack : input.items()) {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (!hasCrystal && stack.is(Spd.ADAPTATION_BREAKER_CRYSTAL.get())) {
-                hasCrystal = true;
+            SocketCrystal loose = SocketCrystalItem.fromStack(stack);
+            if (crystal == null && loose != null) {
+                crystal = loose;
             } else if (weapon.isEmpty() && stack.is(WeaponSocket.SOCKETABLE)
-                    && !WeaponSocket.breaksAdaptation(stack)) {
+                    && loose == null && WeaponSocket.crystal(stack) == null) {
                 weapon = stack;
             } else {
-                return ItemStack.EMPTY;
+                return null;
             }
         }
-        return hasCrystal ? weapon : ItemStack.EMPTY;
+        return crystal != null && !weapon.isEmpty() ? new Socketing(weapon, crystal) : null;
+    }
+
+    private record Socketing(ItemStack weapon, SocketCrystal crystal) {
     }
 
     @Override
