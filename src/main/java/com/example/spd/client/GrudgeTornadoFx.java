@@ -10,12 +10,14 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
@@ -25,11 +27,19 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GrudgeTornadoFx {
     private static final ResourceLocation FX_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "grudge_fire_tornado");
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "grudge_tornado");
     private static final Map<GrudgeFlameTornadoEntity, EntityEffectExecutor> ACTIVE = new IdentityHashMap<>();
     private static boolean missingFxLogged;
 
     private GrudgeTornadoFx() {
+    }
+
+    @SubscribeEvent
+    public static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(ModelResourceLocation.standalone(
+                ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "block/tornado_body")));
+        event.register(ModelResourceLocation.standalone(
+                ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "block/tornado_cap")));
     }
 
     @SubscribeEvent
@@ -76,7 +86,7 @@ public final class GrudgeTornadoFx {
         if (fx == null) {
             if (!missingFxLogged) {
                 missingFxLogged = true;
-                Spd.LOGGER.warn("Missing Photon2 flame tornado effect {} (assets/spd/fx/grudge_fire_tornado.fx)", FX_ID);
+                Spd.LOGGER.warn("Missing Photon2 flame tornado effect {}", FX_ID);
             }
             return;
         }
@@ -85,6 +95,7 @@ public final class GrudgeTornadoFx {
         executor = new EntityEffectExecutor(fx, tornado.level(), tornado, EntityEffectExecutor.AutoRotate.NONE);
         executor.setAllowMulti(true);
         executor.setOffset(new Vector3f(0.0F, -tornado.getEyeHeight(), 0.0F));
+        executor.setScale(0.75, 0.75, 0.75);
         executor.start();
         ACTIVE.put(tornado, executor);
     }
