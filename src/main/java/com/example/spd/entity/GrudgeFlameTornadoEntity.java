@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 服务端控制龙卷风越障移动、卷吸、伤害和存续时间。 */
 public final class GrudgeFlameTornadoEntity extends Entity {
-    private static final ResourceKey<DamageType> TORNADO_DAMAGE = ResourceKey.create(
+    static final ResourceKey<DamageType> TORNADO_DAMAGE = ResourceKey.create(
             Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "fire_tornado"));
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_AGE = "Age";

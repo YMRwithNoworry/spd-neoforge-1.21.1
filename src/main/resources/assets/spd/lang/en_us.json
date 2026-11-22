@@ -229,5 +229,8 @@
   "gamerule.spdDifficulty": "SPD Difficulty (0=Super Easy, 1=A Bit Easy, 2=Normal, 3=A Bit Hard, 4=Is This Even Meant for Humans?)",
   "gamerule.spdDifficulty.description": "Sets SPD's infection difficulty. Values: 0 Super Easy, 1 A Bit Easy, 2 Normal, 3 A Bit Hard, 4 Is This Even Meant for Humans?",
   "death.attack.spd_fire_tornado": "%1$s was consumed by a flame tornado",
-  "death.attack.spd_fire_tornado.player": "%1$s was consumed by %2$s’s flame tornado"
+  "death.attack.spd_fire_tornado.player": "%1$s was consumed by %2$s’s flame tornado",
+  "death.attack.spd_newborn_cage": "%1$s was swallowed by Newborn's cage",
+  "death.attack.spd_newborn_cage.player": "%1$s was swallowed by %2$s's cage",
+  "hud.spd.newborn_cage": "Struggle [%1$s]  %2$s/%3$s"
 }

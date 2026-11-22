@@ -38,6 +38,7 @@ import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
+import com.example.spd.entity.NewbornCageEntity;
 import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
@@ -609,6 +610,15 @@ public final class Spd {
                             .eyeHeight(2.3F)
                             .clientTrackingRange(10)
                             .build("newborn"));
+    public static final DeferredHolder<EntityType<?>, EntityType<NewbornCageEntity>> NEWBORN_CAGE =
+            ENTITY_TYPES.register("newborn_cage",
+                    () -> EntityType.Builder.<NewbornCageEntity>of(NewbornCageEntity::new, MobCategory.MISC)
+                            .sized(4.0F, 3.0F)
+                            .eyeHeight(0.0F)
+                            .clientTrackingRange(8)
+                            .noSave()
+                            .noSummon()
+                            .build("newborn_cage"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
             ENTITY_TYPES.register(
                     "grudge_flame_tornado",

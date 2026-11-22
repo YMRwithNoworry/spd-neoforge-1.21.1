@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "spd:fire_tornado"
+    "spd:fire_tornado",
+    "spd:newborn_cage"
   ]
 }
