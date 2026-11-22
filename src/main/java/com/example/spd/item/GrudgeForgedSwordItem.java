@@ -53,7 +53,7 @@ public class GrudgeForgedSwordItem extends SwordItem {
             return;
         }
 
-        if (!GrudgeFlameTornadoEntity.launch(serverLevel, player)) {
+        if (!GrudgeFlameTornadoEntity.launch(serverLevel, player, stack)) {
             return;
         }
 

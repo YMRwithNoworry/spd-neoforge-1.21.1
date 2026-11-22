@@ -1,7 +1,9 @@
 package com.example.spd.evolution;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.item.WeaponSocket;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -34,7 +36,13 @@ public final class SpdPainEvents {
                 || !SpdPrey.isSpdEntity(victim) || !SpdEvolutionData.get(level.getServer()).stage().adapts()) {
             return;
         }
-        String key = adaptationKey(victim, event.getSource());
+        DamageSource source = event.getSource();
+        if (WeaponSocket.breaksAdaptation(source)
+                || source.getDirectEntity() instanceof GrudgeFlameTornadoEntity tornado
+                        && tornado.breaksAdaptation(source)) {
+            return;
+        }
+        String key = adaptationKey(victim, source);
         if (key != null) {
             event.setNewDamage(event.getNewDamage() * (1.0F - adaptationHits(victim, key) * ADAPTATION_PER_HIT));
         }

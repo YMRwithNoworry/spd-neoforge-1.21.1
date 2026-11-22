@@ -2,6 +2,7 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.fx.GrudgeTornadoFxDispatcher;
+import com.example.spd.item.WeaponSocket;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +33,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_AGE = "Age";
     private static final String NBT_HIT_AGE = "FirstHitAge";
+    private static final String NBT_BREAKS_ADAPTATION = "BreaksAdaptation";
     private static final int MIN_LIFETIME_TICKS = 10 * 20;
     private static final int AFTER_HIT_LIFETIME_TICKS = 5 * 20;
     private static final int DAMAGE_INTERVAL_TICKS = 5;
@@ -48,6 +51,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private UUID ownerUuid;
     private int ageTicks;
     private int firstHitAge = -1;
+    private boolean breaksAdaptation;
 
     public GrudgeFlameTornadoEntity(EntityType<? extends GrudgeFlameTornadoEntity> type, Level level) {
         super(type, level);
@@ -55,9 +59,10 @@ public final class GrudgeFlameTornadoEntity extends Entity {
         this.setNoGravity(true);
     }
 
-    public static boolean launch(ServerLevel level, Player owner) {
+    public static boolean launch(ServerLevel level, Player owner, ItemStack weapon) {
         GrudgeFlameTornadoEntity tornado = new GrudgeFlameTornadoEntity(Spd.GRUDGE_FLAME_TORNADO.get(), level);
         tornado.ownerUuid = owner.getUUID();
+        tornado.breaksAdaptation = WeaponSocket.breaksAdaptation(weapon);
         float yaw = owner.getYRot();
         tornado.setYRot(yaw);
         tornado.yRotO = yaw;
@@ -93,6 +98,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
         }
         ageTicks = tag.getInt(NBT_AGE);
         firstHitAge = tag.contains(NBT_HIT_AGE) ? tag.getInt(NBT_HIT_AGE) : -1;
+        breaksAdaptation = tag.getBoolean(NBT_BREAKS_ADAPTATION);
     }
 
     @Override
@@ -102,6 +108,11 @@ public final class GrudgeFlameTornadoEntity extends Entity {
         }
         tag.putInt(NBT_AGE, ageTicks);
         tag.putInt(NBT_HIT_AGE, firstHitAge);
+        tag.putBoolean(NBT_BREAKS_ADAPTATION, breaksAdaptation);
+    }
+
+    public boolean breaksAdaptation(DamageSource source) {
+        return breaksAdaptation && source.is(TORNADO_DAMAGE);
     }
 
     @Override

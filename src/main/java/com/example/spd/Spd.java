@@ -54,6 +54,7 @@ import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.evolution.SpdDisguise;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
+import com.example.spd.item.WeaponSocket;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
@@ -405,6 +406,8 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
+    public static final DeferredItem<Item> ADAPTATION_BREAKER_CRYSTAL =
+            ITEMS.registerSimpleItem("adaptation_breaker_crystal", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FLEECE =
             ITEMS.registerSimpleItem("grudge_fleece", new Item.Properties());
     // 怨骸末影的专属掉落（设计稿第五节）。
@@ -834,6 +837,7 @@ public final class Spd {
                         output.accept(GRUDGE_CONDENSATE);
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
+                        output.accept(ADAPTATION_BREAKER_CRYSTAL);
                         output.accept(GRUDGE_FLEECE);
                         output.accept(GRUDGE_BONE_SHARD);
                         output.accept(SCYTHE_BLADE_REMAINS);
@@ -881,6 +885,7 @@ public final class Spd {
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
+        WeaponSocket.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         FEATURES.register(modEventBus);
