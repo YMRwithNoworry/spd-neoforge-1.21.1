@@ -3,6 +3,8 @@ package com.example.spd.entity;
 import com.example.spd.fx.EyeFxDispatcher;
 import com.example.spd.entity.ai.DreamerCombat;
 import com.example.spd.entity.ai.InfectedReinforcements;
+import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
@@ -36,7 +38,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 
-/** 死干扰梦人：只追杀玩家，持续背后突袭，受击立即闪避并搬运感染援军。 */
+/** 死干扰梦人：优先追杀玩家，持续背后突袭，受击时闪避并搬运感染援军。 */
 public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double EYE_HEIGHT = 3.25D;
     public static final double EYE_FORWARD = 0.66D;
@@ -82,12 +84,17 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new FrenziedHuntGoal(this));
         goalSelector.addGoal(5, new RandomStrollGoal(this, 1.0D, 60));
+        targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
     }
 
-    /** 外部目标选择也必须遵守只攻击可战斗玩家的规则。 */
+    private boolean isHuntTarget(LivingEntity target) {
+        return target instanceof Player player ? DreamerCombat.isAttackable(player, level())
+                : SpdPrey.isValidPrey(target) && target.level() == level();
+    }
+
     @Override
     public void setTarget(LivingEntity target) {
-        super.setTarget(target instanceof Player player && DreamerCombat.isAttackable(player, level()) ? player : null);
+        super.setTarget(isHuntTarget(target) ? target : null);
     }
 
     @Override
@@ -103,38 +110,44 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (evadeRecoveryTicks > 0) evadeRecoveryTicks--;
         if (reinforcementCooldown > 0) reinforcementCooldown--;
 
-        Player target = getTarget() instanceof Player player ? player : null;
-        if (!DreamerCombat.isAttackable(target, level()) || distanceToSqr(target) > 96.0D * 96.0D) {
+        LivingEntity target = getTarget();
+        if (target != null && (!isHuntTarget(target) || distanceToSqr(target) > 96.0D * 96.0D)) {
             setTarget(null);
             target = null;
         }
-        if (target == null && (tickCount == 1 || (tickCount + getId()) % 10 == 0)) {
-            target = level().getNearestPlayer(getX(), getY(), getZ(), FOLLOW_RANGE,
+        if (!(target instanceof Player) && (tickCount == 1 || (tickCount + getId()) % 10 == 0)) {
+            Player playerTarget = level().getNearestPlayer(getX(), getY(), getZ(), FOLLOW_RANGE,
                     entity -> entity instanceof Player player && DreamerCombat.isAttackable(player, level()));
-            setTarget(target);
+            if (playerTarget != null) {
+                setTarget(playerTarget);
+                target = getTarget();
+            }
         }
         if (target == null) {
             evadePendingTicks = 0;
             return;
         }
         if (evadePendingTicks > 0) {
-            evadePendingTicks--;
-            tryEvade(target);
-            return;
+            if (target instanceof Player player) {
+                evadePendingTicks--;
+                tryEvade(player);
+                return;
+            }
+            evadePendingTicks = 0;
         }
         if (evadeRecoveryTicks > 0) return;
         if (blinkCooldown <= 0) {
             if (tryBackstab(target)) blinkCooldown = BACKSTAB_INTERVAL_TICKS;
             else blinkCooldown = FAILED_BLINK_RETRY_TICKS;
         }
-        if (reinforcementCooldown <= 0 && level() instanceof ServerLevel server) {
-            InfectedReinforcements.recruit(server, this, target);
+        if (reinforcementCooldown <= 0 && target instanceof Player player && level() instanceof ServerLevel server) {
+            InfectedReinforcements.recruit(server, this, player);
             reinforcementCooldown = 160 + random.nextInt(160);
         }
     }
 
-    public boolean tryBackstab(Player target) {
-        if (!(level() instanceof ServerLevel server) || !DreamerCombat.isAttackable(target, level())
+    public boolean tryBackstab(LivingEntity target) {
+        if (!(level() instanceof ServerLevel server) || !isHuntTarget(target)
                 || !DreamerCombat.acquireTeleportBudget(server)) return false;
         Vec3 destination = DreamerCombat.findBehind(this, target);
         if (destination == null) return false;
@@ -142,7 +155,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         backstabCount++;
         lookAt(target, 360.0F, 360.0F);
         setYBodyRot(getYRot());
-        attackPlayer(target);
+        attackTarget(target);
         return true;
     }
 
@@ -186,7 +199,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         return hit;
     }
 
-    private void attackPlayer(Player target) {
+    private void attackTarget(LivingEntity target) {
         if (attackCooldown <= 0 && isWithinMeleeAttackRange(target) && getSensing().hasLineOfSight(target)) {
             swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             doHurtTarget(target);
@@ -196,7 +209,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        return target instanceof Player player && DreamerCombat.isAttackable(player, level()) && super.doHurtTarget(target);
+        return target instanceof LivingEntity living && isHuntTarget(living) && super.doHurtTarget(target);
     }
 
     @Override
@@ -205,7 +218,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         return distanceToSqr(target) <= range * range && Math.abs(getY() - target.getY()) < 3.0D;
     }
 
-    public boolean isFighting() { return DreamerCombat.isAttackable(getTarget() instanceof Player p ? p : null, level()); }
+    public boolean isFighting() { return isHuntTarget(getTarget()); }
     public int backstabCount() { return backstabCount; }
     public int evadeCount() { return evadeCount; }
 
@@ -237,14 +250,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override public void start() { pathCooldown = 0; dreamer.setAggressive(true); }
         @Override public void stop() { dreamer.getNavigation().stop(); dreamer.setAggressive(false); }
         @Override public void tick() {
-            Player target = dreamer.getTarget() instanceof Player p ? p : null;
+            LivingEntity target = dreamer.getTarget();
             if (target == null || dreamer.evadePendingTicks > 0 || dreamer.evadeRecoveryTicks > 0) return;
             dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
             if (--pathCooldown <= 0) {
                 pathCooldown = 8;
                 dreamer.getNavigation().moveTo(target, 1.2D);
             }
-            dreamer.attackPlayer(target);
+            dreamer.attackTarget(target);
         }
     }
 }

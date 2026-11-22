@@ -1,6 +1,5 @@
 package com.example.spd.entity.ai;
 
-import com.example.spd.entity.GrievewraithEntity;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -69,12 +68,6 @@ public class SpdPreyTargetGoal extends Goal {
     public boolean canUse() {
         // 相位错开：不再使用“每 tick 自减”的冷却，避免同 tick 刷出的一群怪同时搜索。
         if ((this.mob.tickCount + this.mob.getId()) % SEARCH_INTERVAL_TICKS != 0) {
-            return false;
-        }
-        // 怨骸末影正在锁定 / 注视某个目标时，别用猎物把它拉走：它的目标由仇恨系统
-        // （HatredTracker）决定，一只路过的牛不该把已经盯上的玩家顶掉。
-        // 处于战斗状态时直接让位，其余情况仍然可以给它捡一个猎物。
-        if (this.mob instanceof GrievewraithEntity wraith && wraith.isFighting()) {
             return false;
         }
         // 已经有活着的目标（玩家、村民、铁傀儡……）：原版目标优先，这里绝不抢。

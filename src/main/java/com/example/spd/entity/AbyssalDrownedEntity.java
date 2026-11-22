@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -69,6 +70,12 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
         super.registerGoals();
         // 默认敌视一切非本模组生物（优先级 4：低于原版的玩家/村民/铁傀儡/美西螈目标，高于乌龟目标）。
         this.targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
+    }
+
+    @Override
+    public boolean okTarget(LivingEntity target) {
+        // 原版溺尸近战不打白天在陆地上的目标。保留对玩家的原版限制。
+        return SpdPrey.isValidPrey(target) || super.okTarget(target);
     }
 
     @Override

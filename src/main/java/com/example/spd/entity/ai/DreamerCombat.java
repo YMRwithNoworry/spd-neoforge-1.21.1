@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -39,7 +40,7 @@ public final class DreamerCombat {
     }
 
     @Nullable
-    public static Vec3 findBehind(Mob mob, Player target) {
+    public static Vec3 findBehind(Mob mob, LivingEntity target) {
         Vec3 back = Vec3.directionFromRotation(0, target.getYRot()).scale(-1);
         Vec3 side = new Vec3(-back.z, 0, back.x);
         for (int index = 0; index < MAX_CANDIDATES; index++) {
