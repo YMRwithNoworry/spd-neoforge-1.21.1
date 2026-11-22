@@ -232,5 +232,8 @@
   "death.attack.spd_fire_tornado.player": "%1$s被%2$s的烈焰龙卷风吞噬了",
   "death.attack.spd_newborn_cage": "%1$s被新生的黑液牢笼吞没了",
   "death.attack.spd_newborn_cage.player": "%1$s被%2$s的黑液牢笼吞没了",
+  "death.attack.spd_newborn_raid": "%1$s被%2$s突袭击杀了",
+  "death.attack.spd_newborn_shared_damage": "%1$s为新生分担伤害而死",
+  "death.attack.spd_newborn_shared_damage.player": "%1$s在与%2$s战斗时为新生分担伤害而死",
   "hud.spd.newborn_cage": "挣脱 [%1$s]  %2$s/%3$s"
 }

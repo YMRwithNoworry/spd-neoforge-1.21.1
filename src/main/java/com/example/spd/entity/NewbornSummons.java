@@ -1,0 +1,203 @@
+package com.example.spd.entity;
+
+import com.example.spd.Spd;
+import com.example.spd.entity.ai.DreamerCombat;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+
+/** Tracks one wave of temporary allies and the damage it takes for Newborn. */
+@EventBusSubscriber(modid = Spd.MOD_ID)
+public final class NewbornSummons {
+    private static final String OWNER = "SpdNewbornSummoner";
+    private static final int SUMMON_INTERVAL = 30 * 20;
+    private static final int WAVE_LIFETIME = 5 * 60 * 20;
+    private static final int BUFF_DURATION = 30 * 60 * 20;
+    private static final float SHARED_DAMAGE = 0.8F;
+    private static final float HEALTH_RETURN = 0.9F;
+    private static final ResourceKey<DamageType> SHARED_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "newborn_shared_damage"));
+
+    private final NewbornEntity owner;
+    private final List<Mob> wave = new ArrayList<>(6);
+    private long expiresAt;
+    private int summonCharge;
+
+    NewbornSummons(NewbornEntity owner) {
+        this.owner = owner;
+    }
+
+    void tick(ServerLevel level, LivingEntity target) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            clear();
+            return;
+        }
+        if (!wave.isEmpty()) {
+            wave.removeIf(mob -> !isSurviving(mob));
+            if (wave.isEmpty()) {
+                owner.setShowingSouls(false);
+            } else if (level.getGameTime() >= expiresAt) {
+                expire(level);
+            }
+            return;
+        }
+        if (target != null && ++summonCharge >= SUMMON_INTERVAL) {
+            boolean cast = summon(level, target);
+            summonCharge = cast ? 0 : SUMMON_INTERVAL - 20;
+        }
+    }
+
+    private boolean summon(ServerLevel level, LivingEntity target) {
+        // Use the combat mobs that work on land; exclude disabled mobs and encounter bosses.
+        List<EntityType<? extends Mob>> pool = List.of(Spd.MOLD_ZOMBIE.get(), Spd.MOLD_HUSK.get(),
+                Spd.ABYSSAL_DROWNED.get(), Spd.GRUDGE_GUARDIAN.get(), Spd.GRIEVEWRAITH.get(), Spd.CRIMSON_RIPPER.get());
+        int count = 5 + owner.getRandom().nextInt(2);
+        double angle = owner.getRandom().nextDouble() * Math.PI * 2;
+        Vec3 center = owner.position();
+        expiresAt = level.getGameTime() + WAVE_LIFETIME;
+        for (int slot = 0; slot < count; slot++) {
+            Mob mob = pool.get(owner.getRandom().nextInt(pool.size())).create(level);
+            if (mob == null) {
+                continue;
+            }
+            for (int attempt = 0; attempt < 16; attempt++) {
+                double direction = angle + (double) slot / count * Math.PI * 2 + attempt * 0.4;
+                double radius = 2.5 + attempt * 0.45;
+                Vec3 raw = center.add(Math.cos(direction) * radius, 0, Math.sin(direction) * radius);
+                Vec3 pos = DreamerCombat.findStandingPosition(mob, raw);
+                if (pos == null || !level.getEntitiesOfClass(LivingEntity.class,
+                        mob.getBoundingBox().move(pos.subtract(mob.position())), LivingEntity::isAlive).isEmpty()) {
+                    continue;
+                }
+                mob.moveTo(pos.x, pos.y, pos.z, owner.getYRot(), 0);
+                mob.setPersistenceRequired();
+                mob.getPersistentData().putUUID(OWNER, owner.getUUID());
+                mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_DURATION, 1));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_DURATION, 0));
+                if (level.addFreshEntity(mob)) {
+                    wave.add(mob);
+                    mob.setTarget(target);
+                }
+                break;
+            }
+        }
+        if (wave.size() < 5) {
+            clear();
+            return false;
+        }
+        owner.setShowingSouls(true);
+        for (Mob mob : wave) {
+            showSoulBurst(level, mob);
+        }
+        return true;
+    }
+
+    private void expire(ServerLevel level) {
+        // Include surviving allies in unloaded chunks. Their last health is retained in the wave;
+        // the join hook drops their stale saved entity when the chunk comes back.
+        float remainingHealth = 0;
+        for (Mob mob : wave) {
+            remainingHealth += mob.getHealth();
+            if (!mob.isRemoved()) {
+                showSoulBurst(level, mob);
+                mob.kill();
+            }
+        }
+        clear();
+        owner.heal(remainingHealth * HEALTH_RETURN);
+    }
+
+    private static boolean isSurviving(Mob mob) {
+        return mob.isAlive() || (mob.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK
+                && mob.getHealth() > 0);
+    }
+
+    void clear() {
+        for (Mob mob : wave) {
+            if (!mob.isRemoved()) {
+                mob.discard();
+            }
+        }
+        wave.clear();
+        owner.setShowingSouls(false);
+    }
+
+    private static void showSoulBurst(ServerLevel level, Mob mob) {
+        level.sendParticles(ParticleTypes.SOUL, mob.getX(), mob.getY() + 0.55, mob.getZ(),
+                14, 0.35, 0.45, 0.35, 0.03);
+    }
+
+    @SubscribeEvent
+    public static void onSummonReload(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)
+                || !mob.getPersistentData().hasUUID(OWNER)) {
+            return;
+        }
+        Entity entity = level.getEntity(mob.getPersistentData().getUUID(OWNER));
+        if (event.loadedFromDisk()) {
+            if (!(entity instanceof NewbornEntity newborn) || !newborn.isAlive()
+                    || !newborn.summons.restore(mob, level.getGameTime())) {
+                event.setCanceled(true);
+            }
+        } else if (!(entity instanceof NewbornEntity newborn) || !newborn.isAlive()) {
+            event.setCanceled(true);
+        }
+    }
+
+    private boolean restore(Mob mob, long now) {
+        if (now >= expiresAt) {
+            return false;
+        }
+        for (int i = 0; i < wave.size(); i++) {
+            if (wave.get(i).getUUID().equals(mob.getUUID()) && isSurviving(wave.get(i))) {
+                wave.set(i, mob);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onNewbornDamage(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof NewbornEntity newborn) || !(newborn.level() instanceof ServerLevel level)
+                || event.getSource().is(DamageTypes.GENERIC_KILL) || event.getNewDamage() <= 0) {
+            return;
+        }
+        NewbornSummons summons = newborn.summons;
+        if (level.getGameTime() >= summons.expiresAt) {
+            return;
+        }
+        List<Mob> allies = summons.wave.stream().filter(mob -> mob.isAlive() && mob.level() == level).toList();
+        if (allies.isEmpty()) {
+            return;
+        }
+        float share = event.getNewDamage() * SHARED_DAMAGE / allies.size();
+        var source = level.damageSources().source(SHARED_DAMAGE_TYPE);
+        int hit = 0;
+        for (Mob mob : allies) {
+            if (mob.hurt(source, share)) {
+                hit++;
+            }
+        }
+        event.setNewDamage(event.getNewDamage() - hit * share);
+    }
+}

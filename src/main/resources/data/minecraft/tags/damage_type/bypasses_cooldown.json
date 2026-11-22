@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "spd:fire_tornado",
-    "spd:newborn_cage"
+    "spd:newborn_cage",
+    "spd:newborn_raid",
+    "spd:newborn_shared_damage"
   ]
 }

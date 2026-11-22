@@ -232,5 +232,8 @@
   "death.attack.spd_fire_tornado.player": "%1$s was consumed by %2$s’s flame tornado",
   "death.attack.spd_newborn_cage": "%1$s was swallowed by Newborn's cage",
   "death.attack.spd_newborn_cage.player": "%1$s was swallowed by %2$s's cage",
+  "death.attack.spd_newborn_raid": "%1$s was cut down by %2$s's raid",
+  "death.attack.spd_newborn_shared_damage": "%1$s died shielding Newborn",
+  "death.attack.spd_newborn_shared_damage.player": "%1$s died shielding Newborn while fighting %2$s",
   "hud.spd.newborn_cage": "Struggle [%1$s]  %2$s/%3$s"
 }

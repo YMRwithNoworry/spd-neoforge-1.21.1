@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.entity.NewbornEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -34,6 +35,14 @@ public final class NewbornRenderer extends GeoEntityRenderer<NewbornEntity> {
         @Override
         public ResourceLocation getAnimationResource(NewbornEntity entity) {
             return ANIMATION;
+        }
+
+        @Override
+        public void setCustomAnimations(NewbornEntity entity, long instanceId, AnimationState<NewbornEntity> state) {
+            super.setCustomAnimations(entity, instanceId, state);
+            for (int i = 1; i <= 4; i++) {
+                getBone("orbit_soul_" + i).ifPresent(bone -> bone.setHidden(!entity.isShowingSouls()));
+            }
         }
     }
 }
