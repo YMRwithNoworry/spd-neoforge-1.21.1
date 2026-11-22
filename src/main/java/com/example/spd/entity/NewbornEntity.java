@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.difficulty.SpdDifficultyEvents;
+import com.example.spd.dimension.AfterlifeCommands;
 import com.example.spd.entity.ai.SpdPrey;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -40,6 +43,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -48,6 +54,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+@EventBusSubscriber(modid = Spd.MOD_ID)
 public final class NewbornEntity extends Monster implements GeoEntity {
     public static final String NAME_KEY = "entity.spd.newborn";
     private static final String ANIMATION_CONTROLLER = "body";
@@ -63,6 +70,11 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     private static final TagKey<Item> SPD_WEAPONS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "newborn_weapons"));
     private static final float OTHER_DAMAGE_MULTIPLIER = 0.05F;
+    private static final float AFTERLIFE_DAMAGE_MULTIPLIER = 0.5F;
+    private static final int AFTERLIFE_BONUS_ARMOR = 30;
+    private static final AttributeModifier AFTERLIFE_HEALTH = new AttributeModifier(
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "newborn_afterlife_health"),
+            0.9D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final int DODGE_ANIMATION_TICKS = 23;
     private static final int CAST_INTERVAL = 100;
     private static final double CAST_RANGE = 24.0D;
@@ -90,6 +102,11 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     public NewbornEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        if (level instanceof ServerLevel && isInAfterlife()) {
+            getAttribute(Attributes.MAX_HEALTH).addTransientModifier(AFTERLIFE_HEALTH);
+            // Set the dimension and difficulty limit before vanilla clamps saved health on load.
+            SpdDifficultyEvents.applyScaling(this, true);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -100,6 +117,25 @@ public final class NewbornEntity extends Monster implements GeoEntity {
                 .add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.MOVEMENT_SPEED, 0.29)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
+    }
+
+    private boolean isInAfterlife() {
+        return AfterlifeCommands.AFTERLIFE.equals(level().dimension());
+    }
+
+    @Override
+    public int getArmorValue() {
+        // Apply this boss's bonus past the vanilla attribute cap, using normal armor mitigation.
+        return super.getArmorValue() + (isInAfterlife() ? AFTERLIFE_BONUS_ARMOR : 0);
+    }
+
+    @SubscribeEvent
+    public static void onAfterlifeDamage(LivingDamageEvent.Pre event) {
+        // Armor has already been processed; summon sharing listens at LOWEST.
+        if (event.getEntity() instanceof NewbornEntity newborn && newborn.level() instanceof ServerLevel
+                && newborn.isInAfterlife() && !event.getSource().is(DamageTypes.GENERIC_KILL)) {
+            event.setNewDamage(event.getNewDamage() * AFTERLIFE_DAMAGE_MULTIPLIER);
+        }
     }
 
     @Override
