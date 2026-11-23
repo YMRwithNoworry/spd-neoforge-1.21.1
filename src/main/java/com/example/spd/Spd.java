@@ -38,6 +38,7 @@ import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.BloodHandEntity;
 import com.example.spd.entity.AbyssalErodedSilverfishEntity;
 import com.example.spd.entity.AwakenedGrievewraithEntity;
+import com.example.spd.entity.NewbornBlackHoleEntity;
 import com.example.spd.entity.NewbornCageEntity;
 import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
@@ -47,6 +48,7 @@ import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
+import com.example.spd.entity.GrudgeRemainsSpearEntity;
 import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
@@ -54,6 +56,7 @@ import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.evolution.SpdDisguise;
 import com.example.spd.item.GrudgeBoneHandleItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
+import com.example.spd.item.GrudgeRemainsSpearItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
@@ -448,6 +451,8 @@ public final class Spd {
             properties -> new GrudgeForgedSwordItem(
                     GrudgeToolTier.INSTANCE,
                     properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
+    public static final DeferredItem<GrudgeRemainsSpearItem> GRUDGE_REMAINS_SPEAR =
+            ITEMS.registerItem("grudge_remains_spear", GrudgeRemainsSpearItem::new);
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
     public static final DeferredHolder<MobEffect, HysteriaEffect> HYSTERIA = MOB_EFFECTS.register(
@@ -627,6 +632,33 @@ public final class Spd {
                             .noSave()
                             .noSummon()
                             .build("newborn_cage"));
+    public static final DeferredHolder<EntityType<?>, EntityType<NewbornBlackHoleEntity>> NEWBORN_BLACK_HOLE =
+            ENTITY_TYPES.register("newborn_black_hole",
+                    () -> EntityType.Builder.<NewbornBlackHoleEntity>of(NewbornBlackHoleEntity::new, MobCategory.MISC)
+                            .sized(3.0F, 3.0F)
+                            .eyeHeight(0.0F)
+                            .clientTrackingRange(8)
+                            .noSave()
+                            .noSummon()
+                            .build("newborn_black_hole"));
+    public static final DeferredHolder<EntityType<?>, EntityType<NewbornBlackHoleEntity>> GRUDGE_REMAINS_BLACK_HOLE =
+            ENTITY_TYPES.register("grudge_remains_black_hole",
+                    () -> EntityType.Builder.<NewbornBlackHoleEntity>of(NewbornBlackHoleEntity::new, MobCategory.MISC)
+                            .sized(1.5F, 1.5F)
+                            .eyeHeight(0.0F)
+                            .clientTrackingRange(6)
+                            .noSave()
+                            .noSummon()
+                            .build("grudge_remains_black_hole"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GrudgeRemainsSpearEntity>> GRUDGE_REMAINS_SPEAR_PROJECTILE =
+            ENTITY_TYPES.register("thrown_grudge_remains_spear",
+                    () -> EntityType.Builder.<GrudgeRemainsSpearEntity>of(GrudgeRemainsSpearEntity::new, MobCategory.MISC)
+                            .sized(0.3F, 0.3F)
+                            .clientTrackingRange(8)
+                            .updateInterval(1)
+                            .noSave()
+                            .noSummon()
+                            .build("thrown_grudge_remains_spear"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
             ENTITY_TYPES.register(
                     "grudge_flame_tornado",
@@ -853,6 +885,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_PICKAXE);
                         output.accept(GRUDGE_FORGED_SHOVEL);
                         output.accept(GRUDGE_FORGED_SWORD);
+                        output.accept(GRUDGE_REMAINS_SPEAR);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(MOLD_HUSK_SPAWN_EGG);

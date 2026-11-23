@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "spd:fire_tornado",
+    "spd:grudge_remains_black_hole",
+    "spd:newborn_black_hole",
     "spd:newborn_cage",
     "spd:newborn_raid",
     "spd:newborn_shared_damage"

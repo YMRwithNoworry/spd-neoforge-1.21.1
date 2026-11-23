@@ -12,19 +12,34 @@ import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeFlameTornadoRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
+import com.example.spd.client.renderer.GrudgeRemainsSpearRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import com.example.spd.client.renderer.NewbornCageRenderer;
 import com.example.spd.client.renderer.NewbornRenderer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class SpdBlockEntityRenderers {
     private SpdBlockEntityRenderers() {
+    }
+
+    @SubscribeEvent
+    public static void registerItemRenderers(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return GrudgeRemainsSpearRenderer.itemRenderer();
+            }
+        }, Spd.GRUDGE_REMAINS_SPEAR.get());
     }
 
     @SubscribeEvent
@@ -54,6 +69,9 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.GRUDGE_FLAME_TORNADO.get(), GrudgeFlameTornadoRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN.get(), NewbornRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN_CAGE.get(), NewbornCageRenderer::new);
+        event.registerEntityRenderer(Spd.NEWBORN_BLACK_HOLE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(Spd.GRUDGE_REMAINS_BLACK_HOLE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(Spd.GRUDGE_REMAINS_SPEAR_PROJECTILE.get(), GrudgeRemainsSpearRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

@@ -219,9 +219,13 @@ public final class NewbornEntity extends Monster implements GeoEntity {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         bossBar.removeAllPlayers();
         summons.clear();
         super.die(source);
+        if (!wasDead && dead && level() instanceof ServerLevel level) {
+            NewbornBlackHoleEntity.spawn(level, this);
+        }
     }
 
     @Override
@@ -247,7 +251,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     }
 
     private static boolean isSpdWeaponDamage(DamageSource source) {
-        if (source.is(GrudgeFlameTornadoEntity.TORNADO_DAMAGE)) {
+        if (source.is(GrudgeFlameTornadoEntity.TORNADO_DAMAGE) || source.is(NewbornBlackHoleEntity.SPEAR_DAMAGE)) {
             return true;
         }
         if (source.getDirectEntity() instanceof LivingEntity
