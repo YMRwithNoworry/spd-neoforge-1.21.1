@@ -28,7 +28,9 @@ public final class NewbornBlackHoleEntity extends Entity {
     private static final int LIFETIME_TICKS = 15 * 20;
     private static final double PULL_RADIUS = 16.0D;
     private static final double CORE_RADIUS = 1.5D;
-    private static final int SPEAR_LIFETIME_TICKS = 5 * 20;
+    private static final int SPEAR_DAMAGE_TICKS = 5 * 20;
+    private static final int SPEAR_COLLAPSE_TICKS = 20;
+    private static final int SPEAR_LIFETIME_TICKS = SPEAR_DAMAGE_TICKS + SPEAR_COLLAPSE_TICKS;
     private static final double SPEAR_PULL_RADIUS = 8.0D;
     private static final double SPEAR_CORE_RADIUS = 1.0D;
     static final ResourceKey<DamageType> SPEAR_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -66,6 +68,15 @@ public final class NewbornBlackHoleEntity extends Entity {
         return getType() == Spd.GRUDGE_REMAINS_BLACK_HOLE.get();
     }
 
+    public float getSpearVisualScale() {
+        if (!isFromSpear() || tickCount <= SPEAR_DAMAGE_TICKS) {
+            return 0.5F;
+        }
+        float progress = Math.min(1.0F, (tickCount - SPEAR_DAMAGE_TICKS) / (float) SPEAR_COLLAPSE_TICKS);
+        float remaining = 1.0F - progress;
+        return 0.5F * remaining * remaining * (3.0F - 2.0F * remaining);
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -73,8 +84,11 @@ public final class NewbornBlackHoleEntity extends Entity {
             return;
         }
         boolean fromSpear = isFromSpear();
-        if (tickCount > (fromSpear ? SPEAR_LIFETIME_TICKS : LIFETIME_TICKS)) {
+        if (fromSpear ? tickCount >= SPEAR_LIFETIME_TICKS : tickCount > LIFETIME_TICKS) {
             discard();
+            return;
+        }
+        if (fromSpear && tickCount >= SPEAR_DAMAGE_TICKS) {
             return;
         }
         Player owner = fromSpear && spearOwner != null ? level.getServer().getPlayerList().getPlayer(spearOwner) : null;

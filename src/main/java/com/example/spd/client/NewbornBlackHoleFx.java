@@ -50,9 +50,14 @@ public final class NewbornBlackHoleFx {
     public static void tick(ClientTickEvent.Post event) {
         var level = Minecraft.getInstance().level;
         ACTIVE.entrySet().removeIf(entry -> {
-            if (entry.getKey().isRemoved() || entry.getKey().level() != level) {
+            var blackHole = entry.getKey();
+            if (blackHole.isRemoved() || blackHole.level() != level) {
                 stop(entry.getValue());
                 return true;
+            }
+            if (blackHole.isFromSpear()) {
+                float scale = blackHole.getSpearVisualScale();
+                entry.getValue().setScale(scale, scale, scale);
             }
             return false;
         });
