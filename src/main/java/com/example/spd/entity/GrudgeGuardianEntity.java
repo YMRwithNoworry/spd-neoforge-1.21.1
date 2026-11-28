@@ -84,6 +84,9 @@ public final class GrudgeGuardianEntity extends Drowned implements GeoEntity {
         if (pos.getY() > MAX_SPAWN_Y) {
             return false;
         }
+        if (!SpdSpawnRules.isAllowedOnInfectedTerrain(level, spawnType, pos)) {
+            return false;
+        }
         return Drowned.checkDrownedSpawnRules(
                 (EntityType<Drowned>) (EntityType<?>) entityType, level, spawnType, pos, random);
     }

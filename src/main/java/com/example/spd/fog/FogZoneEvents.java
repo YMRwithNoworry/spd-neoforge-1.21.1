@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.difficulty.SpdDifficultyState;
 import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.network.FogChunkPayload;
+import com.example.spd.weather.BloodRainGrowth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +37,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class FogZoneEvents {
     private static final int FOG_RADIUS_CHUNKS = 1;
-    private static final int MAX_SPD_MOBS_PER_CHUNK = 12;
-    private static final int FOG_SPAWN_INTERVAL_TICKS = 40;
-    private static final int SPAWNS_PER_INTERVAL = 2;
+    private static final int MAX_SPD_MOBS_PER_CHUNK = 4;
+    private static final int FOG_SPAWN_INTERVAL_TICKS = 200;
+    private static final int SPAWNS_PER_INTERVAL = 1;
     private static final int SPAWN_ATTEMPTS = 12;
     private static final double MIN_PLAYER_DISTANCE_SQR = 16.0D;
 
@@ -95,6 +96,9 @@ public final class FogZoneEvents {
         }
         ServerLevel level = event.getLevel().getLevel();
         BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
+        if (!BloodRainGrowth.isInfectedTerrain(level, pos)) {
+            return;
+        }
         FogZone zone = new FogZone(level.dimension(), pos.getX() >> 4, pos.getZ() >> 4);
         if (!ACTIVE_ZONES.containsKey(zone)) {
             return;
@@ -254,6 +258,10 @@ public final class FogZoneEvents {
                 }
                 spawnPos = surface;
                 type = chooseGroundMob(level);
+            }
+
+            if (!BloodRainGrowth.isInfectedTerrain(level, spawnPos)) {
+                continue;
             }
 
             double xPos = x + 0.5D;

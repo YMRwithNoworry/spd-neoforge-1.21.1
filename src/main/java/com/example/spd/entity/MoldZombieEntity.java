@@ -74,8 +74,7 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        // 以前只允许"站在感染方块上"才刷，而 spd:infectious_blocks 里只有怨祠砖 —— 等于这只怪
-        // 永远刷不出来。现在按普通地面怪刷，感染地形上再额外无视亮度（见 SpdSpawnRules）。
+        // 自然刷怪只落在感染地形上，感染地形内忽略亮度；刷怪蛋与命令生成沿用原版规则。
         return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 

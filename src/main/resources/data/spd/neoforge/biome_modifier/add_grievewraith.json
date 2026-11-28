@@ -3,7 +3,7 @@
   "biomes": "#spd:grievewraith_spawns",
   "spawners": {
     "type": "spd:grievewraith",
-    "weight": 18,
+    "weight": 3,
     "minCount": 1,
     "maxCount": 1
   }

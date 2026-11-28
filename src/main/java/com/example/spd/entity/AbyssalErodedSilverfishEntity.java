@@ -241,7 +241,7 @@ public final class AbyssalErodedSilverfishEntity extends Silverfish implements G
             // 已禁用：自然生成与结构生成都进不来（刷怪蛋 / /summon 不受影响）。
             return false;
         }
-        // 同 MoldZombieEntity：与感染方块解绑，改成普通地面怪的刷法（感染地形上无视亮度）。
+        // 自然刷怪只落在感染地形上，感染地形内忽略亮度。
         return SpdSpawnRules.monsterSpawnRules(entityType, level, spawnType, pos, random);
     }
 }
