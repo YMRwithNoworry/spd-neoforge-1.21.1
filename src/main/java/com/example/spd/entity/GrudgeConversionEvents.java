@@ -58,18 +58,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 public final class GrudgeConversionEvents {
 
     /**
-     * 兜底生物的阶数。
-     *
-     * <p>取 1（一阶），与 {@link GrudgeFleshChunkEntity} 里血肉碎块重新聚合时用的
-     * {@code crawler.setTier(1)} 完全一致，不新造约定。</p>
+     * Initial gestation for crawler fallback conversions.
      */
-    private static final int CONVERTED_TIER = 1;
+    private static final int CONVERTED_GESTATION = 0;
 
     /**
-     * 转化产物的实体标签。
-     *
-     * <p>只用来回答"这片区域里已经转化出多少只了"——自然刷出来的模组生物不背这个标签，所以它们
-     * 的数量不会影响转化是否继续。</p>
+     * Marker used to count nearby entities produced by conversions.
      */
     static final String CONVERTED_TAG = "spd_converted";
 
@@ -184,7 +178,7 @@ public final class GrudgeConversionEvents {
             }
         }
         if (createAt(level, Spd.GRUDGE_REMAINS_CRAWLER.get(), victim) instanceof GrudgeRemainsCrawlerEntity crawler) {
-            crawler.setTier(CONVERTED_TIER);
+            crawler.setGestation(CONVERTED_GESTATION);
             return crawler;
         }
         return null;

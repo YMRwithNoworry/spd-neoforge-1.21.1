@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 /**
  * 怨骸爬噬者的 GeckoLib 模型，只负责指向骨骼、贴图与动画三份资源。
  *
- * <p>动画文件中的动作键为 {@code idle} 与 {@code walk}。</p>
+ * <p>动画文件提供 idle、wriggle 与 pounce 动作。</p>
  */
 public final class GrudgeRemainsCrawlerModel extends GeoModel<GrudgeRemainsCrawlerEntity> {
     private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(

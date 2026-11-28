@@ -1,28 +1,21 @@
 package com.example.spd.entity.ai;
 
+import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 「躲开一切模组外活体」的逃跑行为。
+ * Flee from hostile entities near the crawler.
  *
- * <p>怨骸爬噬者不吃活物：遇到任何不属于 {@code spd} 命名空间的活体（原版动物、原版怪物、其它模组
- * 的生物，以及<b>玩家</b>）都会主动跑开。判定入口是 {@link SpdPrey#isForeignLivingEntity}，与
- * 「模组生物敌视一切非模组生物」的猎物判定共用同一套命名空间规则，因此同一个实例在本模组生物之间
- * 永远不会互相害怕。</p>
+ * <p>Players and hostile mobs are threats. Neutral mobs trigger fleeing only when they target or injure the crawler. A fertile crawler may pursue an eligible player unless another threat is nearby.</p>
  *
- * <p><b>为什么不用原版 {@code AvoidEntityGoal}：</b>它在 {@code canUse()} 里<b>每 tick</b> 做一次
- * 实体查询与距离判定。爬噬者是 1～3 只成组刷出来的群居怪，一片区域十几只各查一次实体列表完全是
- * 白烧 CPU（模组里的猎物 AI 与残骸搜索都为此做过同样的克制）。这里改成每
- * {@value #SEARCH_INTERVAL_TICKS} tick 搜一次，并用实体 id 相位错开，把查询次数压到 1/10。</p>
- *
- * <p>行为上有意保持克制：只有<b>没有活着目标</b>时才会逃（被打之后的还手优先于逃跑），落点只在
- * 起跑时与寻路结束时各算一次，中途不重算，避免每 tick 跑一次 A*。</p>
+ * <p>Searches are staggered across ticks to avoid repeated nearby-entity queries. The escape path is recalculated only when navigation reaches its current destination.</p>
  */
 public class FleeForeignCreaturesGoal extends Goal {
 
@@ -69,11 +62,6 @@ public class FleeForeignCreaturesGoal extends Goal {
         if ((this.mob.tickCount + this.mob.getId()) % SEARCH_INTERVAL_TICKS != 0) {
             return false;
         }
-        // 已经有活着的目标（只可能来自「被打之后的还手」）：还手优先，逃跑让位。
-        LivingEntity target = this.mob.getTarget();
-        if (target != null && target.isAlive()) {
-            return false;
-        }
         this.threat = findNearestThreat();
         return this.threat != null;
     }
@@ -111,6 +99,22 @@ public class FleeForeignCreaturesGoal extends Goal {
         this.mob.getNavigation().stop();
     }
 
+    private boolean shouldFleeFrom(LivingEntity candidate) {
+        if (!SpdPrey.isHostileToCrawler(candidate, this.mob)) {
+            return false;
+        }
+        if (!(this.mob instanceof GrudgeRemainsCrawlerEntity crawler)) {
+            return true;
+        }
+        if (candidate instanceof Player player
+                && crawler.getGestation() > 0
+                && crawler.getLastHurtByMob() != player
+                && !player.isCreative()) {
+            return false;
+        }
+        return true;
+    }
+
     @Nullable
     private LivingEntity findNearestThreat() {
         LivingEntity nearest = null;
@@ -120,7 +124,7 @@ public class FleeForeignCreaturesGoal extends Goal {
                 .getEntitiesOfClass(
                         LivingEntity.class,
                         this.mob.getBoundingBox().inflate(this.searchRange, SEARCH_VERTICAL_RANGE, this.searchRange),
-                        candidate -> candidate != this.mob && SpdPrey.isForeignLivingEntity(candidate))) {
+                        candidate -> candidate != this.mob && shouldFleeFrom(candidate))) {
             double distance = this.mob.distanceToSqr(candidate);
             if (distance < nearestDistance) {
                 nearestDistance = distance;

@@ -1,6 +1,7 @@
 package com.example.spd.difficulty;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.fog.FogZoneEvents;
 import net.minecraft.core.BlockPos;
@@ -59,6 +60,20 @@ public final class SpdDifficultyEvents {
 
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
+        if (mob instanceof GrudgeRemainsCrawlerEntity) {
+            AttributeInstance maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null) {
+                maxHealth.removeModifier(HEALTH_MODIFIER_ID);
+                maxHealth.setBaseValue(GrudgeRemainsCrawlerEntity.BASE_HEALTH);
+            }
+            AttributeInstance attackDamage = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+            if (attackDamage != null) {
+                attackDamage.removeModifier(DAMAGE_MODIFIER_ID);
+                attackDamage.setBaseValue(0.0D);
+            }
+            mob.setHealth(Math.min(mob.getHealth(), mob.getMaxHealth()));
+            return;
+        }
         SpdDifficulty difficulty = SpdDifficultyState.current();
         applyModifier(mob, Attributes.MAX_HEALTH, HEALTH_MODIFIER_ID, difficulty.mobHealthMultiplier() - 1.0D, true);
         applyModifier(mob, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, difficulty.mobDamageMultiplier() - 1.0D, false);
