@@ -70,7 +70,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     private static final double POUNCE_TRIGGER_RANGE = 12.0D;
     private static final double POUNCE_SPEED = 1.0D;
     private static final int POUNCE_DURATION_TICKS = 20;
-    private static final int POUNCE_COOLDOWN_TICKS = 100;
     private static final int EVOLUTION_RETRY_INTERVAL_TICKS = 10;
 
     private static final String NBT_GESTATION = "SpdGestation";
@@ -81,7 +80,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private int gestation;
     private int fusionCooldown;
-    private int pounceCooldown;
     private int pounceTicksRemaining;
     private int evolutionRetryTicks;
     private boolean pouncing;
@@ -168,9 +166,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
         if (this.fusionCooldown > 0) {
             this.fusionCooldown--;
-        }
-        if (this.pounceCooldown > 0) {
-            this.pounceCooldown--;
         }
 
         if (this.evolutionPending) {
@@ -381,17 +376,20 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         }
 
         CrawlerPounceDamage.hit(player, this);
-        this.discard();
+        finishPounce();
         return true;
     }
 
     private void finishPounce() {
+        if (!this.pouncing) {
+            return;
+        }
         this.pouncing = false;
         this.pounceTargetId = null;
         this.pouncePreviousPosition = null;
         this.pounceTicksRemaining = 0;
-        this.pounceCooldown = POUNCE_COOLDOWN_TICKS;
         this.setDeltaMovement(this.getDeltaMovement().scale(0.35D));
+        this.discard();
     }
 
     @Override
@@ -469,7 +467,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         @Override
         public boolean canUse() {
             if (this.crawler.gestation <= 0 || this.crawler.evolutionPending || this.crawler.pouncing
-                    || this.crawler.pounceCooldown > 0
                     || (this.crawler.tickCount + this.crawler.getId()) % 6 != 0
                     || !(this.crawler.level() instanceof ServerLevel server)) {
                 return false;
