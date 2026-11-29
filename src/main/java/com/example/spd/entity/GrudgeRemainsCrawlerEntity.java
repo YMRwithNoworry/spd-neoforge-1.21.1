@@ -15,7 +15,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -172,7 +171,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         this.goalSelector.addGoal(1, new FusionApproachGoal(this));
         this.goalSelector.addGoal(
                 2, new FleeForeignCreaturesGoal(this, FLEE_TRIGGER_RANGE, FLEE_KEEP_DISTANCE, FLEE_SPEED));
-        this.goalSelector.addGoal(3, new PlayerPounceGoal(this));
+        this.goalSelector.addGoal(3, new PounceGoal(this));
         this.goalSelector.addGoal(4, new SeekFusionPartnerGoal(this));
         this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.9D, 80));
     }
@@ -479,20 +478,19 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                 this.pouncePreviousPosition.y - this.getY(),
                 this.pouncePreviousPosition.z - this.getZ());
         AABB sweptArea = previousBox.minmax(this.getBoundingBox()).inflate(0.25D);
-        List<ServerPlayer> hitPlayers = server.getEntitiesOfClass(
-                ServerPlayer.class,
+        List<LivingEntity> hitTargets = server.getEntitiesOfClass(
+                LivingEntity.class,
                 sweptArea,
-                player -> player.getUUID().equals(this.pounceTargetId)
-                        && player.isAlive()
-                        && !player.isSpectator()
-                        && !player.isCreative());
-        if (hitPlayers.isEmpty()) {
+                target -> target.getUUID().equals(this.pounceTargetId)
+                        && SpdPrey.isForeignLivingEntity(target)
+                        && (!(target instanceof Player player) || !player.isCreative()));
+        if (hitTargets.isEmpty()) {
             return false;
         }
 
-        ServerPlayer player = hitPlayers.get(0);
+        LivingEntity target = hitTargets.get(0);
         Vec3 from = this.pouncePreviousPosition.add(0.0D, this.getBbHeight() * 0.5D, 0.0D);
-        Vec3 to = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
+        Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
         HitResult obstruction = server.clip(new ClipContext(
                 from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (obstruction.getType() != HitResult.Type.MISS) {
@@ -500,7 +498,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             return false;
         }
 
-        CrawlerPounceDamage.hit(player, this);
+        CrawlerPounceDamage.hit(target, this);
         finishPounce();
         return true;
     }
@@ -579,12 +577,12 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         return this.animationCache;
     }
 
-    private static final class PlayerPounceGoal extends Goal {
+    private static final class PounceGoal extends Goal {
         private final GrudgeRemainsCrawlerEntity crawler;
         @Nullable
-        private Player target;
+        private LivingEntity target;
 
-        private PlayerPounceGoal(GrudgeRemainsCrawlerEntity crawler) {
+        private PounceGoal(GrudgeRemainsCrawlerEntity crawler) {
             this.crawler = crawler;
             this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
@@ -599,17 +597,24 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             if (hasNearbyNonPlayerThreat()) {
                 return false;
             }
-            this.target = server.getNearestPlayer(
-                    this.crawler.getX(),
-                    this.crawler.getY(),
-                    this.crawler.getZ(),
-                    POUNCE_TRIGGER_RANGE,
-                    entity -> entity instanceof Player player
-                            && player.isAlive()
-                            && !player.isSpectator()
-                            && !player.isCreative());
+            AABB searchBox = this.crawler.getBoundingBox().inflate(POUNCE_TRIGGER_RANGE);
+            this.target = server.getEntitiesOfClass(
+                            LivingEntity.class,
+                            searchBox,
+                            candidate -> isValidTarget(candidate)
+                                    && this.crawler.distanceToSqr(candidate)
+                                    <= POUNCE_TRIGGER_RANGE * POUNCE_TRIGGER_RANGE)
+                    .stream()
+                    .min(java.util.Comparator.comparingDouble(this.crawler::distanceToSqr))
+                    .orElse(null);
             return this.target != null && this.crawler.hasLineOfSight(this.target);
         }
+        private boolean isValidTarget(LivingEntity candidate) {
+            return candidate != this.crawler
+                    && SpdPrey.isForeignLivingEntity(candidate)
+                    && (!(candidate instanceof Player player) || !player.isCreative());
+        }
+
         private boolean hasNearbyNonPlayerThreat() {
             AABB searchBox = this.crawler.getBoundingBox().inflate(
                     FLEE_TRIGGER_RANGE, 4.0D, FLEE_TRIGGER_RANGE);
@@ -624,8 +629,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         }
         @Override
         public boolean canContinueToUse() {
-            return this.crawler.pouncing && this.target != null && this.target.isAlive()
-                    && !this.target.isSpectator() && !this.target.isCreative()
+            return this.crawler.pouncing && this.target != null && isValidTarget(this.target)
                     && this.crawler.pounceTicksRemaining > 0;
         }
 
