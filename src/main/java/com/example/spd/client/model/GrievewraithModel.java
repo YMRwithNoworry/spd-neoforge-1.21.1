@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 /**
  * 怨骸末影（Grievewraith）的 GeckoLib 模型，只负责指向骨骼、贴图与动画三份资源。
  *
- * <p>动画文件中的动作键为 {@code idle}、{@code walk} 与 {@code roar}。四套贴图共用同一份 UV 布局，
+ * <p>动画文件提供待机、行走、咆哮、展翼、振翼与攻击动作。四套贴图共用同一份 UV 布局，
  * 按 {@link GrievewraithEntity#getVariant()} 选择：0 默认、1 溺亡、2 灰烬、3 藤缚。</p>
  */
 public final class GrievewraithModel extends GeoModel<GrievewraithEntity> {

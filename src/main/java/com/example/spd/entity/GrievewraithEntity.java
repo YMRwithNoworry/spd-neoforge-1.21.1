@@ -46,18 +46,23 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double MAX_HEALTH = 60.0D;
     public static final double ARMOR = 6.0D;
     public static final double ATTACK_DAMAGE = 8.0D;
-    public static final double MOVEMENT_SPEED = 0.30D;
+    public static final double MOVEMENT_SPEED = 0.10D;
     public static final double FOLLOW_RANGE = 48.0D;
     public static final double KNOCKBACK_RESISTANCE = 0.5D;
     public static final int BACKSTAB_INTERVAL_TICKS = 12;
     public static final int ATTACK_INTERVAL_TICKS = 10;
     private static final int FAILED_BLINK_RETRY_TICKS = 3;
     private static final int MAX_EVADE_RETRY_TICKS = 20;
+    private static final String ANIMATION_CONTROLLER = "main";
+    private static final String ATTACK_ANIMATION_TRIGGER = "attack";
+    private static final int ATTACK_ANIMATION_DURATION_TICKS = 24;
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("attack");
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private int blinkCooldown;
     private int attackCooldown;
+    private int attackAnimationCooldown;
     private int evadePendingTicks;
     private int evadeRecoveryTicks;
     private int reinforcementCooldown;
@@ -107,6 +112,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (!isAlive() || isNoAi()) return;
         if (blinkCooldown > 0) blinkCooldown--;
         if (attackCooldown > 0) attackCooldown--;
+        if (attackAnimationCooldown > 0) attackAnimationCooldown--;
         if (evadeRecoveryTicks > 0) evadeRecoveryTicks--;
         if (reinforcementCooldown > 0) reinforcementCooldown--;
 
@@ -209,7 +215,12 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        return target instanceof LivingEntity living && isHuntTarget(living) && super.doHurtTarget(target);
+        boolean hit = target instanceof LivingEntity living && isHuntTarget(living) && super.doHurtTarget(target);
+        if (hit && !level().isClientSide && attackAnimationCooldown <= 0) {
+            triggerAnim(ANIMATION_CONTROLLER, ATTACK_ANIMATION_TRIGGER);
+            attackAnimationCooldown = ATTACK_ANIMATION_DURATION_TICKS;
+        }
+        return hit;
     }
 
     @Override
@@ -232,8 +243,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override protected SoundEvent getDeathSound() { return SpdSounds.GRIEVEWRAITH_DEATH.get(); }
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 2,
-                state -> state.setAndContinue(state.isMoving() ? WALK : IDLE)));
+        controllers.add(new AnimationController<>(this, ANIMATION_CONTROLLER, 2,
+                state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
+                .triggerableAnim(ATTACK_ANIMATION_TRIGGER, ATTACK));
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 
