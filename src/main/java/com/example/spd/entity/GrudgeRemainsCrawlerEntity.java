@@ -59,7 +59,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     private static final EntityDataAccessor<Boolean> DATA_FUSING =
             SynchedEntityData.defineId(GrudgeRemainsCrawlerEntity.class, EntityDataSerializers.BOOLEAN);
 
-    private static final double MOVEMENT_SPEED = 0.30D;
+    private static final double MOVEMENT_SPEED = 0.10D;
     private static final double BASE_SCALE = 0.70D;
     private static final double SCALE_PER_GESTATION = 0.22D;
     private static final int FUSION_SEARCH_INTERVAL_TICKS = 20;
