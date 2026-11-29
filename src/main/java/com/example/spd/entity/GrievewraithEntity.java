@@ -8,10 +8,15 @@ import com.example.spd.entity.ai.SpdPreyTargetGoal;
 import com.example.spd.sound.SpdSounds;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -56,8 +62,23 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final String ANIMATION_CONTROLLER = "main";
     private static final String ATTACK_ANIMATION_TRIGGER = "attack";
     private static final int ATTACK_ANIMATION_DURATION_TICKS = 24;
+    private static final int GAZE_PHASE_WALKING = 0;
+    private static final int GAZE_PHASE_TAKEOFF = 1;
+    private static final int GAZE_PHASE_FLYING = 2;
+    private static final int GAZE_PHASE_LANDING = 3;
+    private static final int GAZE_TAKEOFF_TICKS = 30;
+    private static final int GAZE_NO_TARGET_LAND_TICKS = 200;
+    private static final double GAZE_VARIANT_CHANCE = 0.15D;
+    private static final double GAZE_FLIGHT_HEIGHT = 4.0D;
+    private static final double GAZE_APPROACH_DISTANCE_SQR = 36.0D;
+    private static final EntityDataAccessor<Boolean> DATA_GAZE_VARIANT = SynchedEntityData.defineId(
+            GrievewraithEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_GAZE_FLIGHT_PHASE = SynchedEntityData.defineId(
+            GrievewraithEntity.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation WING_SPREAD = RawAnimation.begin().thenPlay("wing_spread");
+    private static final RawAnimation WING_FLAP = RawAnimation.begin().thenLoop("wing_flap");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("attack");
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private int blinkCooldown;
@@ -66,12 +87,65 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private int evadePendingTicks;
     private int evadeRecoveryTicks;
     private int reinforcementCooldown;
+    private int gazeFlightTicks;
     private int backstabCount;
     private int evadeCount;
 
     public GrievewraithEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         reinforcementCooldown = 20 + random.nextInt(20);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+            MobSpawnType reason, SpawnGroupData spawnData) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, spawnData);
+        if (random.nextDouble() < GAZE_VARIANT_CHANCE) {
+            entityData.set(DATA_GAZE_VARIANT, true);
+            setGazeFlightPhase(GAZE_PHASE_TAKEOFF);
+            setNoGravity(true);
+            getNavigation().stop();
+        }
+        return result;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_GAZE_VARIANT, false);
+        builder.define(DATA_GAZE_FLIGHT_PHASE, GAZE_PHASE_WALKING);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("GazeVariant", isGazeVariant());
+        tag.putInt("GazeFlightPhase", getGazeFlightPhase());
+        tag.putInt("GazeFlightTicks", gazeFlightTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(DATA_GAZE_VARIANT, tag.getBoolean("GazeVariant"));
+        int phase = tag.contains("GazeFlightPhase") ? tag.getInt("GazeFlightPhase") : GAZE_PHASE_WALKING;
+        phase = Math.max(GAZE_PHASE_WALKING, Math.min(GAZE_PHASE_LANDING, phase));
+        if (!isGazeVariant()) phase = GAZE_PHASE_WALKING;
+        setGazeFlightPhase(phase);
+        gazeFlightTicks = Math.max(0, tag.getInt("GazeFlightTicks"));
+        setNoGravity(phase == GAZE_PHASE_TAKEOFF || phase == GAZE_PHASE_FLYING);
+    }
+
+    public boolean isGazeVariant() {
+        return entityData.get(DATA_GAZE_VARIANT);
+    }
+
+    public int getGazeFlightPhase() {
+        return entityData.get(DATA_GAZE_FLIGHT_PHASE);
+    }
+
+    public boolean isGazeFlightActive() {
+        return isGazeVariant() && getGazeFlightPhase() != GAZE_PHASE_WALKING;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -129,6 +203,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 target = getTarget();
             }
         }
+        if (tickGazeFlight(target)) return;
         if (target == null) {
             evadePendingTicks = 0;
             return;
@@ -152,8 +227,92 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
     }
 
+    private void setGazeFlightPhase(int phase) {
+        entityData.set(DATA_GAZE_FLIGHT_PHASE, phase);
+    }
+
+    private void beginGazeLanding() {
+        Vec3 motion = getDeltaMovement();
+        setDeltaMovement(motion.x * 0.5D, Math.min(motion.y, 0.0D), motion.z * 0.5D);
+        setNoGravity(false);
+        gazeFlightTicks = 0;
+        setGazeFlightPhase(GAZE_PHASE_LANDING);
+    }
+
+    private boolean tickGazeFlight(LivingEntity target) {
+        int phase = getGazeFlightPhase();
+        if (!isGazeVariant() || phase == GAZE_PHASE_WALKING) return false;
+
+        getNavigation().stop();
+        Vec3 motion = getDeltaMovement();
+        switch (phase) {
+            case GAZE_PHASE_TAKEOFF -> {
+                setNoGravity(true);
+                gazeFlightTicks++;
+                setDeltaMovement(motion.x * 0.6D, 0.18D, motion.z * 0.6D);
+                hasImpulse = true;
+                if (gazeFlightTicks >= GAZE_TAKEOFF_TICKS) {
+                    gazeFlightTicks = 0;
+                    setGazeFlightPhase(GAZE_PHASE_FLYING);
+                }
+                return true;
+            }
+            case GAZE_PHASE_FLYING -> {
+                setNoGravity(true);
+                Player player = target instanceof Player candidate ? candidate : null;
+                if (player == null) {
+                    gazeFlightTicks++;
+                    setDeltaMovement(motion.scale(0.75D));
+                    if (gazeFlightTicks >= GAZE_NO_TARGET_LAND_TICKS) beginGazeLanding();
+                    return true;
+                }
+
+                gazeFlightTicks = 0;
+                Vec3 horizontalOffset = player.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+                if (horizontalOffset.lengthSqr() <= GAZE_APPROACH_DISTANCE_SQR) {
+                    beginGazeLanding();
+                    return true;
+                }
+
+                Vec3 destination = player.position().add(0.0D, GAZE_FLIGHT_HEIGHT, 0.0D);
+                Vec3 direction = destination.subtract(position()).normalize();
+                double speed = getAttributeValue(Attributes.MOVEMENT_SPEED) * 2.0D;
+                setDeltaMovement(direction.scale(speed));
+                hasImpulse = true;
+                getLookControl().setLookAt(player, 360.0F, 360.0F);
+                return true;
+            }
+            case GAZE_PHASE_LANDING -> {
+                setNoGravity(false);
+                if (onGround()) {
+                    gazeFlightTicks = 0;
+                    setGazeFlightPhase(GAZE_PHASE_WALKING);
+                    return true;
+                }
+
+                Player player = target instanceof Player candidate ? candidate : null;
+                if (player != null) {
+                    Vec3 horizontalOffset = player.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+                    if (horizontalOffset.lengthSqr() > 1.0E-4D) {
+                        Vec3 direction = horizontalOffset.normalize();
+                        setDeltaMovement(motion.x * 0.55D + direction.x * 0.04D, motion.y,
+                                motion.z * 0.55D + direction.z * 0.04D);
+                    }
+                } else {
+                    setDeltaMovement(motion.x * 0.55D, motion.y, motion.z * 0.55D);
+                }
+                return true;
+            }
+            default -> {
+                setNoGravity(false);
+                setGazeFlightPhase(GAZE_PHASE_WALKING);
+                return false;
+            }
+        }
+    }
+
     public boolean tryBackstab(LivingEntity target) {
-        if (!(level() instanceof ServerLevel server) || !isHuntTarget(target)
+        if (isGazeFlightActive() || !(level() instanceof ServerLevel server) || !isHuntTarget(target)
                 || !DreamerCombat.acquireTeleportBudget(server)) return false;
         Vec3 destination = DreamerCombat.findBehind(this, target);
         if (destination == null) return false;
@@ -193,6 +352,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (hit && !level().isClientSide && isAlive() && source.getEntity() instanceof Player attacker
                 && DreamerCombat.isAttackable(attacker, level())) {
             setTarget(attacker);
+            if (isGazeFlightActive()) return hit;
             evadePendingTicks = MAX_EVADE_RETRY_TICKS;
             getNavigation().stop();
             if (!tryEvade(attacker)) {
@@ -243,9 +403,12 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override protected SoundEvent getDeathSound() { return SpdSounds.GRIEVEWRAITH_DEATH.get(); }
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, ANIMATION_CONTROLLER, 2,
-                state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
-                .triggerableAnim(ATTACK_ANIMATION_TRIGGER, ATTACK));
+        controllers.add(new AnimationController<>(this, ANIMATION_CONTROLLER, 2, state -> {
+            if (isGazeFlightActive()) {
+                return state.setAndContinue(getGazeFlightPhase() == GAZE_PHASE_TAKEOFF ? WING_SPREAD : WING_FLAP);
+            }
+            return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        }).triggerableAnim(ATTACK_ANIMATION_TRIGGER, ATTACK));
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 
@@ -263,7 +426,14 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override public void stop() { dreamer.getNavigation().stop(); dreamer.setAggressive(false); }
         @Override public void tick() {
             LivingEntity target = dreamer.getTarget();
-            if (target == null || dreamer.evadePendingTicks > 0 || dreamer.evadeRecoveryTicks > 0) return;
+            if (target == null) return;
+            if (dreamer.isGazeFlightActive()) {
+                dreamer.getNavigation().stop();
+                dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
+                dreamer.attackTarget(target);
+                return;
+            }
+            if (dreamer.evadePendingTicks > 0 || dreamer.evadeRecoveryTicks > 0) return;
             dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
             if (--pathCooldown <= 0) {
                 pathCooldown = 8;
