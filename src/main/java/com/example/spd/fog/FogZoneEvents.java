@@ -110,10 +110,10 @@ public final class FogZoneEvents {
         event.setCanceled(true);
     }
 
+    /** Checks the shared per-chunk SPD population limit. */
     public static boolean isSpawnCapReached(ServerLevel level, BlockPos pos) {
         FogZone zone = new FogZone(level.dimension(), pos.getX() >> 4, pos.getZ() >> 4);
-        return ACTIVE_ZONES.containsKey(zone)
-                && countSpdMobs(level, zone) >= MAX_SPD_MOBS_PER_CHUNK;
+        return countSpdMobs(level, zone) >= MAX_SPD_MOBS_PER_CHUNK;
     }
 
     @SubscribeEvent

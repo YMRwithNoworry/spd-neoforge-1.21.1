@@ -188,7 +188,10 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                     this.level(), this.getX(), this.getY(), this.getZ(), 24.0D, SpdAdvancements.CRAWLER_SEEN);
         }
 
-        if (!this.pouncing && this.tickCount % FUSION_SEARCH_INTERVAL_TICKS == 0 && this.fusionCooldown == 0) {
+        if (!this.pouncing
+                && (this.tickCount + this.getId()) % FUSION_SEARCH_INTERVAL_TICKS
+                        == FUSION_SEARCH_INTERVAL_TICKS / 2
+                && this.fusionCooldown == 0) {
             tryFuse();
         }
     }
@@ -572,7 +575,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                             && other.isAlive()
                             && other.gestation < MAX_GESTATION
                             && !other.evolutionPending
-                            && !other.pouncing);
+                            && !other.pouncing
+                            && this.crawler.getUUID().compareTo(other.getUUID()) < 0);
             this.partner = partners.stream()
                     .min(java.util.Comparator.comparingDouble(this.crawler::distanceToSqr))
                     .orElse(null);
