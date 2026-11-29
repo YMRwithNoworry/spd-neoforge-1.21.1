@@ -455,12 +455,17 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     }
 
     @Nullable
-    private Mob createEvolvedMob(ServerLevel level) {
+    static Mob createRandomEvolutionMob(ServerLevel level) {
         List<EntityType<? extends Mob>> types = evolutionTypesInternal();
         if (types.isEmpty()) {
             return null;
         }
-        return types.get(this.random.nextInt(types.size())).create(level);
+        return types.get(level.getRandom().nextInt(types.size())).create(level);
+    }
+
+    @Nullable
+    private Mob createEvolvedMob(ServerLevel level) {
+        return createRandomEvolutionMob(level);
     }
 
     private boolean tryHitPounceTarget() {
