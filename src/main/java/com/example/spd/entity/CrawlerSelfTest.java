@@ -60,11 +60,19 @@ public final class CrawlerSelfTest {
     private static Vec3 crawlerStart = Vec3.ZERO;
     private static Vec3 threatStart = Vec3.ZERO;
     private static int targetTicks;
+    private static long fusionStartedAt = -1L;
+    private static double fusionInitialDistance;
+    private static boolean fusionApproachObserved;
+    private static boolean fusionPairObserved;
 
     @Nullable
     private static GrudgeRemainsCrawlerEntity crawler;
     @Nullable
     private static Mob threat;
+    @Nullable
+    private static GrudgeRemainsCrawlerEntity fusionFirst;
+    @Nullable
+    private static GrudgeRemainsCrawlerEntity fusionSecond;
 
     private CrawlerSelfTest() {
     }
@@ -180,7 +188,9 @@ public final class CrawlerSelfTest {
 
     private static void tickFlee(MinecraftServer server) {
         if (crawler == null || threat == null || crawler.isRemoved() || threat.isRemoved()) {
-            check(false, "逃跑测试实体提前消失");
+            check(false, "逃跑测试实体提前消失：爬噬者 removed="
+                    + (crawler == null || crawler.isRemoved()) + "，威胁 removed="
+                    + (threat == null || threat.isRemoved()));
             finish(server);
             return;
         }
@@ -206,38 +216,83 @@ public final class CrawlerSelfTest {
     }
 
     private static void enterFusion() {
-        GrudgeRemainsCrawlerEntity first = spawnCrawler(level, spot.add(-0.7D, 0.0D, 0.0D), 0, true);
-        GrudgeRemainsCrawlerEntity second = spawnCrawler(level, spot.add(0.7D, 0.0D, 0.0D), 0, true);
-        if (first == null || second == null) {
+        fusionFirst = spawnCrawler(level, spot.add(-4.0D, 0.0D, 0.0D), 0, false);
+        fusionSecond = spawnCrawler(level, spot.add(4.0D, 0.0D, 0.0D), 0, false);
+        fusionStartedAt = -1L;
+        fusionApproachObserved = false;
+        fusionPairObserved = false;
+        if (fusionFirst == null || fusionSecond == null) {
             check(false, "融合测试实体创建失败");
             finish(server());
             return;
         }
-        check(first.getGestation() == 0 && second.getGestation() == 0, "融合前双方孕育值均为 0");
-        log("等待两只零孕育值个体融合");
+        fusionInitialDistance = horizontal(fusionFirst.position(), fusionSecond.position());
+        check(fusionFirst.getGestation() == 0 && fusionSecond.getGestation() == 0,
+                "融合前双方孕育值均为 0");
+        log("等待相距 {} 格的两只零孕育值个体主动靠近并融合", number(fusionInitialDistance));
     }
 
     private static void tickFusion(MinecraftServer server) {
         List<GrudgeRemainsCrawlerEntity> nearby = crawlersNear();
-        if (nearby.size() == 1) {
-            GrudgeRemainsCrawlerEntity survivor = nearby.get(0);
-            survivor.setNoAi(true);
+        if (fusionFirst == null || fusionSecond == null) {
+            check(false, "融合测试实体引用丢失");
+            finish(server);
+            return;
+        }
+
+        if (!fusionPairObserved && fusionFirst.isAlive() && fusionSecond.isAlive()
+                && fusionFirst.isFusing() && fusionSecond.isFusing()) {
+            fusionPairObserved = true;
+            check(true, "双方同步进入融合状态");
+        }
+        if (fusionFirst.isAlive() && fusionSecond.isAlive()
+                && fusionFirst.isFusionTimerRunning() && fusionSecond.isFusionTimerRunning()
+                && fusionStartedAt < 0L) {
+            fusionStartedAt = level.getGameTime();
+            check(true, "双方靠近后开始 100 tick 融合计时");
+        }
+        if (!fusionApproachObserved && fusionFirst.isAlive() && fusionSecond.isAlive()) {
+            double distance = horizontal(fusionFirst.position(), fusionSecond.position());
+            if (distance < fusionInitialDistance - 0.5D) {
+                fusionApproachObserved = true;
+                check(true, "融合过程中双方主动缩短距离至 " + number(distance) + " 格");
+            }
+        }
+
+        boolean firstAlive = fusionFirst.isAlive();
+        boolean secondAlive = fusionSecond.isAlive();
+        if (firstAlive != secondAlive) {
+            GrudgeRemainsCrawlerEntity survivor = firstAlive ? fusionFirst : fusionSecond;
+            long fusionDuration = fusionStartedAt < 0L ? -1L : level.getGameTime() - fusionStartedAt;
+            check(fusionPairObserved, "完成融合前双方曾同步进入融合状态");
+            check(fusionStartedAt >= 0L, "双方靠近后启动了融合计时");
+            check(fusionApproachObserved, "融合期间双方确实靠近");
+            check(fusionDuration >= GrudgeRemainsCrawlerEntity.FUSION_DURATION_TICKS
+                            && fusionDuration <= GrudgeRemainsCrawlerEntity.FUSION_DURATION_TICKS + 1L,
+                    "融合持续 " + fusionDuration + " tick，目标为 "
+                            + GrudgeRemainsCrawlerEntity.FUSION_DURATION_TICKS + " tick");
             check(survivor.getGestation() == 1, "融合后存活者孕育值增加 1");
             check(survivor.getScale() > INITIAL_SCALE, "融合后存活者体型变大");
             check(survivor.isAlive(), "融合后存活者仍然存活");
             survivor.discard();
+            fusionFirst = null;
+            fusionSecond = null;
             advance(server, Phase.EVOLUTION);
             return;
         }
-        if (nearby.isEmpty() || phaseTicks > FUSION_BUDGET_TICKS) {
-            check(false, "融合超时或两只测试实体均消失，剩余 " + nearby.size() + " 只");
+        if ((!firstAlive && !secondAlive) || phaseTicks > FUSION_BUDGET_TICKS) {
+            double remainingDistance = fusionFirst.isAlive() && fusionSecond.isAlive()
+                    ? horizontal(fusionFirst.position(), fusionSecond.position())
+                    : -1.0D;
+            check(false, "融合超时或两只测试实体均消失，附近剩余 " + nearby.size()
+                    + " 只，配对间距 " + number(remainingDistance) + " 格");
             finish(server);
         }
     }
 
     private static void enterEvolution() {
-        GrudgeRemainsCrawlerEntity ready = spawnCrawler(level, spot.add(-0.7D, 0.0D, 0.0D), 2, true);
-        GrudgeRemainsCrawlerEntity partner = spawnCrawler(level, spot.add(0.7D, 0.0D, 0.0D), 0, true);
+        GrudgeRemainsCrawlerEntity ready = spawnCrawler(level, spot.add(-0.7D, 0.0D, 0.0D), 2, false);
+        GrudgeRemainsCrawlerEntity partner = spawnCrawler(level, spot.add(0.7D, 0.0D, 0.0D), 0, false);
         if (ready == null || partner == null) {
             check(false, "进化测试实体创建失败");
             finish(server());
@@ -294,6 +349,7 @@ public final class CrawlerSelfTest {
         }
         mob.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
         mob.setPersistenceRequired();
+        mob.setInvulnerable(true);
         mob.addTag(TAG);
         if (freeze) {
             mob.setNoAi(true);
@@ -311,6 +367,7 @@ public final class CrawlerSelfTest {
         entity.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
         entity.setGestation(gestation);
         entity.setPersistenceRequired();
+        entity.setInvulnerable(true);
         entity.addTag(TAG);
         if (freeze) {
             entity.setNoAi(true);

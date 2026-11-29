@@ -27,7 +27,7 @@ public final class CrimsonCoreMotion {
                 entity,
                 CONTROLLER,
                 2,
-                state -> state.setAndContinue(state.isMoving() ? WRIGGLE : IDLE))
+                state -> state.setAndContinue(entity.isFusing() || state.isMoving() ? WRIGGLE : IDLE))
                 .triggerableAnim(POUNCE_TRIGGER, POUNCE));
     }
 

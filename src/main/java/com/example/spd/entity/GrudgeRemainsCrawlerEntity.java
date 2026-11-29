@@ -56,13 +56,17 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     private static final EntityDataAccessor<Integer> DATA_GESTATION =
             SynchedEntityData.defineId(GrudgeRemainsCrawlerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_FUSING =
+            SynchedEntityData.defineId(GrudgeRemainsCrawlerEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final double MOVEMENT_SPEED = 0.30D;
     private static final double BASE_SCALE = 0.70D;
     private static final double SCALE_PER_GESTATION = 0.22D;
     private static final int FUSION_SEARCH_INTERVAL_TICKS = 20;
+    static final int FUSION_DURATION_TICKS = 5 * 20;
     private static final double FUSION_RANGE = 2.1D;
     private static final double FUSION_SEEK_RANGE = 12.0D;
+    private static final double FUSION_APPROACH_STOP_DISTANCE = 0.9D;
     private static final int FUSION_COOLDOWN_TICKS = 40;
     private static final double FLEE_TRIGGER_RANGE = 9.0D;
     private static final double FLEE_KEEP_DISTANCE = 15.0D;
@@ -80,7 +84,10 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private int gestation;
     private int fusionCooldown;
+    private int fusionTicksRemaining;
     private int pounceTicksRemaining;
+    @Nullable
+    private GrudgeRemainsCrawlerEntity fusionPartner;
     private int evolutionRetryTicks;
     private boolean pouncing;
     private boolean evolutionPending;
@@ -97,6 +104,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_GESTATION, 0);
+        builder.define(DATA_FUSING, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -112,6 +120,18 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     public boolean isPouncing() {
         return this.pouncing;
+    }
+
+    public boolean isFusing() {
+        return this.entityData.get(DATA_FUSING);
+    }
+
+    boolean isFusionTimerRunning() {
+        return this.isFusing() && this.fusionTicksRemaining > 0;
+    }
+
+    private void setFusing(boolean fusing) {
+        this.entityData.set(DATA_FUSING, fusing);
     }
 
     /** Legacy alias: each old tier maps to the corresponding gestation stage. */
@@ -149,10 +169,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new FusionApproachGoal(this));
         this.goalSelector.addGoal(
-                1, new FleeForeignCreaturesGoal(this, FLEE_TRIGGER_RANGE, FLEE_KEEP_DISTANCE, FLEE_SPEED));
-        this.goalSelector.addGoal(2, new PlayerPounceGoal(this));
-        this.goalSelector.addGoal(3, new SeekFusionPartnerGoal(this));
+                2, new FleeForeignCreaturesGoal(this, FLEE_TRIGGER_RANGE, FLEE_KEEP_DISTANCE, FLEE_SPEED));
+        this.goalSelector.addGoal(3, new PlayerPounceGoal(this));
+        this.goalSelector.addGoal(4, new SeekFusionPartnerGoal(this));
         this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.9D, 80));
     }
 
@@ -173,6 +194,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             return;
         }
 
+        if (this.isFusing()) {
+            tickFusion();
+            return;
+        }
+
         if (this.pouncing) {
             this.pouncePreviousPosition = previousPosition;
             if (tryHitPounceTarget()) {
@@ -188,12 +214,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                     this.level(), this.getX(), this.getY(), this.getZ(), 24.0D, SpdAdvancements.CRAWLER_SEEN);
         }
 
-        if (!this.pouncing
-                && (this.tickCount + this.getId()) % FUSION_SEARCH_INTERVAL_TICKS
-                        == FUSION_SEARCH_INTERVAL_TICKS / 2
-                && this.fusionCooldown == 0) {
-            tryFuse();
-        }
     }
 
     /** Kept for binary/source compatibility with the old carrion goal; feeding no longer changes this creature. */
@@ -201,40 +221,108 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         // Gestation now increases exclusively through fusion.
     }
 
-    private void tryFuse() {
-        if (this.gestation >= MAX_GESTATION || this.pouncing || this.evolutionPending || !this.isAlive()
-                || !(this.level() instanceof ServerLevel server)) {
+    private boolean beginFusion(GrudgeRemainsCrawlerEntity partner) {
+        if (!canBeginFusionWith(partner)) {
+            return false;
+        }
+
+        this.fusionPartner = partner;
+        partner.fusionPartner = this;
+        this.fusionTicksRemaining = 0;
+        partner.fusionTicksRemaining = 0;
+        this.setFusing(true);
+        partner.setFusing(true);
+        this.getNavigation().stop();
+        partner.getNavigation().stop();
+        return true;
+    }
+
+    private boolean canBeginFusionWith(GrudgeRemainsCrawlerEntity partner) {
+        return partner != this
+                && partner.isAlive()
+                && partner.level() == this.level()
+                && this.isAlive()
+                && !this.isFusing()
+                && !partner.isFusing()
+                && this.fusionPartner == null
+                && partner.fusionPartner == null
+                && this.gestation < MAX_GESTATION
+                && partner.gestation < MAX_GESTATION
+                && !this.evolutionPending
+                && !partner.evolutionPending
+                && !this.pouncing
+                && !partner.pouncing
+                && this.fusionCooldown == 0
+                && partner.fusionCooldown == 0
+                && this.distanceToSqr(partner) <= FUSION_SEEK_RANGE * FUSION_SEEK_RANGE;
+    }
+
+    private void tickFusion() {
+        GrudgeRemainsCrawlerEntity partner = this.fusionPartner;
+        if (partner == null
+                || !partner.isAlive()
+                || partner.level() != this.level()
+                || partner.fusionPartner != this
+                || !partner.isFusing()
+                || this.gestation >= MAX_GESTATION
+                || partner.gestation >= MAX_GESTATION
+                || this.pouncing
+                || partner.pouncing
+                || this.evolutionPending
+                || partner.evolutionPending) {
+            cancelFusionPair();
             return;
         }
 
-        List<GrudgeRemainsCrawlerEntity> partners = server.getEntitiesOfClass(
-                GrudgeRemainsCrawlerEntity.class,
-                this.getBoundingBox().inflate(FUSION_RANGE),
-                other -> other != this
-                        && other.isAlive()
-                        && other.gestation < MAX_GESTATION
-                        && !other.pouncing
-                        && !other.evolutionPending
-                        && other.fusionCooldown == 0
-                        && this.getUUID().compareTo(other.getUUID()) < 0);
-        if (partners.isEmpty()) {
+        if (this.getUUID().compareTo(partner.getUUID()) > 0) {
             return;
         }
 
-        GrudgeRemainsCrawlerEntity partner = partners.get(0);
+        if (this.distanceToSqr(partner) > FUSION_SEEK_RANGE * FUSION_SEEK_RANGE) {
+            cancelFusionPair();
+            return;
+        }
+
+        if (this.distanceToSqr(partner) > FUSION_RANGE * FUSION_RANGE) {
+            this.fusionTicksRemaining = 0;
+            partner.fusionTicksRemaining = 0;
+            return;
+        }
+
+        if (this.fusionTicksRemaining <= 0) {
+            this.fusionTicksRemaining = FUSION_DURATION_TICKS;
+            partner.fusionTicksRemaining = FUSION_DURATION_TICKS;
+            return;
+        }
+
+        this.fusionTicksRemaining--;
+        partner.fusionTicksRemaining = this.fusionTicksRemaining;
+        if (this.fusionTicksRemaining == 0) {
+            completeFusion(partner);
+        }
+    }
+
+    private void completeFusion(GrudgeRemainsCrawlerEntity partner) {
+        if (!(this.level() instanceof ServerLevel server)) {
+            cancelFusionPair();
+            return;
+        }
+
         GrudgeRemainsCrawlerEntity survivor = this.gestation > partner.gestation
-                || (this.gestation == partner.gestation && this.getUUID().compareTo(partner.getUUID()) < 0)
+                        || (this.gestation == partner.gestation
+                                && this.getUUID().compareTo(partner.getUUID()) < 0)
                 ? this
                 : partner;
         GrudgeRemainsCrawlerEntity consumed = survivor == this ? partner : this;
-        if (!survivor.isAlive() || !consumed.isAlive()) {
-            return;
-        }
-
         Vec3 midpoint = this.position().add(partner.position()).scale(0.5D);
+        clearFusionState();
+        partner.clearFusionState();
+        survivor.getNavigation().stop();
+        consumed.getNavigation().stop();
         survivor.moveTo(midpoint.x, midpoint.y, midpoint.z, survivor.getYRot(), 0.0F);
-        survivor.setGestation(survivor.gestation + 1);
         survivor.fusionCooldown = FUSION_COOLDOWN_TICKS;
+        consumed.fusionCooldown = FUSION_COOLDOWN_TICKS;
+        survivor.setGestation(survivor.gestation + 1);
         server.sendParticles(
                 ParticleTypes.SCULK_SOUL,
                 midpoint.x,
@@ -254,6 +342,35 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                     server, midpoint.x, midpoint.y, midpoint.z, 32.0D, SpdAdvancements.CRAWLER_TIER3);
         }
         consumed.discard();
+    }
+
+    private void cancelFusionPair() {
+        GrudgeRemainsCrawlerEntity partner = this.fusionPartner;
+        this.fusionCooldown = Math.max(this.fusionCooldown, FUSION_COOLDOWN_TICKS);
+        clearFusionState();
+        if (partner != null && partner.fusionPartner == this) {
+            partner.fusionCooldown = Math.max(partner.fusionCooldown, FUSION_COOLDOWN_TICKS);
+            partner.clearFusionState();
+        }
+    }
+
+    private void clearFusionState() {
+        this.fusionPartner = null;
+        this.fusionTicksRemaining = 0;
+        this.setFusing(false);
+        if (!this.isRemoved()) {
+            this.getNavigation().stop();
+        }
+    }
+
+    private boolean hasValidFusionPartner() {
+        GrudgeRemainsCrawlerEntity partner = this.fusionPartner;
+        return this.isFusing()
+                && partner != null
+                && partner.isAlive()
+                && partner.level() == this.level()
+                && partner.fusionPartner == this
+                && partner.isFusing();
     }
 
     private void beginEvolution() {
@@ -291,7 +408,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             BlockPos spawnPos = BlockPos.containing(x, origin.y, z);
             evolved.moveTo(x, origin.y, z, this.getYRot(), 0.0F);
             evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(spawnPos), MobSpawnType.TRIGGERED, null);
-            if (evolved.checkSpawnObstruction(server) && server.noCollision(evolved)) {
+            if (server.noCollision(evolved)) {
                 if (server.addFreshEntity(evolved)) {
                     server.sendParticles(
                             ParticleTypes.SCULK_SOUL, origin.x, origin.y + 0.5D, origin.z,
@@ -550,24 +667,77 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         }
     }
 
-    private static final class SeekFusionPartnerGoal extends Goal {
+    private static final class FusionApproachGoal extends Goal {
         private final GrudgeRemainsCrawlerEntity crawler;
-        @Nullable
-        private GrudgeRemainsCrawlerEntity partner;
-        private int repathTicks;
-
-        private SeekFusionPartnerGoal(GrudgeRemainsCrawlerEntity crawler) {
+        private FusionApproachGoal(GrudgeRemainsCrawlerEntity crawler) {
             this.crawler = crawler;
             this.setFlags(java.util.EnumSet.of(Flag.MOVE));
         }
 
         @Override
         public boolean canUse() {
-            if (this.crawler.gestation >= MAX_GESTATION || this.crawler.evolutionPending || this.crawler.pouncing
+            return this.crawler.hasValidFusionPartner();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.crawler.hasValidFusionPartner();
+        }
+
+        @Override
+        public void start() {
+        }
+
+        @Override
+        public void tick() {
+            GrudgeRemainsCrawlerEntity partner = this.crawler.fusionPartner;
+            if (partner == null) {
+                return;
+            }
+
+            if (this.crawler.distanceToSqr(partner)
+                    <= FUSION_APPROACH_STOP_DISTANCE * FUSION_APPROACH_STOP_DISTANCE) {
+                this.crawler.setDeltaMovement(this.crawler.getDeltaMovement().scale(0.5D));
+                return;
+            }
+
+            this.crawler.getNavigation().stop();
+            Vec3 towardPartner = partner.position().subtract(this.crawler.position());
+            Vec3 horizontalDirection = new Vec3(towardPartner.x, 0.0D, towardPartner.z);
+            if (horizontalDirection.lengthSqr() > 1.0E-5D) {
+                Vec3 movement = horizontalDirection.normalize().scale(MOVEMENT_SPEED * 0.65D);
+                Vec3 current = this.crawler.getDeltaMovement();
+                this.crawler.setDeltaMovement(movement.x, current.y, movement.z);
+            }
+        }
+
+        @Override
+        public void stop() {
+            this.crawler.getNavigation().stop();
+        }
+    }
+
+    private static final class SeekFusionPartnerGoal extends Goal {
+        private final GrudgeRemainsCrawlerEntity crawler;
+        @Nullable
+        private GrudgeRemainsCrawlerEntity partner;
+
+        private SeekFusionPartnerGoal(GrudgeRemainsCrawlerEntity crawler) {
+            this.crawler = crawler;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (this.crawler.gestation >= MAX_GESTATION
+                    || this.crawler.evolutionPending
+                    || this.crawler.pouncing
+                    || this.crawler.isFusing()
+                    || this.crawler.fusionPartner != null
                     || this.crawler.fusionCooldown > 0
                     || (this.crawler.tickCount + this.crawler.getId()) % FUSION_SEARCH_INTERVAL_TICKS != 0) {
                 return false;
             }
+
             List<GrudgeRemainsCrawlerEntity> partners = this.crawler.level().getEntitiesOfClass(
                     GrudgeRemainsCrawlerEntity.class,
                     this.crawler.getBoundingBox().inflate(FUSION_SEEK_RANGE),
@@ -576,50 +746,32 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                             && other.gestation < MAX_GESTATION
                             && !other.evolutionPending
                             && !other.pouncing
+                            && !other.isFusing()
+                            && other.fusionPartner == null
+                            && other.fusionCooldown == 0
                             && this.crawler.getUUID().compareTo(other.getUUID()) < 0);
             this.partner = partners.stream()
                     .min(java.util.Comparator.comparingDouble(this.crawler::distanceToSqr))
                     .orElse(null);
-            if (this.partner == null || this.partner.isRemoved()) {
-                return false;
-            }
-            return this.crawler.distanceToSqr(this.partner) > FUSION_RANGE * FUSION_RANGE;
-        }
-        @Override
-        public boolean canContinueToUse() {
-            return this.partner != null && this.partner.isAlive()
-                    && !this.crawler.pouncing && !this.crawler.evolutionPending
-                    && this.crawler.gestation < MAX_GESTATION
-                    && this.crawler.distanceToSqr(this.partner) <= FUSION_SEEK_RANGE * FUSION_SEEK_RANGE;
+            return this.partner != null;
         }
 
         @Override
         public void start() {
-            this.repathTicks = 0;
-            this.moveToPartner();
+            if (this.partner == null || !this.crawler.beginFusion(this.partner)) {
+                this.partner = null;
+            }
         }
 
         @Override
-        public void tick() {
-            if (this.partner == null) {
-                return;
-            }
-            if (--this.repathTicks <= 0 || this.crawler.getNavigation().isDone()) {
-                this.repathTicks = 10;
-                this.moveToPartner();
-            }
+        public boolean canContinueToUse() {
+            return false;
         }
 
         @Override
         public void stop() {
             this.partner = null;
-            this.crawler.getNavigation().stop();
-        }
-
-        private void moveToPartner() {
-            if (this.partner != null) {
-                this.crawler.getNavigation().moveTo(this.partner, MOVEMENT_SPEED * 1.2D);
-            }
         }
     }
+
 }
