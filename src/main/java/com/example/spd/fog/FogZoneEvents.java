@@ -91,16 +91,13 @@ public final class FogZoneEvents {
 
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
-        if (!isAutomaticSpawn(event.getSpawnType())) {
+        if (!isNaturalSpawn(event.getSpawnType())) {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();
         BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
-        if (!BloodRainGrowth.isInfectedTerrain(level, pos)) {
-            return;
-        }
         FogZone zone = new FogZone(level.dimension(), pos.getX() >> 4, pos.getZ() >> 4);
-        if (!ACTIVE_ZONES.containsKey(zone)) {
+        if (!ACTIVE_ZONES.containsKey(zone) || !BloodRainGrowth.isInfectedTerrain(level, pos)) {
             return;
         }
         if (SpdPrey.isSpdEntity(event.getEntity()) && !isSpawnCapReached(level, pos)) {
@@ -180,10 +177,8 @@ public final class FogZoneEvents {
         }
     }
 
-    private static boolean isAutomaticSpawn(MobSpawnType type) {
-        return type == MobSpawnType.NATURAL
-                || type == MobSpawnType.CHUNK_GENERATION
-                || type == MobSpawnType.STRUCTURE;
+    private static boolean isNaturalSpawn(MobSpawnType type) {
+        return type == MobSpawnType.NATURAL;
     }
 
     private static void topUpFogChunk(ServerLevel level, FogZone zone) {
