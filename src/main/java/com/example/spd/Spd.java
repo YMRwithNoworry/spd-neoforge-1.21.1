@@ -1001,14 +1001,14 @@ public final class Spd {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrudgeRemainsCrawlerEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        // 怨骸末影：感染群系、亮度 ≤ 7、Y ≤ 40（设计稿 §4.1）。
+        // 怨骸末影：主世界黑暗区域、Y ≤ 40（设计稿 §4.1）。
         event.register(
                 GRIEVEWRAITH.get(),
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrievewraithEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        // 赤臂裂口者：感染群系的地面怪，沿用原版怪物的亮度生成规则。
+        // 赤臂裂口者：主世界地面怪，沿用原版怪物的亮度生成规则。
         event.register(
                 CRIMSON_RIPPER.get(),
                 SpawnPlacementTypes.ON_GROUND,
