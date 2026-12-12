@@ -55,7 +55,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double MOVEMENT_SPEED = 0.10D;
     public static final double FOLLOW_RANGE = 48.0D;
     public static final double KNOCKBACK_RESISTANCE = 0.5D;
-    public static final int BACKSTAB_INTERVAL_TICKS = 12;
+    public static final int BACKSTAB_INTERVAL_TICKS = 40;
     public static final int ATTACK_INTERVAL_TICKS = 10;
     private static final int FAILED_BLINK_RETRY_TICKS = 3;
     private static final int MAX_EVADE_RETRY_TICKS = 20;
@@ -317,6 +317,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         Vec3 destination = DreamerCombat.findBehind(this, target);
         if (destination == null) return false;
         blinkTo(server, destination);
+        getNavigation().moveTo(target, 1.2D);
         backstabCount++;
         lookAt(target, 360.0F, 360.0F);
         setYBodyRot(getYRot());
