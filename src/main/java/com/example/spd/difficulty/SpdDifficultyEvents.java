@@ -3,7 +3,6 @@ package com.example.spd.difficulty;
 import com.example.spd.Spd;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.ai.SpdPrey;
-import com.example.spd.fog.FogZoneEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -26,6 +26,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /** Applies the active SPD difficulty to server gameplay. */
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class SpdDifficultyEvents {
+    private static final int MAX_SPD_MOBS_PER_CHUNK = 4;
     private static final ResourceLocation HEALTH_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "difficulty_health");
     private static final ResourceLocation DAMAGE_MODIFIER_ID =
@@ -158,7 +159,7 @@ public final class SpdDifficultyEvents {
         BlockPos spawnPos = BlockPos.containing(x, y, z);
         server.execute(() -> {
             for (int i = 0; i < extraCount; i++) {
-                if (FogZoneEvents.isSpawnCapReached(level, spawnPos)) {
+                if (isSpawnCapReached(level, spawnPos)) {
                     break;
                 }
                 Entity created = type.create(level);
@@ -170,6 +171,20 @@ public final class SpdDifficultyEvents {
                 level.addFreshEntity(copy);
             }
         });
+    }
+
+    private static boolean isSpawnCapReached(ServerLevel level, BlockPos pos) {
+        int minX = (pos.getX() >> 4) << 4;
+        int minZ = (pos.getZ() >> 4) << 4;
+        AABB bounds = new AABB(
+                minX,
+                level.getMinBuildHeight(),
+                minZ,
+                minX + 16.0D,
+                level.getMaxBuildHeight(),
+                minZ + 16.0D);
+        return level.getEntitiesOfClass(Mob.class, bounds, SpdPrey::isSpdEntity).size()
+                >= MAX_SPD_MOBS_PER_CHUNK;
     }
 
     private static boolean isNaturalSpawn(MobSpawnType type) {

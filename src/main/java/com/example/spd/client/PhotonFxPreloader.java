@@ -15,8 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PhotonFxPreloader {
     private static final List<ResourceLocation> OPTIONAL_EFFECTS = List.of(
-            ResourceLocation.fromNamespaceAndPath("trailer", "trailer"),
-            ResourceLocation.fromNamespaceAndPath("fog", "effect"));
+            ResourceLocation.fromNamespaceAndPath("trailer", "trailer"));
 
     private PhotonFxPreloader() {}
 
