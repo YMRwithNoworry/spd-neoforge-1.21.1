@@ -17,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -28,9 +27,9 @@ public final class NewbornBlackHoleEntity extends Entity {
     private static final int LIFETIME_TICKS = 15 * 20;
     private static final double PULL_RADIUS = 16.0D;
     private static final double CORE_RADIUS = 1.5D;
-    private static final int SPEAR_DAMAGE_TICKS = 5 * 20;
+    private static final int SPEAR_EFFECT_TICKS = 5 * 20;
     private static final int SPEAR_COLLAPSE_TICKS = 20;
-    private static final int SPEAR_LIFETIME_TICKS = SPEAR_DAMAGE_TICKS + SPEAR_COLLAPSE_TICKS;
+    private static final int SPEAR_LIFETIME_TICKS = SPEAR_EFFECT_TICKS + SPEAR_COLLAPSE_TICKS;
     private static final double SPEAR_PULL_RADIUS = 8.0D;
     private static final double SPEAR_CORE_RADIUS = 1.0D;
     static final ResourceKey<DamageType> SPEAR_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -69,10 +68,10 @@ public final class NewbornBlackHoleEntity extends Entity {
     }
 
     public float getSpearVisualScale() {
-        if (!isFromSpear() || tickCount <= SPEAR_DAMAGE_TICKS) {
+        if (!isFromSpear() || tickCount <= SPEAR_EFFECT_TICKS) {
             return 0.5F;
         }
-        float progress = Math.min(1.0F, (tickCount - SPEAR_DAMAGE_TICKS) / (float) SPEAR_COLLAPSE_TICKS);
+        float progress = Math.min(1.0F, (tickCount - SPEAR_EFFECT_TICKS) / (float) SPEAR_COLLAPSE_TICKS);
         float remaining = 1.0F - progress;
         return 0.5F * remaining * remaining * (3.0F - 2.0F * remaining);
     }
@@ -88,13 +87,7 @@ public final class NewbornBlackHoleEntity extends Entity {
             discard();
             return;
         }
-        if (fromSpear && tickCount >= SPEAR_DAMAGE_TICKS) {
-            return;
-        }
         Player owner = fromSpear && spearOwner != null ? level.getServer().getPlayerList().getPlayer(spearOwner) : null;
-        if (fromSpear && (owner == null || owner.level() != level || !owner.isAlive())) {
-            return;
-        }
 
         double radius = fromSpear ? SPEAR_PULL_RADIUS : PULL_RADIUS;
         double core = fromSpear ? SPEAR_CORE_RADIUS : CORE_RADIUS;
@@ -102,7 +95,7 @@ public final class NewbornBlackHoleEntity extends Entity {
         var damage = level.damageSources().source(fromSpear ? SPEAR_DAMAGE : DAMAGE, this, owner);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 AABB.ofSize(center, 2 * radius, 2 * radius, 2 * radius),
-                target -> canPull(target) && (!fromSpear || isSpearEnemy(owner, target)))) {
+                target -> canPull(target) && (!fromSpear || canSpearDamage(owner, spearOwner, target)))) {
             Vec3 offset = center.subtract(target.getBoundingBox().getCenter());
             double distanceSqr = offset.lengthSqr();
             if (distanceSqr > radius * radius) {
@@ -127,11 +120,17 @@ public final class NewbornBlackHoleEntity extends Entity {
                         || returnedPlayers.contains(player.getUUID())));
     }
 
-    private static boolean isSpearEnemy(Player owner, LivingEntity target) {
+    private static boolean canSpearDamage(Player owner, UUID ownerId, LivingEntity target) {
+        if (ownerId != null && target.getUUID().equals(ownerId)) {
+            return false;
+        }
+        if (owner == null) {
+            return !(target instanceof Player);
+        }
         if (target == owner || target.isAlliedTo(owner) || owner.isAlliedTo(target)) {
             return false;
         }
-        return target instanceof Player player ? owner.canHarmPlayer(player) : target instanceof Enemy;
+        return target instanceof Player player ? owner.canHarmPlayer(player) : true;
     }
 
     private static void pull(LivingEntity target, Vec3 offset, double distance, double radius, boolean fromSpear) {
@@ -175,8 +174,16 @@ public final class NewbornBlackHoleEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        if (tag.hasUUID("SpearOwner")) {
+            spearOwner = tag.getUUID("SpearOwner");
+        }
+    }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        if (spearOwner != null) {
+            tag.putUUID("SpearOwner", spearOwner);
+        }
+    }
 }
