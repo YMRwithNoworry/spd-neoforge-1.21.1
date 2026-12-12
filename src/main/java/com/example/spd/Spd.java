@@ -24,6 +24,7 @@ import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.BrainHerniaEffect;
 import com.example.spd.effect.DrowningGrudgeEffect;
+import com.example.spd.effect.ErosionEffect;
 import com.example.spd.effect.HysteriaEffect;
 import com.example.spd.effect.GrudgeEffect;
 import com.example.spd.effect.GrudgeGazeEffect;
@@ -482,6 +483,9 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, MindErosionEffect> MIND_EROSION = MOB_EFFECTS.register(
             "mind_erosion",
             MindErosionEffect::new);
+    public static final DeferredHolder<MobEffect, ErosionEffect> EROSION = MOB_EFFECTS.register(
+            "erosion",
+            ErosionEffect::new);
     public static final DeferredHolder<MobEffect, BleedEffect> BLEED = MOB_EFFECTS.register(
             "bleed",
             BleedEffect::new);
