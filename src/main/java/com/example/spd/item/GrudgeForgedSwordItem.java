@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 /** 怨铸剑的重击：蓄力后沿视线释放贴地烈焰龙卷风。 */
 public class GrudgeForgedSwordItem extends SwordItem {
-    private static final int REQUIRED_CHARGE_TICKS = 30;
+    private static final int REQUIRED_CHARGE_TICKS = 10;
     private static final int MAX_USE_TICKS = 72_000;
 
     public GrudgeForgedSwordItem(Tier tier, Properties properties) {

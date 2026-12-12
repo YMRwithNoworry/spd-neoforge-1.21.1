@@ -28,7 +28,7 @@ import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class GrudgeRemainsSpearItem extends SwordItem implements GeoItem {
-    private static final int CHARGE_TICKS = 30;
+    private static final int CHARGE_TICKS = 10;
     private static final int MAX_USE_TICKS = 72_000;
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
