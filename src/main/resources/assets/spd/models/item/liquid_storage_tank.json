@@ -1,3 +1,6 @@
 {
-  "parent": "spd:block/liquid_storage_tank"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "spd:item/liquid_storage_tank"
+  }
 }

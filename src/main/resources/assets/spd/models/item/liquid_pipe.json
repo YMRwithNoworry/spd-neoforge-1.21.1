@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "spd:entity/liquid_pipe"
+    "layer0": "spd:item/liquid_pipe"
   }
 }
