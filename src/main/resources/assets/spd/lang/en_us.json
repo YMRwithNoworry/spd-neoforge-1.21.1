@@ -112,6 +112,8 @@
   "block.spd.grudge_short_grass": "Grudge Clustered Short Grass",
   "block.spd.grudge_thorns": "Grudge Thorns",
   "block.spd.grudge_shrine_bricks": "Grudge Shrine Bricks",
+  "block.spd.liquid_storage_tank": "Liquid Storage Tank",
+  "item.spd.liquid_storage_tank": "Liquid Storage Tank",
   "block.spd.dark_erosion_reaction_vessel": "Dark Erosion Reaction Vessel",
   "biome.spd.grudge_grove": "Grudge Grove",
   "biome.spd.abyssal_grudge_sea": "Abyssal Grudge Sea",

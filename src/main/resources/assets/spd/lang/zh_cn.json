@@ -112,6 +112,8 @@
   "block.spd.grudge_short_grass": "怨簇矮草",
   "block.spd.grudge_thorns": "怨棘",
   "block.spd.grudge_shrine_bricks": "怨祠砖",
+  "block.spd.liquid_storage_tank": "储液槽",
+  "item.spd.liquid_storage_tank": "储液槽",
   "block.spd.dark_erosion_reaction_vessel": "黯蚀反应釜",
   "biome.spd.grudge_grove": "怨林",
   "biome.spd.abyssal_grudge_sea": "怨渊海",

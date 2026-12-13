@@ -7,6 +7,7 @@ import com.example.spd.block.DarkErodedLiquidGoldBlock;
 import com.example.spd.block.DarkErodedSeaCrystalBlock;
 import com.example.spd.block.DarkGoldSiltBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
+import com.example.spd.block.LiquidStorageTankBlock;
 import com.example.spd.block.GrievetangleKelpBlock;
 import com.example.spd.block.GrievetangleKelpPlantBlock;
 import com.example.spd.block.GrudgeAbyssalRockBlock;
@@ -21,6 +22,7 @@ import com.example.spd.block.GrudgeThornsBlock;
 import com.example.spd.block.ResonanceNodeBlock;
 import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
+import com.example.spd.block.entity.LiquidStorageTankBlockEntity;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.BrainHerniaEffect;
 import com.example.spd.effect.DrowningGrudgeEffect;
@@ -711,6 +713,13 @@ public final class Spd {
                             .lightLevel(state -> 0)));
     public static final DeferredItem<BlockItem> DARK_EROSION_REACTION_VESSEL_ITEM =
             ITEMS.registerSimpleBlockItem("dark_erosion_reaction_vessel", DARK_EROSION_REACTION_VESSEL);
+    public static final DeferredBlock<LiquidStorageTankBlock> LIQUID_STORAGE_TANK = BLOCKS.register(
+            "liquid_storage_tank",
+            () -> new LiquidStorageTankBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                            .strength(3.5F, 6.0F)));
+    public static final DeferredItem<BlockItem> LIQUID_STORAGE_TANK_ITEM =
+            ITEMS.registerSimpleBlockItem("liquid_storage_tank", LIQUID_STORAGE_TANK);
 
     // ------------------------------------------------------------------
     // 怨渊海（abyssal grudge sea）相关方块
@@ -823,6 +832,13 @@ public final class Spd {
                                     DarkErosionReactionVesselBlockEntity::new,
                                     DARK_EROSION_REACTION_VESSEL.get())
                             .build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LiquidStorageTankBlockEntity>>
+            LIQUID_STORAGE_TANK_BE = BLOCK_ENTITY_TYPES.register(
+                    "liquid_storage_tank",
+                    () -> BlockEntityType.Builder.of(
+                                    LiquidStorageTankBlockEntity::new,
+                                    LIQUID_STORAGE_TANK.get())
+                            .build(null));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SPD_TAB = CREATIVE_MODE_TABS.register(
             "spd_tab",
             () -> CreativeModeTab.builder()
@@ -905,6 +921,7 @@ public final class Spd {
                         output.accept(GRUDGE_THORNS_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
+                        output.accept(LIQUID_STORAGE_TANK_ITEM);
                         output.accept(BLIGHTGRIT_ITEM);
                         output.accept(GRIEVETANGLE_KELP_ITEM);
                         output.accept(GRIEVETANGLE_KELP_PLANT_ITEM);
