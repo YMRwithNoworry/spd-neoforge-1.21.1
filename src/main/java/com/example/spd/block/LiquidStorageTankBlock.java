@@ -52,7 +52,12 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.box(0.0, 0.0, 0.0, 1.0, 2.1, 1.0);
+        Part part = state.getValue(PART);
+        double minX = Math.max(0.0, 0.03125 - part.x);
+        double maxX = Math.min(1.0, 1.96875 - part.x);
+        double minZ = Math.max(0.0, 0.256 - part.z);
+        double maxZ = Math.min(1.0, 1.744 - part.z);
+        return Shapes.box(minX, 0.0, minZ, maxX, 2.06, maxZ);
     }
 
     @Nullable

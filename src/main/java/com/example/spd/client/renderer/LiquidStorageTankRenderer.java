@@ -31,7 +31,7 @@ public final class LiquidStorageTankRenderer extends GeoBlockRenderer<LiquidStor
             packedLight = brightestLight(animatable.getLevel(), animatable.getBlockPos(), packedLight);
         }
         poseStack.pushPose();
-        poseStack.translate(0.5, 0.0, 0.5);
+        poseStack.translate(1.0, 0.0, 1.0);
         try {
             super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         } finally {
