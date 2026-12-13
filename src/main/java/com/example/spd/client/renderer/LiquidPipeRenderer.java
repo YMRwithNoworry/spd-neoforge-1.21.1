@@ -29,12 +29,17 @@ public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEn
             poseStack.mulPose(Axis.YP.rotationDegrees(yawFor(connection)));
             poseStack.mulPose(Axis.XP.rotationDegrees(rollFor(connection)));
         }
-        poseStack.translate(0.0D, -0.5D, 0.0D);
+        poseStack.translate(-0.5D, -0.5D, -0.5D);
         try {
             super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         } finally {
             poseStack.popPose();
         }
+    }
+
+    @Override
+    protected void rotateBlock(Direction direction, PoseStack poseStack) {
+        // Connection-based rotation is already applied in render().
     }
 
     @Override
