@@ -59,7 +59,8 @@ public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEn
             localX = connection.second();
             localY = connection.first();
         }
-        Vector3f xAxis = directionVector(localX);
+        // GeckoLib mirrors Bedrock model X coordinates when baking the geometry.
+        Vector3f xAxis = directionVector(localX).negate();
         Vector3f yAxis = directionVector(localY);
         Vector3f zAxis = new Vector3f(xAxis).cross(yAxis);
         Matrix3f rotation = new Matrix3f()
