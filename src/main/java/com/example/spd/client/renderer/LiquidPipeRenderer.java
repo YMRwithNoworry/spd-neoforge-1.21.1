@@ -10,6 +10,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
 public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEntity> {
@@ -23,11 +26,12 @@ public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEn
         LiquidPipeBlock.Connection connection = animatable.getBlockState().getValue(LiquidPipeBlock.CONNECTIONS);
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.5D, 0.5D);
-        if (!connection.isElbow() && connection.first().getAxis().isVertical()) {
+        if (connection.isElbow()) {
+            poseStack.mulPose(rotationFor(connection));
+        } else if (connection.first().getAxis().isVertical()) {
             poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
-        } else {
-            poseStack.mulPose(Axis.YP.rotationDegrees(yawFor(connection)));
-            poseStack.mulPose(Axis.XP.rotationDegrees(rollFor(connection)));
+        } else if (connection == LiquidPipeBlock.Connection.NORTH_SOUTH) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
         }
         poseStack.translate(-0.5D, -0.5D, -0.5D);
         try {
@@ -48,42 +52,24 @@ public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEn
         return RenderType.entityCutoutNoCull(texture);
     }
 
-    private static float yawFor(LiquidPipeBlock.Connection connection) {
-        Direction horizontal = connection.first().getAxis().isHorizontal()
-                ? connection.first()
-                : connection.second().getAxis().isHorizontal() ? connection.second() : null;
-        if (horizontal == null) {
-            return connection == LiquidPipeBlock.Connection.NORTH_SOUTH ? 90.0F : 0.0F;
+    private static Quaternionf rotationFor(LiquidPipeBlock.Connection connection) {
+        Direction localX = connection.first();
+        Direction localY = connection.second();
+        if (localX.getAxis().isVertical()) {
+            localX = connection.second();
+            localY = connection.first();
         }
-        return switch (horizontal) {
-            case EAST -> 0.0F;
-            case SOUTH -> -90.0F;
-            case WEST -> 180.0F;
-            case NORTH -> 90.0F;
-            case UP, DOWN -> 0.0F;
-        };
+        Vector3f xAxis = directionVector(localX);
+        Vector3f yAxis = directionVector(localY);
+        Vector3f zAxis = new Vector3f(xAxis).cross(yAxis);
+        Matrix3f rotation = new Matrix3f()
+                .setColumn(0, xAxis)
+                .setColumn(1, yAxis)
+                .setColumn(2, zAxis);
+        return new Quaternionf().setFromUnnormalized(rotation);
     }
 
-    private static float rollFor(LiquidPipeBlock.Connection connection) {
-        if (!connection.isElbow()) {
-            return connection == LiquidPipeBlock.Connection.DOWN_UP ? -90.0F : 0.0F;
-        }
-        Direction vertical = connection.first().getAxis().isVertical()
-                ? connection.first()
-                : connection.second().getAxis().isVertical() ? connection.second() : null;
-        if (vertical != null) {
-            return vertical == Direction.DOWN ? 180.0F : 0.0F;
-        }
-
-        Direction horizontal = connection.first();
-        Direction other = connection.second();
-        boolean positiveLocalZ = switch (horizontal) {
-            case EAST -> other == Direction.SOUTH;
-            case SOUTH -> other == Direction.WEST;
-            case WEST -> other == Direction.NORTH;
-            case NORTH -> other == Direction.EAST;
-            case UP, DOWN -> false;
-        };
-        return positiveLocalZ ? 90.0F : -90.0F;
+    private static Vector3f directionVector(Direction direction) {
+        return new Vector3f(direction.getStepX(), direction.getStepY(), direction.getStepZ());
     }
 }

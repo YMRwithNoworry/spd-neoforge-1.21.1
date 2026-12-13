@@ -34,9 +34,8 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     public static final float MODEL_SCALE = 1.03F;
 
-    private static final double HALF_WIDTH = 0.96875 * MODEL_SCALE;
-    private static final double HALF_DEPTH = 0.744 * MODEL_SCALE;
-    private static final double COLLISION_HEIGHT = 2.06 * MODEL_SCALE;
+    private static final double MODEL_HALF_FOOTPRINT = 11.923633 * MODEL_SCALE / 16.0;
+    private static final double MODEL_HEIGHT = 32.9392 * MODEL_SCALE / 16.0;
 
     public LiquidStorageTankBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -58,11 +57,11 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Part part = state.getValue(PART);
-        double minX = Math.max(0.0, 1.0 - HALF_WIDTH - part.x);
-        double maxX = Math.min(1.0, 1.0 + HALF_WIDTH - part.x);
-        double minZ = Math.max(0.0, 1.0 - HALF_DEPTH - part.z);
-        double maxZ = Math.min(1.0, 1.0 + HALF_DEPTH - part.z);
-        return Shapes.box(minX, 0.0, minZ, maxX, COLLISION_HEIGHT, maxZ);
+        double minX = Math.max(0.0, 1.0 - MODEL_HALF_FOOTPRINT - part.x);
+        double maxX = Math.min(1.0, 1.0 + MODEL_HALF_FOOTPRINT - part.x);
+        double minZ = Math.max(0.0, 1.0 - MODEL_HALF_FOOTPRINT - part.z);
+        double maxZ = Math.min(1.0, 1.0 + MODEL_HALF_FOOTPRINT - part.z);
+        return Shapes.box(minX, 0.0, minZ, maxX, MODEL_HEIGHT, maxZ);
     }
 
     @Nullable
