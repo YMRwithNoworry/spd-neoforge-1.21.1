@@ -34,8 +34,9 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     public static final float MODEL_SCALE = 1.03F;
 
-    private static final double MODEL_HALF_FOOTPRINT = 11.923633 * MODEL_SCALE / 16.0;
-    private static final double MODEL_HEIGHT = 32.9392 * MODEL_SCALE / 16.0;
+    private static final double MODEL_HALF_FOOTPRINT = 11.92363272 * MODEL_SCALE / 16.0;
+    private static final double MODEL_MIN_Y = -0.0544 * MODEL_SCALE / 16.0;
+    private static final double MODEL_MAX_Y = 32.8848 * MODEL_SCALE / 16.0;
 
     public LiquidStorageTankBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -61,7 +62,7 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
         double maxX = Math.min(1.0, 1.0 + MODEL_HALF_FOOTPRINT - part.x);
         double minZ = Math.max(0.0, 1.0 - MODEL_HALF_FOOTPRINT - part.z);
         double maxZ = Math.min(1.0, 1.0 + MODEL_HALF_FOOTPRINT - part.z);
-        return Shapes.box(minX, 0.0, minZ, maxX, MODEL_HEIGHT, maxZ);
+        return Shapes.box(minX, MODEL_MIN_Y, minZ, maxX, MODEL_MAX_Y, maxZ);
     }
 
     @Nullable
