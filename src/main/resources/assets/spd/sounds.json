@@ -44,6 +44,15 @@
       }
     ]
   },
+  "block.dark_erosion_reaction_vessel.processing": {
+    "subtitle": "subtitles.spd.dark_erosion_reaction_vessel.processing",
+    "sounds": [
+      {
+        "name": "spd:block/dark_erosion_reaction_vessel/processing",
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "block.afterlife.water_step": {
     "subtitle": "subtitles.spd.afterlife.water_step",
     "sounds": [

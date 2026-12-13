@@ -43,6 +43,10 @@ public final class SpdSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_MOB_VOICE =
             register("entity.infected_mob.voice");
 
+    /** 怨蚀反应釜加工物品时循环播放的熔炼声。 */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REACTION_VESSEL_PROCESSING =
+            register("block.dark_erosion_reaction_vessel.processing");
+
     /**
      * 怨林群系的环境音乐（循环播放）。
      *

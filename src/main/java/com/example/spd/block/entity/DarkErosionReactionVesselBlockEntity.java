@@ -156,6 +156,9 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     @DescSynced
     private int progress;
 
+    @DescSynced
+    private boolean processing;
+
     @Persisted
     private int fuelTime;
 
@@ -176,13 +179,15 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     private void tickProcessing() {
         int previousProgress = progress;
         int previousFuelTime = fuelTime;
+        boolean previousProcessing = processing;
         boolean canProcess = canProcess();
         if (fuelTime <= 0 && canProcess && getItem(FUEL_SLOT).is(Items.COAL)) {
             fuelTime = COAL_BURN_TIME;
             getItem(FUEL_SLOT).shrink(1);
         }
 
-        if (canProcess && fuelTime > 0) {
+        processing = canProcess && fuelTime > 0;
+        if (processing) {
             progress++;
             if (progress >= PROCESS_TIME) {
                 completeProcess();
@@ -195,7 +200,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (fuelTime > 0) {
             fuelTime--;
         }
-        if (progress != previousProgress || fuelTime != previousFuelTime) {
+        if (progress != previousProgress || fuelTime != previousFuelTime || processing != previousProcessing) {
             setChanged();
         }
     }
@@ -392,6 +397,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     public int getProgress() {
         return progress;
+    }
+
+    public boolean isProcessing() {
+        return processing;
     }
 
     public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
