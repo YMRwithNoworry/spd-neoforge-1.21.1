@@ -60,6 +60,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final int FAILED_BLINK_RETRY_TICKS = 3;
     private static final int MAX_EVADE_RETRY_TICKS = 20;
     private static final String ANIMATION_CONTROLLER = "main";
+    private static final String ATTACK_ANIMATION_CONTROLLER = "attack";
     private static final String ATTACK_ANIMATION_TRIGGER = "attack";
     private static final int ATTACK_ANIMATION_DURATION_TICKS = 24;
     private static final int GAZE_PHASE_WALKING = 0;
@@ -378,7 +379,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public boolean doHurtTarget(Entity target) {
         boolean hit = target instanceof LivingEntity living && isHuntTarget(living) && super.doHurtTarget(target);
         if (hit && !level().isClientSide && attackAnimationCooldown <= 0) {
-            triggerAnim(ANIMATION_CONTROLLER, ATTACK_ANIMATION_TRIGGER);
+            triggerAnim(ATTACK_ANIMATION_CONTROLLER, ATTACK_ANIMATION_TRIGGER);
             attackAnimationCooldown = ATTACK_ANIMATION_DURATION_TICKS;
         }
         return hit;
@@ -409,7 +410,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 return state.setAndContinue(getGazeFlightPhase() == GAZE_PHASE_TAKEOFF ? WING_SPREAD : WING_FLAP);
             }
             return state.setAndContinue(state.isMoving() ? WALK : IDLE);
-        }).triggerableAnim(ATTACK_ANIMATION_TRIGGER, ATTACK));
+        }));
+        controllers.add(new AnimationController<>(this, ATTACK_ANIMATION_CONTROLLER, 0, state ->
+                software.bernie.geckolib.animation.PlayState.STOP)
+                .triggerableAnim(ATTACK_ANIMATION_TRIGGER, ATTACK));
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 
