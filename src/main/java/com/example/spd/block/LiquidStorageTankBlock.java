@@ -32,6 +32,11 @@ import org.jetbrains.annotations.Nullable;
 public final class LiquidStorageTankBlock extends Block implements EntityBlock {
     public static final IntegerProperty WATER_LEVEL = IntegerProperty.create("water_level", 0, 3);
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
+    public static final float MODEL_SCALE = 1.03F;
+
+    private static final double HALF_WIDTH = 0.96875 * MODEL_SCALE;
+    private static final double HALF_DEPTH = 0.744 * MODEL_SCALE;
+    private static final double COLLISION_HEIGHT = 2.06 * MODEL_SCALE;
 
     public LiquidStorageTankBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -53,11 +58,11 @@ public final class LiquidStorageTankBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Part part = state.getValue(PART);
-        double minX = Math.max(0.0, 0.03125 - part.x);
-        double maxX = Math.min(1.0, 1.96875 - part.x);
-        double minZ = Math.max(0.0, 0.256 - part.z);
-        double maxZ = Math.min(1.0, 1.744 - part.z);
-        return Shapes.box(minX, 0.0, minZ, maxX, 2.06, maxZ);
+        double minX = Math.max(0.0, 1.0 - HALF_WIDTH - part.x);
+        double maxX = Math.min(1.0, 1.0 + HALF_WIDTH - part.x);
+        double minZ = Math.max(0.0, 1.0 - HALF_DEPTH - part.z);
+        double maxZ = Math.min(1.0, 1.0 + HALF_DEPTH - part.z);
+        return Shapes.box(minX, 0.0, minZ, maxX, COLLISION_HEIGHT, maxZ);
     }
 
     @Nullable

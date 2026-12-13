@@ -1,7 +1,8 @@
 package com.example.spd.client.renderer;
 
-import com.example.spd.client.model.LiquidStorageTankModel;
+import com.example.spd.block.LiquidStorageTankBlock;
 import com.example.spd.block.entity.LiquidStorageTankBlockEntity;
+import com.example.spd.client.model.LiquidStorageTankModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -32,6 +33,10 @@ public final class LiquidStorageTankRenderer extends GeoBlockRenderer<LiquidStor
         }
         poseStack.pushPose();
         poseStack.translate(1.0, 0.0, 1.0);
+        poseStack.scale(
+                LiquidStorageTankBlock.MODEL_SCALE,
+                LiquidStorageTankBlock.MODEL_SCALE,
+                LiquidStorageTankBlock.MODEL_SCALE);
         try {
             super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         } finally {
