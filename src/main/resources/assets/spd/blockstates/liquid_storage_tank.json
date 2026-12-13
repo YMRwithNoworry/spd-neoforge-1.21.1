@@ -1,8 +1,9 @@
 {
-  "variants": {
-    "water_level=0": { "model": "spd:block/liquid_storage_tank" },
-    "water_level=1": { "model": "spd:block/liquid_storage_tank" },
-    "water_level=2": { "model": "spd:block/liquid_storage_tank" },
-    "water_level=3": { "model": "spd:block/liquid_storage_tank" }
-  }
+  "multipart": [
+    {
+      "apply": {
+        "model": "spd:block/liquid_storage_tank"
+      }
+    }
+  ]
 }
