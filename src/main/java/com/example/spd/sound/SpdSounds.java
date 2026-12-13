@@ -39,6 +39,10 @@ public final class SpdSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRIEVEWRAITH_DEATH =
             register("entity.grievewraith.death");
 
+    /** 怨骸僵尸与怨渊溺尸共用的嘶吼声。 */
+    public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_MOB_VOICE =
+            register("entity.infected_mob.voice");
+
     /**
      * 怨林群系的环境音乐（循环播放）。
      *

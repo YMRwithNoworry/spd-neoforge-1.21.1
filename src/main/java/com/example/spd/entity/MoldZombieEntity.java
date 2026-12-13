@@ -3,11 +3,14 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.advancement.SpdAdvancements;
 import com.example.spd.entity.ai.SpdPreyTargetGoal;
+import com.example.spd.sound.SpdSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -44,6 +47,21 @@ public final class MoldZombieEntity extends Zombie implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Zombie.createAttributes();
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource damageSource) {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
     }
 
     @Override

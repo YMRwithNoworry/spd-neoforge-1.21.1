@@ -35,6 +35,15 @@
       }
     ]
   },
+  "entity.infected_mob.voice": {
+    "subtitle": "subtitles.spd.infected_mob.voice",
+    "sounds": [
+      {
+        "name": "spd:entity/infected_mob/voice",
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "block.afterlife.water_step": {
     "subtitle": "subtitles.spd.afterlife.water_step",
     "sounds": [

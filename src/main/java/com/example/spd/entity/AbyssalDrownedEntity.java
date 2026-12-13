@@ -3,8 +3,11 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.entity.ai.SpdPreyTargetGoal;
+import com.example.spd.sound.SpdSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -57,6 +60,21 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Drowned.createAttributes();
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource damageSource) {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SpdSounds.INFECTED_MOB_VOICE.get();
     }
 
     @Override
