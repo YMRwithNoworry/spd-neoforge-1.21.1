@@ -3,8 +3,15 @@ package com.example.spd.client.renderer;
 import com.example.spd.client.model.LiquidStorageTankModel;
 import com.example.spd.block.entity.LiquidStorageTankBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockAndTintGetter;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
 public final class LiquidStorageTankRenderer extends GeoBlockRenderer<LiquidStorageTankBlockEntity> {
@@ -20,9 +27,35 @@ public final class LiquidStorageTankRenderer extends GeoBlockRenderer<LiquidStor
             MultiBufferSource bufferSource,
             int packedLight,
             int packedOverlay) {
+        if (animatable.getLevel() != null) {
+            packedLight = brightestLight(animatable.getLevel(), animatable.getBlockPos(), packedLight);
+        }
         poseStack.pushPose();
         poseStack.translate(0.5, 0.0, 0.5);
-        super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-        poseStack.popPose();
+        try {
+            super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    @Override
+    public RenderType getRenderType(
+            LiquidStorageTankBlockEntity animatable,
+            ResourceLocation texture,
+            MultiBufferSource bufferSource,
+            float partialTick) {
+        return RenderType.entityCutoutNoCull(texture);
+    }
+
+    private static int brightestLight(BlockAndTintGetter level, BlockPos pos, int packedLight) {
+        int skyLight = LightTexture.sky(packedLight);
+        int blockLight = LightTexture.block(packedLight);
+        for (Direction direction : Direction.values()) {
+            int neighborLight = LevelRenderer.getLightColor(level, pos.relative(direction));
+            skyLight = Math.max(skyLight, LightTexture.sky(neighborLight));
+            blockLight = Math.max(blockLight, LightTexture.block(neighborLight));
+        }
+        return skyLight << 20 | blockLight << 4;
     }
 }
