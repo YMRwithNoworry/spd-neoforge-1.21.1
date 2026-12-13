@@ -629,6 +629,9 @@ public final class Spd {
                             .eyeHeight(2.3F)
                             .clientTrackingRange(10)
                             .build("newborn"));
+    public static final DeferredItem<DeferredSpawnEggItem> NEWBORN_SPAWN_EGG = ITEMS.register(
+            "newborn_spawn_egg",
+            () -> new DeferredSpawnEggItem(NEWBORN, 0x17151A, 0xA32638, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<NewbornCageEntity>> NEWBORN_CAGE =
             ENTITY_TYPES.register("newborn_cage",
                     () -> EntityType.Builder.<NewbornCageEntity>of(NewbornCageEntity::new, MobCategory.MISC)
@@ -915,6 +918,7 @@ public final class Spd {
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(CRIMSON_RIPPER_SPAWN_EGG);
+                        output.accept(NEWBORN_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
