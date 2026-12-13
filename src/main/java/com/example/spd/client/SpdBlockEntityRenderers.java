@@ -8,6 +8,7 @@ import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
 import com.example.spd.client.renderer.LiquidStorageTankRenderer;
+import com.example.spd.client.renderer.LiquidPipeRenderer;
 import com.example.spd.client.renderer.GrievewraithRenderer;
 import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
@@ -79,5 +80,6 @@ public final class SpdBlockEntityRenderers {
         event.registerBlockEntityRenderer(
                 Spd.LIQUID_STORAGE_TANK_BE.get(),
                 LiquidStorageTankRenderer::new);
+        event.registerBlockEntityRenderer(Spd.LIQUID_PIPE_BE.get(), LiquidPipeRenderer::new);
     }
 }
