@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -98,20 +99,26 @@ public final class NewbornBlackHoleEntity extends Entity {
                 target -> canPull(target) && (!fromSpear || canSpearDamage(owner, spearOwner, target)))) {
             Vec3 offset = center.subtract(target.getBoundingBox().getCenter());
             double distanceSqr = offset.lengthSqr();
-            if (distanceSqr > radius * radius) {
-                continue;
-            }
-            if (distanceSqr <= core * core) {
+            double coreDistanceSqr = fromSpear
+                    ? distanceToHitboxSqr(center, target.getBoundingBox()) : distanceSqr;
+            if (coreDistanceSqr <= core * core) {
                 if (!fromSpear && target instanceof ServerPlayer player) {
                     returnToOverworld(level, player);
                     continue;
                 }
                 target.hurt(damage, fromSpear ? 3.0F : 30.0F);
             }
-            if (target.isAlive() && target.level() == level) {
+            if (distanceSqr <= radius * radius && target.isAlive() && target.level() == level) {
                 pull(target, offset, Math.sqrt(distanceSqr), radius, fromSpear);
             }
         }
+    }
+
+    private static double distanceToHitboxSqr(Vec3 center, AABB hitbox) {
+        return center.distanceToSqr(
+                Mth.clamp(center.x, hitbox.minX, hitbox.maxX),
+                Mth.clamp(center.y, hitbox.minY, hitbox.maxY),
+                Mth.clamp(center.z, hitbox.minZ, hitbox.maxZ));
     }
 
     private boolean canPull(LivingEntity target) {
