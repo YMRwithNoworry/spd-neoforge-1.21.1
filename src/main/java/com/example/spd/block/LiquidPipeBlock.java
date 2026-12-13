@@ -2,7 +2,9 @@ package com.example.spd.block;
 
 import com.example.spd.Spd;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -35,6 +37,8 @@ public final class LiquidPipeBlock extends Block implements EntityBlock {
     public static final IntegerProperty WATER_LEVEL = IntegerProperty.create("water_level", 0, 3);
     public static final EnumProperty<Connection> CONNECTIONS = EnumProperty.create("connections", Connection.class);
 
+    private static final Map<Connection, VoxelShape> COLLISION_SHAPES = createCollisionShapes();
+
     public LiquidPipeBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState()
@@ -55,7 +59,96 @@ public final class LiquidPipeBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
             BlockPos pos, CollisionContext context) {
-        return Shapes.block();
+        return COLLISION_SHAPES.get(state.getValue(CONNECTIONS));
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(
+            BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext context) {
+        return getShape(state, level, pos, context);
+    }
+
+    private static Map<Connection, VoxelShape> createCollisionShapes() {
+        Map<Connection, VoxelShape> shapes = new EnumMap<>(Connection.class);
+        for (Connection connection : Connection.values()) {
+            shapes.put(connection, connection.isElbow()
+                    ? elbowCollisionShape(connection)
+                    : straightCollisionShape(connection));
+        }
+        return Map.copyOf(shapes);
+    }
+
+    private static VoxelShape straightCollisionShape(Connection connection) {
+        return switch (connection) {
+            case DOWN_UP -> modelBounds(
+                    Direction.UP, Direction.WEST, Direction.SOUTH,
+                    -8.0, 8.0, -4.55, 4.55, -4.55, 4.55);
+            case NORTH_SOUTH -> modelBounds(
+                    Direction.NORTH, Direction.UP, Direction.EAST,
+                    -8.0, 8.0, -4.55, 4.55, -4.55, 4.55);
+            case WEST_EAST -> modelBounds(
+                    Direction.EAST, Direction.UP, Direction.SOUTH,
+                    -8.0, 8.0, -4.55, 4.55, -4.55, 4.55);
+            default -> throw new IllegalArgumentException("Not a straight pipe connection: " + connection);
+        };
+    }
+
+    private static VoxelShape elbowCollisionShape(Connection connection) {
+        Direction horizontal = connection.first().getAxis().isVertical()
+                ? connection.second()
+                : connection.first();
+        Direction vertical = connection.first().getAxis().isVertical()
+                ? connection.first()
+                : connection.second();
+        Direction modelXAxis = horizontal.getOpposite();
+        Direction modelZAxis = horizontal.getAxis() == Direction.Axis.X
+                ? Direction.SOUTH
+                : Direction.EAST;
+        return modelBounds(
+                modelXAxis, vertical, modelZAxis,
+                -8.0, 4.525, -4.525, 8.0, -4.525, 4.525);
+    }
+
+    private static VoxelShape modelBounds(
+            Direction xAxis,
+            Direction yAxis,
+            Direction zAxis,
+            double minModelX,
+            double maxModelX,
+            double minModelY,
+            double maxModelY,
+            double minModelZ,
+            double maxModelZ) {
+        double minX = Double.POSITIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        double maxZ = Double.NEGATIVE_INFINITY;
+
+        for (double modelX : new double[] {minModelX, maxModelX}) {
+            for (double modelY : new double[] {minModelY, maxModelY}) {
+                for (double modelZ : new double[] {minModelZ, maxModelZ}) {
+                    double worldX = 0.5 + (xAxis.getStepX() * modelX
+                            + yAxis.getStepX() * modelY
+                            + zAxis.getStepX() * modelZ) / 16.0;
+                    double worldY = 0.5 + (xAxis.getStepY() * modelX
+                            + yAxis.getStepY() * modelY
+                            + zAxis.getStepY() * modelZ) / 16.0;
+                    double worldZ = 0.5 + (xAxis.getStepZ() * modelX
+                            + yAxis.getStepZ() * modelY
+                            + zAxis.getStepZ() * modelZ) / 16.0;
+
+                    minX = Math.min(minX, worldX);
+                    minY = Math.min(minY, worldY);
+                    minZ = Math.min(minZ, worldZ);
+                    maxX = Math.max(maxX, worldX);
+                    maxY = Math.max(maxY, worldY);
+                    maxZ = Math.max(maxZ, worldZ);
+                }
+            }
+        }
+        return Shapes.box(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Nullable
