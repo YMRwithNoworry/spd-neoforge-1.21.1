@@ -29,7 +29,7 @@ public final class LiquidPipeRenderer extends GeoBlockRenderer<LiquidPipeBlockEn
             poseStack.mulPose(Axis.YP.rotationDegrees(yawFor(connection)));
             poseStack.mulPose(Axis.XP.rotationDegrees(rollFor(connection)));
         }
-        poseStack.translate(-0.5D, -0.5D, -0.5D);
+        poseStack.translate(0.0D, -0.5D, 0.0D);
         try {
             super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         } finally {
