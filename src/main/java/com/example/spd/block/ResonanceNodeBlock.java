@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.InteractionResult;
 
-/** Capped, player-interactive source for regional infection pressure. */
+/** Player-interactive anchor for the infection campaign's node network. */
 public final class ResonanceNodeBlock extends Block {
     public static final MapCodec<ResonanceNodeBlock> CODEC = simpleCodec(ResonanceNodeBlock::new);
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -53,8 +53,7 @@ public final class ResonanceNodeBlock extends Block {
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(ACTIVE)) return;
         WorldInfectionData data = WorldInfectionData.get(level);
-        int pressure = data.changePressure(level, pos, 1);
-        if (pressure >= 70 && data.nearbyNodeCount(level, pos, 2) >= 2) {
+        if (data.nearbyNodeCount(level, pos, 2) >= 2) {
             data.record(level, pos, InfectionEvidence.MIGRATION_TRACED);
             data.record(level, pos, InfectionEvidence.NODE_LINKED);
         }

@@ -2,7 +2,7 @@ package com.example.spd.infection;
 
 import net.minecraft.network.chat.Component;
 
-/** 世界级感染阶段；阶段只前进，局部区域仍可被压制或净化。 */
+/** 世界级感染阶段只向前推进，由调查、冲突与共鸣节点证据解锁。 */
 public enum InfectionStage {
     SILENT_DEPOSIT(1, "静默沉积"),
     IRON_WHISPERS(2, "铁锈耳语"),

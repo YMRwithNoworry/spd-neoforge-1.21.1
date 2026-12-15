@@ -13,6 +13,5 @@ public enum InfectionEvidence {
     CORE_ASSEMBLED,
     FINAL_STARTED,
     FINAL_DEFEATED,
-    FINAL_STABILIZED,
-    FINAL_REDIRECTED
+    FINAL_STABILIZED
 }

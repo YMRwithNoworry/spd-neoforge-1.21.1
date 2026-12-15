@@ -72,8 +72,6 @@ public class PurifyingWaterItem extends Item {
                 infection.recordFinaleOutcome(level, pos, InfectionEvidence.FINAL_STABILIZED);
             }
             level.setBlock(pos, state.setValue(ResonanceNodeBlock.ACTIVE, false), 3);
-        } else if (infection.pressure(level, pos) > 0) {
-            infection.changePressure(level, pos, -25);
         } else {
             return InteractionResult.PASS;
         }

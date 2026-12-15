@@ -44,8 +44,6 @@ public final class ResonanceProbeItem extends Item {
         int nearbyNodes = data.nearbyNodeCount(level, pos, 2);
         if (nearbyNodes >= 2) {
             data.record(level, pos, InfectionEvidence.NODE_LINKED);
-        }
-        if (nearbyNodes >= 2 && data.pressure(level, pos) >= 70) {
             data.record(level, pos, InfectionEvidence.MIGRATION_TRACED);
         }
         if (data.activeNodeCount() >= 3) data.record(level, pos, InfectionEvidence.THREE_ANCHORS);
@@ -65,7 +63,7 @@ public final class ResonanceProbeItem extends Item {
 
         context.getPlayer().displayClientMessage(Component.literal(
                 "记录区域回声。世界阶段：" + data.stage().displayName().getString()
-                        + "；区域压力 " + data.pressure(level, pos) + "%"), true);
+                        + "；附近共鸣节点 " + nearbyNodes), true);
         return InteractionResult.SUCCESS;
     }
 

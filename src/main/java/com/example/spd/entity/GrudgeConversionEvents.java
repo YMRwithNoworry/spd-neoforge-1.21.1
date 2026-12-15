@@ -95,7 +95,6 @@ public final class GrudgeConversionEvents {
         }
         WorldInfectionData infection = WorldInfectionData.get(level);
         infection.record(level, victim.blockPosition(), InfectionEvidence.FIRST_CONVERSION);
-        infection.changePressure(level, victim.blockPosition(), 5);
         playConversionFx(level, victim);
     }
 
