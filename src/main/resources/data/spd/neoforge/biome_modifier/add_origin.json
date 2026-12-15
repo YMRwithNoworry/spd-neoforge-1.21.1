@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#spd:origin_spawns",
+  "spawners": {
+    "type": "spd:origin",
+    "weight": 12,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

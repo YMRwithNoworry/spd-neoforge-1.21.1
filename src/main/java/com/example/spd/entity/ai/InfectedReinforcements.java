@@ -2,6 +2,7 @@ package com.example.spd.entity.ai;
 
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.Spd;
+import com.example.spd.entity.OriginEntity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Map;
@@ -63,7 +64,8 @@ public final class InfectedReinforcements {
     }
 
     private static boolean isRecruitable(Mob mob) {
-        return mob instanceof net.minecraft.world.entity.monster.Enemy && SpdPrey.isSpdEntity(mob) && mob.isAlive() && !mob.isRemoved()
+        return mob instanceof net.minecraft.world.entity.monster.Enemy && !(mob instanceof OriginEntity)
+                && SpdPrey.isSpdEntity(mob) && mob.isAlive() && !mob.isRemoved()
                 && !mob.isNoAi() && !mob.isPassenger() && !mob.isVehicle();
     }
 

@@ -46,6 +46,7 @@ import com.example.spd.entity.AwakenedGrievewraithEntity;
 import com.example.spd.entity.NewbornBlackHoleEntity;
 import com.example.spd.entity.NewbornCageEntity;
 import com.example.spd.entity.NewbornEntity;
+import com.example.spd.entity.OriginEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
 import com.example.spd.entity.GrudgeFlameTornadoEntity;
@@ -623,6 +624,15 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<OriginEntity>> ORIGIN = ENTITY_TYPES.register(
+            "origin", () -> EntityType.Builder.of(OriginEntity::new, MobCategory.MONSTER)
+                    .sized(1.0F, 2.2F)
+                    .eyeHeight(1.75F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("origin"));
+    public static final DeferredItem<DeferredSpawnEggItem> ORIGIN_SPAWN_EGG = ITEMS.register(
+            "origin_spawn_egg", () -> new DeferredSpawnEggItem(ORIGIN, 0x24212A, 0x842735, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<NewbornEntity>> NEWBORN =
             ENTITY_TYPES.register(
                     "newborn",
@@ -932,6 +942,7 @@ public final class Spd {
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(CRIMSON_RIPPER_SPAWN_EGG);
                         output.accept(NEWBORN_SPAWN_EGG);
+                        output.accept(ORIGIN_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
@@ -1001,6 +1012,7 @@ public final class Spd {
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
         event.put(CRIMSON_RIPPER.get(), CrimsonRipperEntity.createAttributes().build());
         event.put(NEWBORN.get(), NewbornEntity.createAttributes().build());
+        event.put(ORIGIN.get(), OriginEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -1046,6 +1058,12 @@ public final class Spd {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrievewraithEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                ORIGIN.get(),
+                SpawnPlacementTypes.NO_RESTRICTIONS,
+                Heightmap.Types.WORLD_SURFACE,
+                OriginEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         // 赤臂裂口者：主世界地面怪，沿用原版怪物的亮度生成规则。
         event.register(

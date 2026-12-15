@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "spd:grudge_grove",
+    "spd:abyssal_grudge_sea",
+    "spd:grudge_cinder_waste",
+    "spd:bloodmarrow_mire",
+    "spd:inverse_grudge_rift"
+  ]
+}
