@@ -1,67 +1,174 @@
-# SPD
+# SPD：怨念正在苏醒
 
-A NeoForge mod project for Minecraft 1.21.1.
+一个面向 Minecraft 1.21.1 的 NeoForge 感染主题模组。
 
-## Requirements
+黑色液态金属、暗红感染核心、神经与裂纹覆盖着新的地形、群系、生物和装备。玩家需要在感染扩散、区域压力和不断进化的怪物之间寻找生存路线，逐步追查这场灾变的源头。
 
-- Java 21
-- Minecraft 1.21.1
-- NeoForge 21.1.244
+> 当前版本：`1.2.0`  
+> Mod ID：`spd`  
+> 许可证：All Rights Reserved
 
-## Build
+## 主要内容
 
-On Windows:
+### 感染世界
+
+SPD 将感染带入主世界，并加入五座感染群系：
+
+- **怨林**：感染树木、怨祠斑块和怨骸生物遍布其中。
+- **怨渊海**：浑浊的深海、液金涌泉和沉没的怨祠构成危险海域。
+- **怨烬荒原**：熄灭的战场、焦黑高地与埋藏在地下的感染矿脉。
+- **血髓沼泽**：血髓珊瑚、怨绞藻和黯金沉泥汇聚于潮湿低地。
+- **逆相裂谷**：地壳被撕开的终局地貌，巨大的裂谷穿过感染岩层。
+
+感染群系会使用怨蚀岩、怨渊板岩、怨壤、怨渍块等地表方块，并生成独有的植被、矿脉、遗迹和刷怪环境。
+
+### 感染进程
+
+世界会保存一条持续推进的感染战役线。玩家可以使用**共鸣探针**调查感染地形和共鸣节点，使用**共鸣导流阀**管理区域压力，并通过 `/spd infection status` 查看当前区域的感染证据、活跃度和下一阶段要求。
+
+感染进程包含六个阶段：
+
+1. **沉默沉积**
+2. **铁器低语**
+3. **怨念共鸣**
+4. **液态迁徙**
+5. **黑潮巢穴**
+6. **逆相灾变**
+
+共鸣节点会逐渐提高区域压力。高压区域会进入不同的感染生态，并可能触发区域警告。净水药水可以降低个体感染和区域压力，共鸣导流阀则可以储存或释放区域压力，为终局处理提供另一条路线。
+
+### SPD 难度与苦痛进化
+
+SPD 有独立于原版和平、简单、普通和困难的五档难度。它会影响感染生物的生命值、攻击力、自然生成率、击杀转化上限，以及怨骸爬噬者的融合和进化节奏。
+
+模组生物造成或承受的伤害会累积为世界共享的**苦痛值**。苦痛值达到阶段要求后，感染生物会获得更高的属性、适应性减伤、索敌能力和村民伪装能力。
+
+可以在创建世界时选择 SPD 难度，也可以使用游戏规则或命令调整：
+
+```mcfunction
+/gamerule spdDifficulty 2
+/spd difficulty
+/spd difficulty list
+/spd difficulty set <档位>
+```
+
+### 血雨
+
+血雨是 SPD 的独立天气系统。它只在主世界自然发生，也可以用命令手动触发。
+
+血雨期间，感染地形上的模组植物会加速生长和扩散。客户端会播放压低音调的循环雨声，并偶尔响起闷雷。血雨结束时会提示当前天气已经恢复平静。
+
+```mcfunction
+/spd weather
+/spd weather bloodrain 60
+/spd weather clear
+```
+
+### 生物与生态
+
+感染生物会改变附近生态，并可能把普通生物转化为新的感染威胁。模组包含：
+
+- **怨骸僵尸**：会追踪持有怨凝粒的玩家，在感染地形上获得歇斯底里。
+- **怨烬尸壳**：在干旱感染环境中活动，可以恢复生命并施加干渴。
+- **怨渊溺尸**：在深水中拖拽目标，利用水下地形和怨渍块进行伏击。
+- **污海守卫**：出现在怨渊海岸线浅水区域，会撕咬目标并召唤同类。
+- **怨骸爬噬者**：会吞噬残骸和感染物质，发生群体融合，并可能进化成更高级的感染生物。
+- **赤臂裂口者**：兼具近战攻击和远程喷吐能力。
+- **怨骸守卫者**：守卫怨渊海中的危险区域。
+- **怨骸末影**：会积累仇恨，使用凝视、瞬移和处决攻击追猎目标。
+- **怨骸末影·觉醒态**：更强大的 Boss 形态，拥有怨恨领域和强化攻击。
+- **起始**：在感染群系上空巡飞，并用尾钩捕捉猎物。
+
+模组生物击杀原版生物时，尸体可能生成对应的感染生物。没有专属对应关系的目标会转化为一阶怨骸爬噬者，区域内的转化数量会受到当前 SPD 难度限制。
+
+### 材料、建材与装备
+
+玩家可以从感染地下和怨渊海中采集新的资源：
+
+- 饱含恨意的铁、金、红石、青金石、钻石和绿宝石矿石
+- 赤怨矿脉、黯蚀液金粗品与黯蚀液金
+- 遗恨、留痕、怨绒、怨凝粒、怨铸粉末和怨铸锭
+- 怨髓木、怨蚀石、怨祠砖及其衍生建材
+- 黯蚀反应釜、储液槽和输液管
+
+核心装备包括：
+
+- **怨铸工具组**：以怨铸锭和怨骨柄制作，挖掘速度高于铁工具。
+- **怨骸长矛**：投掷后会在命中位置生成黑洞，牵引并伤害附近敌人。
+- **镶嵌武器**：怨铸剑和怨铸斧可以镶嵌不同晶石，获得吸血、点燃、减速、破除适应性减伤等效果。
+- **净水药水**：清除部分感染，并在一段时间内免疫暴露积累。
+
+### 怨渊海专属方块
+
+怨渊海提供四种专属方块：
+
+- **怨渊海岩**：会受重力影响，下落时可能带动下方方块，并根据深度显示不同材质。
+- **黯蚀海晶石**：液态金属包裹的深海晶体建材。
+- **黯金沉泥**：海床淤泥，也是黯蚀反应釜的特殊输入材料。
+- **恨脉海刺**：可以叠加的水下光源植物，承担怨渊海中的海泡菜生态位。
+
+怨渊海岩和黯蚀海晶石具有深度压力。它们被带到较浅位置后会崩解成沙砾，并向附近玩家释放怨恨气体。
+
+### 成就与探索
+
+模组包含独立的“怨由心生”成就树，内容覆盖：
+
+- 采集遗恨与制作怨铸材料
+- 探索五座感染群系
+- 发现怨林遗迹与沉没的怨祠
+- 调查怨渊海的液金涌泉
+- 见证怨骸爬噬者融合和进化
+- 对抗赤臂裂口者、怨骸末影与觉醒态
+
+## 安装要求
+
+- Minecraft `1.21.1`
+- NeoForge `21.1.244` 或兼容版本
+- Java `21`
+- LDLib2 `2.2.35` 或更高兼容版本
+- GeckoLib `4.9.2` 或更高兼容版本
+- TerraBlender `4.1.0.8` 或更高兼容版本
+- Photon2 `2.2.6`，客户端必需，用于怨骸末影的眼部特效
+
+EMI 是可选的客户端配方查看器。安装后可以查看黯蚀反应釜的加工表，未安装也不影响模组运行。
+
+Ageratum 是可选的手册框架。安装后可以使用 `spd:guidebook` 打开《怨念纪要》，未安装也不影响模组运行。
+
+## 常用命令
+
+```mcfunction
+# 查看与调整 SPD 难度
+/spd difficulty
+/spd difficulty list
+/spd difficulty set <档位>
+/gamerule spdDifficulty <0-4>
+
+# 查看感染战役状态
+/spd infection status
+
+# 查看与控制血雨
+/spd weather
+/spd weather bloodrain [秒]
+/spd weather clear
+
+# 查看苦痛与进化状态
+/spd evolution
+
+# 直接获取模组内容
+/give @s spd:<物品或方块 ID>
+/summon spd:<实体 ID>
+/effect give @s spd:<效果 ID>
+```
+
+## 开发
 
 ```shell
 gradlew.bat build
-```
-
-The built mod JAR is written to `build/libs/`.
-
-## Development
-
-Import the Gradle project into IntelliJ IDEA, then use the generated client,
-server, or data run configurations. You can also start the development client
-from a terminal:
-
-```shell
 gradlew.bat runClient
+gradlew.bat runServer
+gradlew.bat runData
 ```
 
-## Infection Campaign
+构建产物位于 `build/libs/`。
 
-The world stores six persistent, forward-only infection stages. Use a Resonance
-Probe on infected terrain or a node to survey it; `/spd infection status`
-reports evidence, regional activity, and the next stage requirement.
-
-1. **Silent Deposit** advances after surveying two regions and witnessing the
-   first infected conversion.
-2. **Iron Whispers** advances after an infected conflict is recorded and an
-   echo sample is collected with the probe.
-3. **Grudge Resonance** advances after activating two Resonance Nodes and
-   tracing their migration pulse (pressure 70% with linked nodes).
-4. **Liquid Migration** advances after surveying both infected biomes and
-   recording three active anchors.
-5. **Blacktide Nest** advances when the three-anchor network has been
-   established, one node is suppressed, and a player tunes a node with a
-   Hatefire Core in the offhand.
-6. **Inverse Catastrophe** is the persistent finale state.
-
-Nodes add 1% local pressure every 1,200 ticks. Crossing 70% announces a
-regional warning; quiet regions with no nodes recover by 1% every 6,000 ticks.
-The four regional ecologies are Trace, Infected Bloom, Liquid Migration, and
-Blacktide Nest, derived from pressure and node count. `/spd infection status`
-also reports the ecology at the player's position.
-
-Crouch-use an active node with an empty hand to suppress it; Purifying Water
-also lowers local pressure or suppresses a node. The Resonance Valve stores or
-releases up to 25% regional pressure, and release during the finale records the
-pressure-routing outcome. Finale evidence can record three routes: defeating
-the Inverse Catastrophe, stabilizing a node with Purifying Water, or routing
-pressure with the valve. Entity exposure and recent attacker memories are
-stored per entity and decay over time.
-
-## Item Textures
-
-Purifying Water uses the supplied 21×22 transparent PNG at
-`assets/spd/textures/item/purifying_water.png`, without cropping or rescaling.
+更完整的方块、配方、实体属性、世界生成和机制说明，请参阅 [WIKI.md](WIKI.md)。
