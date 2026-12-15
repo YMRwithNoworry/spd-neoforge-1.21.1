@@ -1,6 +1,5 @@
 package com.example.spd.entity.ai;
 
-import com.example.spd.evolution.SpdEvolution;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>生物<b>已有存活目标时完全不动</b>（玩家、村民、铁傀儡等原版目标始终优先）；</li>
  *   <li>只在 {@link #start()} 里赋一次值，随即结束（{@code canContinueToUse} 恒为 false），
  *       因此只短暂占用 TARGET 旗标，不会长期压住任何原有目标；</li>
- *   <li>搜索距离取 FOLLOW_RANGE 与当前进化阶段搜索上限中的较小值，垂直只留
+ *   <li>搜索距离取 FOLLOW_RANGE，垂直只留
  *       {@value #SEARCH_VERTICAL_RANGE} 格，避免为追猎物把查询盒膨胀到 70 格高。</li>
  * </ul>
  */
@@ -91,7 +90,7 @@ public class SpdPreyTargetGoal extends Goal {
 
     @Nullable
     private LivingEntity findNearestPrey() {
-        double range = Math.min(this.mob.getAttributeValue(Attributes.FOLLOW_RANGE), SpdEvolution.preySearchLimit(this.mob));
+        double range = this.mob.getAttributeValue(Attributes.FOLLOW_RANGE);
         List<Mob> candidates = this.mob
                 .level()
                 .getEntitiesOfClass(

@@ -34,7 +34,6 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_AGE = "Age";
     private static final String NBT_HIT_AGE = "FirstHitAge";
-    private static final String NBT_BREAKS_ADAPTATION = "BreaksAdaptation";
     private static final String NBT_SOCKET_CRYSTAL = "SocketCrystal";
     private static final int MIN_LIFETIME_TICKS = 10 * 20;
     private static final int AFTER_HIT_LIFETIME_TICKS = 5 * 20;
@@ -101,9 +100,6 @@ public final class GrudgeFlameTornadoEntity extends Entity {
         ageTicks = tag.getInt(NBT_AGE);
         firstHitAge = tag.contains(NBT_HIT_AGE) ? tag.getInt(NBT_HIT_AGE) : -1;
         socketCrystal = SocketCrystal.CODEC.byName(tag.getString(NBT_SOCKET_CRYSTAL));
-        if (socketCrystal == null && tag.getBoolean(NBT_BREAKS_ADAPTATION)) {
-            socketCrystal = SocketCrystal.ADAPTATION_BREAKER;
-        }
     }
 
     @Override

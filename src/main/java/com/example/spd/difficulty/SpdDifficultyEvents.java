@@ -31,6 +31,12 @@ public final class SpdDifficultyEvents {
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "difficulty_health");
     private static final ResourceLocation DAMAGE_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "difficulty_damage");
+    private static final ResourceLocation LEGACY_EVOLUTION_HEALTH_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "evolution_health");
+    private static final ResourceLocation LEGACY_EVOLUTION_DAMAGE_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "evolution_damage");
+    private static final ResourceLocation LEGACY_EVOLUTION_FOLLOW_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "evolution_follow_range");
 
     private SpdDifficultyEvents() {
     }
@@ -61,6 +67,7 @@ public final class SpdDifficultyEvents {
 
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
+        removeLegacyEvolutionModifiers(mob);
         if (mob instanceof GrudgeRemainsCrawlerEntity) {
             AttributeInstance maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null) {
@@ -106,11 +113,24 @@ public final class SpdDifficultyEvents {
         if (amount != 0.0D) {
             var modifier = new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             if (save) {
-                // Restore the full health limit before vanilla reads Health, including the evolution multiplier.
+                // Persist the difficulty health limit so vanilla can read saved health during entity loading.
                 instance.addPermanentModifier(modifier);
             } else {
                 instance.addTransientModifier(modifier);
             }
+        }
+    }
+
+    private static void removeLegacyEvolutionModifiers(Mob mob) {
+        removeModifier(mob, Attributes.MAX_HEALTH, LEGACY_EVOLUTION_HEALTH_ID);
+        removeModifier(mob, Attributes.ATTACK_DAMAGE, LEGACY_EVOLUTION_DAMAGE_ID);
+        removeModifier(mob, Attributes.FOLLOW_RANGE, LEGACY_EVOLUTION_FOLLOW_ID);
+    }
+
+    private static void removeModifier(Mob mob, Holder<Attribute> attribute, ResourceLocation id) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (instance != null) {
+            instance.removeModifier(id);
         }
     }
 

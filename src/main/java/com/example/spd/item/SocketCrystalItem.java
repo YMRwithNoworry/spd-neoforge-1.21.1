@@ -17,7 +17,6 @@ public final class SocketCrystalItem extends Item {
 
     public static List<DeferredItem<SocketCrystalItem>> registerAdditional(DeferredRegister.Items items) {
         return Arrays.stream(SocketCrystal.values())
-                .filter(crystal -> crystal != SocketCrystal.ADAPTATION_BREAKER)
                 .map(crystal -> items.registerItem(crystal.itemId(), properties -> new SocketCrystalItem(properties, crystal)))
                 .toList();
     }

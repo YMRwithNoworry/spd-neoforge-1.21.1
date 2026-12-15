@@ -2,7 +2,6 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
-import com.example.spd.evolution.SpdPainEvents;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
@@ -192,8 +191,7 @@ public final class NewbornSummons {
             return;
         }
         float share = event.getNewDamage() * SHARED_DAMAGE / allies.size();
-        var source = SpdPainEvents.creditSharedDamage(newborn, event.getSource(),
-                level.damageSources().source(SHARED_DAMAGE_TYPE));
+        var source = level.damageSources().source(SHARED_DAMAGE_TYPE);
         int hit = 0;
         for (Mob mob : allies) {
             if (mob.hurt(source, share)) {

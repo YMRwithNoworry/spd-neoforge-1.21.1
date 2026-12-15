@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "spd:item/adaptation_breaker_crystal"
-  }
-}

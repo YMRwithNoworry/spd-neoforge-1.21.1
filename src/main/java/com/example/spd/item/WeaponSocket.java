@@ -2,7 +2,6 @@ package com.example.spd.item;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.GrudgeFlameTornadoEntity;
-import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -30,9 +29,6 @@ public final class WeaponSocket {
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Spd.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Spd.MOD_ID);
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ADAPTATION_BREAKER =
-            COMPONENTS.register("adaptation_breaker", () -> DataComponentType.<Boolean>builder()
-                    .persistent(Codec.BOOL).build());
     static final DeferredHolder<DataComponentType<?>, DataComponentType<SocketCrystal>> CRYSTAL =
             COMPONENTS.register("socket_crystal", () -> DataComponentType.<SocketCrystal>builder()
                     .persistent(SocketCrystal.CODEC).build());
@@ -55,8 +51,7 @@ public final class WeaponSocket {
         if (crystal != null) {
             return crystal;
         }
-        // The first release stored the original crystal as a boolean.
-        return stack.getOrDefault(ADAPTATION_BREAKER.get(), false) ? SocketCrystal.ADAPTATION_BREAKER : null;
+        return null;
     }
 
     public static SocketCrystal crystal(DamageSource source) {
