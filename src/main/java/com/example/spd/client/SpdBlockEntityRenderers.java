@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.BloodHandRenderer;
+import com.example.spd.client.renderer.BloodthirstSickleRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
@@ -23,10 +24,12 @@ import com.example.spd.client.renderer.OriginRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
@@ -43,6 +46,17 @@ public final class SpdBlockEntityRenderers {
                 return GrudgeRemainsSpearRenderer.itemRenderer();
             }
         }, Spd.GRUDGE_REMAINS_SPEAR.get());
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return BloodthirstSickleRenderer.itemRenderer();
+            }
+        }, Spd.BLOODTHIRST_SICKLE.get());
+    }
+
+    @SubscribeEvent
+    public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        event.register(ModelResourceLocation.standalone(BloodthirstSickleRenderer.ICON_MODEL));
     }
 
     @SubscribeEvent
@@ -76,6 +90,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.NEWBORN_BLACK_HOLE.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_BLACK_HOLE.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_SPEAR_PROJECTILE.get(), GrudgeRemainsSpearRenderer::new);
+        event.registerEntityRenderer(Spd.BLOODTHIRST_SICKLE_PROJECTILE.get(), BloodthirstSickleRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

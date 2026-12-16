@@ -55,6 +55,7 @@ import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeRemainsSpearEntity;
+import com.example.spd.entity.BloodthirstSickleEntity;
 import com.example.spd.entity.GrudgeSense;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
@@ -64,6 +65,7 @@ import com.example.spd.item.DawnOrbItem;
 import com.example.spd.item.ShadowlessOrbItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeRemainsSpearItem;
+import com.example.spd.item.BloodthirstSickleItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
@@ -454,6 +456,9 @@ public final class Spd {
                     properties.attributes(SwordItem.createAttributes(GrudgeToolTier.INSTANCE, 3, -2.4F))));
     public static final DeferredItem<GrudgeRemainsSpearItem> GRUDGE_REMAINS_SPEAR =
             ITEMS.registerItem("grudge_remains_spear", GrudgeRemainsSpearItem::new);
+    public static final DeferredItem<BloodthirstSickleItem> BLOODTHIRST_SICKLE = ITEMS.registerItem(
+            "bloodthirst_sickle",
+            properties -> new BloodthirstSickleItem(properties.durability(3000)));
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
     public static final DeferredItem<DawnOrbItem> DAWN_ORB = ITEMS.registerItem(
@@ -679,6 +684,15 @@ public final class Spd {
                             .noSave()
                             .noSummon()
                             .build("thrown_grudge_remains_spear"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BloodthirstSickleEntity>> BLOODTHIRST_SICKLE_PROJECTILE =
+            ENTITY_TYPES.register("bloodthirst_sickle_projectile",
+                    () -> EntityType.Builder.<BloodthirstSickleEntity>of(BloodthirstSickleEntity::new, MobCategory.MISC)
+                            .sized(0.45F, 0.45F)
+                            .clientTrackingRange(8)
+                            .updateInterval(1)
+                            .noSave()
+                            .noSummon()
+                            .build("bloodthirst_sickle_projectile"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
             ENTITY_TYPES.register(
                     "grudge_flame_tornado",
@@ -929,6 +943,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SHOVEL);
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_REMAINS_SPEAR);
+                        output.accept(BLOODTHIRST_SICKLE);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(DAWN_ORB);
                         output.accept(SHADOWLESS_ORB);

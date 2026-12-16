@@ -6,7 +6,7 @@
 仅维护 1.21.1（`main` 与 `1.21.1`）；`1.20.1-forge` 保留历史，不再同步更新。
 核心视觉语言：黑色液态金属、暗红感染核心、神经/血管/触手/裂纹、少量白色高亮，压迫感与 Boss 级演出。
 
-- 依赖：LDLib2 2.2.35、GeckoLib 4.9.2、TerraBlender 4.1.0.8、Photon2 2.2.6（仅怨骸末影红眼特效使用，客户端必需；服务端不加载Photon客户端类）。
+- 依赖：LDLib2 2.2.43、GeckoLib 4.9.2、TerraBlender 4.1.0.8、Photon2 2.2.9（客户端特效与动态光源使用；服务端不加载Photon客户端类）。
 - 可选依赖：**Ageratum**（手册框架，两端都装）—— 装了就能用 `spd:guidebook` 翻开《怨念纪要》，没装照常运行。
 - JDK：`D:\MC\jdk\jdk-21.0.2`（Java 21）。Gradle 用项目自带的 `gradlew.bat`。
 - 构建：`JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build`
@@ -31,7 +31,7 @@
 - 保持与现有代码风格一致
 - **通用代码里不允许出现客户端类**：专用服务器会加载这些类，一旦链接到只有客户端的类就会
   `NoClassDefFoundError`。守门人是 `tools/check-dist-safety.js`（用 `javap` 扫 `build/classes/java/main`，跳过 `client/` 包）。
-- **Photon2 仅用于怨骸末影红眼**：其余旧技能特效与血雨视觉已移除；Photon2 依赖和 `.fx` 资源仅服务客户端红眼。通用代码不得直接引用 Photon2 客户端类，实体通过 `fx/EyeFxDispatcher` 转发给 `client/GrievewraithEyeFx`。
+- **Photon2 只在客户端使用**：用于怨骸末影红眼以及嗜血钩镰的拖尾与动态光源。通用代码不得直接引用 Photon2 客户端类，效果由 `client/` 包管理并通过服务端安全的实体状态驱动。
   需要其它表现时仍优先用原版粒子与音效（`ServerLevel#sendParticles` / `playSound`）。
 - 提交信息用中文、围绕“为什么”写一句。
 

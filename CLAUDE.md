@@ -78,11 +78,11 @@ JAVAP=D:/MC/jdk/jdk-21.0.2/bin/javap.exe node tools/check-dist-safety.js
 另一条硬性约束：**不要把本模组的类放进 `com.lowdragmc.*` 包**——模组模块与 LDLib2 模块会同时导出该包，
 ModLauncher 直接以 `ResolutionException: Modules spd and ldlib2 export package ...` 启动失败。
 
-## 特效现状：Photon2 仅恢复红眼
+## 特效现状：Photon2 客户端效果
 
-Photon2 2.2.6 仅用于怨骸末影的常驻红眼粒子（`assets/spd/fx/hatefire_eyes.fx`）；十个旧技能特效、血雨雨幕及屏幕后处理仍保持移除状态。依赖仅为客户端必需。
+Photon2 2.2.9 用于怨骸末影的常驻红眼粒子（`assets/spd/fx/hatefire_eyes.fx`）和嗜血钩镰的客户端拖尾与动态光源。动态光源需要 LDLib2 2.2.43；服务端代码不得链接 Photon2 客户端类。
 
-Photon2 API 是客户端专用：通用实体只能经 `fx/EyeFxDispatcher` 将更新转发给 `client/GrievewraithEyeFx`，专用服务器不得链接 Photon2 客户端类。守门检查仍由 `tools/check-dist-safety.js` 执行。
+Photon2 API 是客户端专用：红眼由 `fx/EyeFxDispatcher` 转发到 `client/GrievewraithEyeFx`，钩镰粒子与动态光源由 `client/BloodthirstSickleFx` 管理。专用服务器不得链接 Photon2 客户端类。守门检查仍由 `tools/check-dist-safety.js` 执行。
 
 其余玩法演出优先用原版粒子、音效与状态同步。
 

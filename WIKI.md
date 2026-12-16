@@ -12,7 +12,7 @@
 | Minecraft | `1.21.1` |
 | 模组加载器 | NeoForge `21.1.244` 或更高的兼容版本 |
 | Java | Java 21 |
-| 必需依赖 | LDLib2 `2.2.35+`、GeckoLib `4.9.2+`、TerraBlender `4.1.0.8+` |
+| 必需依赖 | LDLib2 `2.2.43+`、GeckoLib `4.9.2+`、TerraBlender `4.1.0.8+` |
 | 许可证 | All Rights Reserved |
 
 模组提供独立的 **SPD** 创造模式标签页，图标为“抱有恨意的草方块”，位置在原版“自然方块”标签页之前。当前注册的全部方块、材料、工具和刷怪蛋均可在该标签页中取得。
@@ -1102,7 +1102,7 @@ spd:infectious_materials
 
 - **SPD 难度系统**（见《SPD 难度》）：五档参数由 `difficulty/SpdDifficulty` 提供；当前档位保存于主世界 `level.dat` 的 `spdDifficulty` 游戏规则。`difficulty/SpdDifficultyState` 仅负责把旧版 `data/spd_difficulty.dat` 的值迁移一次。规则变更经 `difficulty/SpdDifficultyGameRules` 更新缓存并重算已加载怪物属性；其余效果由 `difficulty/SpdDifficultyEvents`、怨骸转化、爬噬者融合与怨骸末影对视逻辑读取。难度可用 `/gamerule spdDifficulty <0–4>` 调整；已移除创建世界页签的自定义难度按钮及相关客户端 mixin。
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
-- **Photon2**：当前仅用于怨骸末影红眼特效 `trailer:trailer`，技能演出、血雨视觉与屏幕后处理使用原版粒子、音效或不提供视觉层。
+- **Photon2 2.2.9**：用于怨骸末影红眼特效 `trailer:trailer` 和嗜血钩镰的拖尾与动态光源；旧技能演出、血雨视觉与屏幕后处理仍使用原版粒子、音效或不提供视觉层。
 - **particle_core 兼容性**：此前曾与 Photon2 存在 `Particle.level` / `realLevel` 字段冲突；当前红眼特效仍需在玩家实际模组组合中验证兼容性。
 - **模组生物默认敌视非模组生物**：除**怨骸爬噬者**（它是吃尸体与掉落物的食腐生物，不加这项敌意，反而会用同一套判定**躲开**非模组活体，见《怨骸爬噬者 · 行为基调》）外，模组的全部怪物（怨骸僵尸 / 怨烬尸壳 / 怨渊溺尸 / 怨蚀蠹虫（已禁用） / 怨骸守卫者 / 怨骸末影及其觉醒态）都会主动攻击**所有非 `spd` 命名空间的生物**——按用户要求**包括牛、羊、猪、村民等被动生物**。共用的判定与目标写在 `entity/ai/SpdPrey`（命名空间判定 + `isValidPrey`）与 `entity/ai/SpdPreyTargetGoal`。后者**没有**用原版的 `NearestAttackableTargetGoal`：那条路要经过 `TargetingConditions` 的战斗条件（`canAttack` / `canAttackType` / `!isAlliedTo`）与旗标抢占，而这些规则本是为“同类不互殴 / 打不了恶魂”设计的，与“模组外一切都是猎物”相反，出问题时也难以定位。现在它自己实现最小逻辑——每 20 tick 用谓词做一次实体查询，把最近的猎物直接 `setTarget` 下去，之后交给该生物**原有的近战行为目标**去追打（那些行为目标本来就只看 `getTarget()`，与目标是怎么选出来的无关）。为避免抢掉原有智能：生物已有存活目标时完全不动（玩家/村民/铁傀儡优先）、一次赋值后立即结束（只短暂占用 TARGET 旗标）、搜索距离取 `min(FOLLOW_RANGE, 16)` 格、垂直只查 8 格；并用实体 id 做相位错开，避免同批刷出的怪在同一 tick 一起查询实体。
 - **击杀转化**：上述模组生物击杀模组外生物时，会在尸体位置**额外**长出一只感染生物 —— 先查 `entity/GrudgeConversionEvents` 里的对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、末影人 → 怨骸末影；蠹虫的条目随怨蚀蠹虫禁用一起撤掉），**表里没有对应关系的一律是一阶**（tier 1，与血肉碎块重新聚合时一致）**怨骸爬噬者**，并播放一套 SCULK 粒子与音效。规则（`LivingDeathEvent`，事件驱动、无每 tick 扫描）：击杀者必须是 `spd` 的 `Mob`，受害者必须是非 `spd` 的 `Mob` 且**永远不包括玩家**；**不取消事件、掉落照常**（该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有）。为避免刷怪场把实体数量无限叠高，尸体周围 32 格内的**转化产物**（打了 `spd_converted` 标签的实体）达到当前难度的上限时不再继续转化，上限**按难度取**（普通 16、有点难 32、最难档 64；超简单档为 0 = 整条转化链关掉），见《SPD 难度》。**只数转化产物**而不数附近所有模组生物：自然刷出来的怪再多也不该把转化关掉，那是刷怪平衡该管的事。因为 `LivingEntity#handleEntityEvent` 在客户端也会调用 `die()`，入口处挡掉了客户端，否则会凭空生成实体。
