@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "spd:entity/fluid_vessel"
+    "all": "spd:entity/amethyst_glass_cube",
+    "particle": "spd:entity/amethyst_glass_cube"
   }
 }

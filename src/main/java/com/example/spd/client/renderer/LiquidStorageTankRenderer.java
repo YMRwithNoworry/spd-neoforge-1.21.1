@@ -32,8 +32,8 @@ public final class LiquidStorageTankRenderer extends GeoBlockRenderer<LiquidStor
             packedLight = brightestLight(animatable.getLevel(), animatable.getBlockPos(), packedLight);
         }
         poseStack.pushPose();
-        // GeoBlockRenderer adds half a block on X/Z, so this centers the model over its 2x2 footprint.
-        poseStack.translate(0.5, 0.0, 0.5);
+        // The supplied geo is centered around its origin, so lift it half a block above the block base.
+        poseStack.translate(0.0, 0.5, 0.0);
         poseStack.scale(
                 LiquidStorageTankBlock.MODEL_SCALE,
                 LiquidStorageTankBlock.MODEL_SCALE,
