@@ -8,14 +8,15 @@ import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.light.DynamicLight;
 import com.lowdragmc.photon.client.light.PhotonLights;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -25,51 +26,54 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Vector3f;
 
-/** Client-side Photon trails and red dynamic lights for the sickle and its throw. */
+/** Photon trail ribbons and red dynamic lights for the held and thrown sickle. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
-    private static final ResourceLocation MOVEMENT_FX = ResourceLocation.fromNamespaceAndPath(
-            Spd.MOD_ID, "bloodthirst_sickle_movement");
-    private static final ResourceLocation FLIGHT_FX = ResourceLocation.fromNamespaceAndPath(
-            Spd.MOD_ID, "bloodthirst_sickle_flight");
-    private static final Vec3 PLAYER_OFFSET = new Vec3(0.25D, 1.1D, 0.0D);
-    private static final Map<Entity, ActiveEffect> ACTIVE = new IdentityHashMap<>();
-    private static final Set<ResourceLocation> MISSING_FX_LOGGED = new HashSet<>();
+    private static final ResourceLocation TRAIL_FX_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail");
+    private static final Map<Entity, EntityEffectExecutor> ACTIVE_TRAILS = new IdentityHashMap<>();
+    private static final Map<Entity, PhotonLights.Handle> ACTIVE_LIGHTS = new IdentityHashMap<>();
+    private static boolean missingFxLogged;
 
     private BloodthirstSickleFx() {
     }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        var level = Minecraft.getInstance().level;
+        ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             clear();
             return;
         }
 
-        Set<Entity> desired = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Entity> trailSources = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Entity> lightSources = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Player player : level.players()) {
-            if (holdsSickle(player) && player.getDeltaMovement().lengthSqr() > 0.0025D) {
-                desired.add(player);
-                ensureEffect(player, MOVEMENT_FX, PLAYER_OFFSET, 1.0D, 5.0F);
+            if (!holdsSickle(player)) {
+                continue;
             }
-        }
-        for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof BloodthirstSickleEntity) {
-                desired.add(entity);
-                ensureEffect(entity, FLIGHT_FX, Vec3.ZERO, 1.0D, 5.5F);
-            }
+
+            Vec3 offset = getWeaponOffset(player);
+            ensureTrail(level, player, offset, 0.45F);
+            trailSources.add(player);
+            lightSources.add(player);
         }
 
-        Iterator<Map.Entry<Entity, ActiveEffect>> iterator = ACTIVE.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Entity, ActiveEffect> entry = iterator.next();
-            Entity entity = entry.getKey();
-            if (!desired.contains(entity) || entity.isRemoved() || entity.level() != level) {
-                stop(entry.getValue());
-                iterator.remove();
+        for (Entity entity : level.entitiesForRendering()) {
+            if (!(entity instanceof BloodthirstSickleEntity)) {
+                continue;
             }
+
+            ensureTrail(level, entity, new Vec3(0.0D, -entity.getEyeHeight(), 0.0D), 0.55F);
+            trailSources.add(entity);
+            lightSources.add(entity);
         }
+
+        for (Entity entity : lightSources) {
+            ensureLight(entity);
+        }
+        removeInactiveTrails(trailSources, level);
+        removeInactiveLights(lightSources, level);
     }
 
     @SubscribeEvent
@@ -84,61 +88,109 @@ public final class BloodthirstSickleFx {
                 || player.getOffhandItem().is(Spd.BLOODTHIRST_SICKLE.get());
     }
 
-    private static void ensureEffect(Entity entity, ResourceLocation fxId, Vec3 offset, double scale, float lightRange) {
-        ActiveEffect current = ACTIVE.get(entity);
-        if (current != null && current.fxId().equals(fxId) && isValid(current.executor())) {
-            return;
-        }
-        if (current != null) {
-            stop(current);
-            ACTIVE.remove(entity);
+    private static Vec3 getWeaponOffset(Player player) {
+        boolean mainHand = player.getMainHandItem().is(Spd.BLOODTHIRST_SICKLE.get());
+        double side = player.getMainArm() == HumanoidArm.RIGHT ? 1.0D : -1.0D;
+        if (!mainHand) {
+            side = -side;
         }
 
-        FX fx = FXHelper.getFX(fxId);
+        double yaw = Math.toRadians(player.getYRot());
+        double rightX = Math.cos(yaw);
+        double rightZ = Math.sin(yaw);
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        return new Vec3(
+                rightX * side * 0.36D + forwardX * 0.16D,
+                1.02D - player.getEyeHeight(),
+                rightZ * side * 0.36D + forwardZ * 0.16D);
+    }
+
+    private static void ensureTrail(ClientLevel level, Entity entity, Vec3 offset, float scale) {
+        EntityEffectExecutor executor = ACTIVE_TRAILS.get(entity);
+        if (executor != null && isValid(executor)) {
+            executor.setOffset(new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
+            return;
+        }
+        if (executor != null) {
+            stop(executor);
+            ACTIVE_TRAILS.remove(entity);
+        }
+
+        FX fx = FXHelper.getFX(TRAIL_FX_ID);
         if (fx == null) {
-            if (MISSING_FX_LOGGED.add(fxId)) {
-                Spd.LOGGER.warn("Missing Photon2 effect {}", fxId);
+            if (!missingFxLogged) {
+                missingFxLogged = true;
+                Spd.LOGGER.warn("Missing Photon2 sickle trail effect {}", TRAIL_FX_ID);
             }
             return;
         }
 
-        EntityEffectExecutor executor = new EntityEffectExecutor(
-                fx, entity.level(), entity, EntityEffectExecutor.AutoRotate.NONE);
+        executor = new EntityEffectExecutor(fx, level, entity, EntityEffectExecutor.AutoRotate.NONE);
         executor.setAllowMulti(true);
         executor.setOffset(new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
-        executor.setScale(scale, scale, scale);
+        executor.setScale(new Vector3f(scale, scale, scale));
         executor.start();
-
-        DynamicLight light = new DynamicLight()
-                .point()
-                .color(0.95F, 0.025F, 0.12F)
-                .intensity(2.0F)
-                .range(lightRange)
-                .sourceRadius(0.3F)
-                .shadows(false)
-                .volumetric(0.08F);
-        PhotonLights.Handle lightHandle = PhotonLights.attach(entity, light, offset);
-        ACTIVE.put(entity, new ActiveEffect(fxId, executor, lightHandle));
+        if (isValid(executor)) {
+            ACTIVE_TRAILS.put(entity, executor);
+        }
     }
 
     private static boolean isValid(EntityEffectExecutor executor) {
         return executor.getRuntime() != null && executor.getRuntime().isValid();
     }
 
-    private static void stop(ActiveEffect active) {
-        var runtime = active.executor().getRuntime();
-        if (runtime != null && runtime.isValid()) {
-            runtime.destroy(true);
+    private static void removeInactiveTrails(Set<Entity> active, ClientLevel level) {
+        Iterator<Map.Entry<Entity, EntityEffectExecutor>> iterator = ACTIVE_TRAILS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Entity, EntityEffectExecutor> entry = iterator.next();
+            Entity entity = entry.getKey();
+            if (!active.contains(entity) || entity.isRemoved() || entity.level() != level) {
+                stop(entry.getValue());
+                iterator.remove();
+            }
         }
-        active.lightHandle().close();
+    }
+
+    private static void ensureLight(Entity entity) {
+        if (ACTIVE_LIGHTS.containsKey(entity)) {
+            return;
+        }
+
+        DynamicLight light = new DynamicLight()
+                .point()
+                .color(0.95F, 0.025F, 0.12F)
+                .intensity(2.0F)
+                .range(5.5F)
+                .sourceRadius(0.3F)
+                .shadows(false)
+                .volumetric(0.08F);
+        double verticalOffset = entity instanceof Player ? -0.45D : -entity.getEyeHeight();
+        ACTIVE_LIGHTS.put(entity, PhotonLights.attach(entity, light, new Vec3(0.0D, verticalOffset, 0.0D)));
+    }
+
+    private static void removeInactiveLights(Set<Entity> active, ClientLevel level) {
+        Iterator<Map.Entry<Entity, PhotonLights.Handle>> iterator = ACTIVE_LIGHTS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Entity, PhotonLights.Handle> entry = iterator.next();
+            Entity entity = entry.getKey();
+            if (!active.contains(entity) || entity.isRemoved() || entity.level() != level) {
+                entry.getValue().close();
+                iterator.remove();
+            }
+        }
+    }
+
+    private static void stop(EntityEffectExecutor executor) {
+        if (executor.getRuntime() != null && executor.getRuntime().isValid()) {
+            executor.getRuntime().destroy(true);
+        }
     }
 
     private static void clear() {
-        ACTIVE.values().forEach(BloodthirstSickleFx::stop);
-        ACTIVE.clear();
-    }
-
-    private record ActiveEffect(ResourceLocation fxId, EntityEffectExecutor executor,
-                                PhotonLights.Handle lightHandle) {
+        ACTIVE_TRAILS.values().forEach(BloodthirstSickleFx::stop);
+        ACTIVE_TRAILS.clear();
+        ACTIVE_LIGHTS.values().forEach(PhotonLights.Handle::close);
+        ACTIVE_LIGHTS.clear();
     }
 }

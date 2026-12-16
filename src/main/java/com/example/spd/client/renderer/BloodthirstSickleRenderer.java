@@ -47,14 +47,13 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
         var velocity = sickle.getDeltaMovement();
         float travelYaw = (float) Math.atan2(velocity.x, velocity.z);
         float travelPitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
-        float spin = (sickle.tickCount + partialTick) * 0.65F;
+        float spin = (sickle.tickCount + partialTick) * 0.82F;
 
         poses.pushPose();
         poses.mulPose(Axis.YP.rotation(travelYaw));
         poses.mulPose(Axis.XP.rotation(travelPitch));
-        // The authored blade runs along X. Rotate that axis onto the projectile's forward Z axis.
-        poses.mulPose(Axis.YP.rotationDegrees(-90.0F));
-        poses.mulPose(Axis.XP.rotation(spin));
+        // Keep the broad model face visible and spin it around the flight direction like a boomerang.
+        poses.mulPose(Axis.ZP.rotation(spin));
         poses.scale(0.32F, 0.32F, 0.32F);
         poses.translate(-0.5F, -2.0F / 16.0F - 0.5F, -0.5F);
         itemRenderer().renderByItem(sickle.getItem(), ItemDisplayContext.NONE, poses, buffers, light,
