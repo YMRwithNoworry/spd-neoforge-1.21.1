@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "spd:item/dawn_orb"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "spd:depleted": 1
+      },
+      "model": "spd:item/dawn_orb_depleted"
+    }
+  ]
+}

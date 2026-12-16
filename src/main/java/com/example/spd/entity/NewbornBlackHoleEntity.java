@@ -1,6 +1,7 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.item.DawnOrbItem;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -167,6 +168,7 @@ public final class NewbornBlackHoleEntity extends Entity {
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance = 0;
             player.hurtMarked = true;
+            DawnOrbItem.deliverPending(player);
             // In the Overworld the safe spawn may itself be in range of this black hole.
             returnedPlayers.add(player.getUUID());
         }

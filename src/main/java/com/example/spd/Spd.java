@@ -60,6 +60,8 @@ import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.entity.MoldZombieEntity;
 import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.item.GrudgeBoneHandleItem;
+import com.example.spd.item.DawnOrbItem;
+import com.example.spd.item.ShadowlessOrbItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeRemainsSpearItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -454,6 +456,10 @@ public final class Spd {
             ITEMS.registerItem("grudge_remains_spear", GrudgeRemainsSpearItem::new);
     public static final DeferredItem<GrudgeBoneHandleItem> GRUDGE_BONE_HANDLE =
             ITEMS.registerItem("grudge_bone_handle", GrudgeBoneHandleItem::new);
+    public static final DeferredItem<DawnOrbItem> DAWN_ORB = ITEMS.registerItem(
+            "dawn_orb", DawnOrbItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<ShadowlessOrbItem> SHADOWLESS_ORB = ITEMS.registerItem(
+            "shadowless_orb", ShadowlessOrbItem::new);
     public static final DeferredHolder<MobEffect, HysteriaEffect> HYSTERIA = MOB_EFFECTS.register(
             "hysteria",
             HysteriaEffect::new);
@@ -924,6 +930,8 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_REMAINS_SPEAR);
                         output.accept(GRUDGE_BONE_HANDLE);
+                        output.accept(DAWN_ORB);
+                        output.accept(SHADOWLESS_ORB);
                         output.accept(MOLD_ZOMBIE_SPAWN_EGG);
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);

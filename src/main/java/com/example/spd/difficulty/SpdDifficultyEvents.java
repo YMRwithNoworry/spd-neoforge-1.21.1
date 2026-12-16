@@ -2,6 +2,7 @@ package com.example.spd.difficulty;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
+import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.ai.SpdPrey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -68,6 +69,10 @@ public final class SpdDifficultyEvents {
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
         removeLegacyEvolutionModifiers(mob);
+        if (mob instanceof NewbornEntity newborn && newborn.isCompanion()) {
+            newborn.enforceCompanionAttributes();
+            return;
+        }
         if (mob instanceof GrudgeRemainsCrawlerEntity) {
             AttributeInstance maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null) {
@@ -100,6 +105,17 @@ public final class SpdDifficultyEvents {
                     applyScaling(mob, false);
                 }
             }
+        }
+    }
+
+    public static void clearScaling(Mob mob) {
+        AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.removeModifier(HEALTH_MODIFIER_ID);
+        }
+        AttributeInstance damage = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage != null) {
+            damage.removeModifier(DAMAGE_MODIFIER_ID);
         }
     }
 

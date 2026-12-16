@@ -4,9 +4,12 @@ import com.example.spd.Spd;
 import com.example.spd.difficulty.SpdDifficultyEvents;
 import com.example.spd.dimension.AfterlifeCommands;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.item.DawnOrbItem;
 import java.util.EnumSet;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -34,6 +37,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -64,6 +69,8 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     private static final RawAnimation RAID = RawAnimation.begin().thenPlay("animation.ghost_girl.raid");
     private static final RawAnimation SOULS = RawAnimation.begin().thenLoop("animation.ghost_girl.souls");
     private static final EntityDataAccessor<Boolean> SHOW_SOULS =
+            SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> COMPANION =
             SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.BOOLEAN);
     private static final ResourceKey<DamageType> RAID_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "newborn_raid"));
@@ -98,6 +105,10 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     private long cageAnimationUntil;
     private boolean pendingCageAnimation;
     private DamageSource pendingDodge;
+    private UUID companionOwner;
+    private int companionOwnerHurtTimestamp;
+    private int companionOwnerAttackTimestamp;
+    private int companionAttackCooldown;
 
     public NewbornEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -126,14 +137,15 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     @Override
     public int getArmorValue() {
         // Apply this boss's bonus past the vanilla attribute cap, using normal armor mitigation.
-        return super.getArmorValue() + (isInAfterlife() ? AFTERLIFE_BONUS_ARMOR : 0);
+        return super.getArmorValue() + (isInAfterlife() && !isCompanion() ? AFTERLIFE_BONUS_ARMOR : 0);
     }
 
     @SubscribeEvent
     public static void onAfterlifeDamage(LivingDamageEvent.Pre event) {
         // Armor has already been processed; summon sharing listens at LOWEST.
         if (event.getEntity() instanceof NewbornEntity newborn && newborn.level() instanceof ServerLevel
-                && newborn.isInAfterlife() && !event.getSource().is(DamageTypes.GENERIC_KILL)) {
+                && newborn.isInAfterlife() && !newborn.isCompanion()
+                && !event.getSource().is(DamageTypes.GENERIC_KILL)) {
             event.setNewDamage(event.getNewDamage() * AFTERLIFE_DAMAGE_MULTIPLIER);
         }
     }
@@ -144,9 +156,10 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true,
-                target -> level().getDifficulty() != Difficulty.PEACEFUL));
+                target -> !isCompanion() && level().getDifficulty() != Difficulty.PEACEFUL));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true,
-                target -> level().getDifficulty() != Difficulty.PEACEFUL && SpdPrey.isValidPrey(target)));
+                target -> !isCompanion() && level().getDifficulty() != Difficulty.PEACEFUL
+                        && SpdPrey.isValidPrey(target)));
     }
 
     @Override
@@ -157,7 +170,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SHOW_SOULS, false);
+        builder.define(SHOW_SOULS, false).define(COMPANION, false);
     }
 
     void setShowingSouls(boolean showing) {
@@ -166,6 +179,29 @@ public final class NewbornEntity extends Monster implements GeoEntity {
 
     public boolean isShowingSouls() {
         return entityData.get(SHOW_SOULS);
+    }
+
+    public boolean isCompanion() {
+        return entityData.get(COMPANION);
+    }
+
+    public void configureCompanion(ServerPlayer owner) {
+        companionOwner = owner.getUUID();
+        entityData.set(COMPANION, true);
+        enforceCompanionAttributes();
+        setPersistenceRequired();
+        setTarget(null);
+        setHealth(getMaxHealth());
+    }
+
+    public void enforceCompanionAttributes() {
+        SpdDifficultyEvents.clearScaling(this);
+        var maxHealth = getAttribute(Attributes.MAX_HEALTH);
+        maxHealth.removeModifier(AFTERLIFE_HEALTH);
+        maxHealth.setBaseValue(40.0D);
+        getAttribute(Attributes.ARMOR).setBaseValue(20.0D);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(5.0D);
+        setHealth(Math.min(getHealth(), getMaxHealth()));
     }
 
     public void markEncounterSpawn() {
@@ -179,6 +215,12 @@ public final class NewbornEntity extends Monster implements GeoEntity {
 
     @Override
     protected void customServerAiStep() {
+        if (isCompanion() && level() instanceof ServerLevel level) {
+            tickCompanionTarget(level);
+            super.customServerAiStep();
+            tickCompanionCombat(level);
+            return;
+        }
         super.customServerAiStep();
         if (dodgeTicks > 0) {
             dodgeTicks--;
@@ -192,9 +234,96 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (isAlive() && level() instanceof ServerLevel level) {
-            summons.tick(level, isNoAi() ? null : combatTarget(level));
-            bossBar.setProgress(getHealth() / getMaxHealth());
+            if (isCompanion()) {
+                tickCompanionEffects(level);
+            } else {
+                summons.tick(level, isNoAi() ? null : combatTarget(level));
+                bossBar.setProgress(getHealth() / getMaxHealth());
+            }
         }
+    }
+
+    private void tickCompanionTarget(ServerLevel level) {
+        ServerPlayer owner = companionOwner(level);
+        if (owner == null || !owner.isAlive()) {
+            setTarget(null);
+            return;
+        }
+        LivingEntity current = getTarget();
+        if (isCompanionAttackTarget(owner, current)) {
+            return;
+        }
+
+        LivingEntity protectedTarget = owner.getLastHurtByMob();
+        int ownerHurtTimestamp = owner.getLastHurtByMobTimestamp();
+        if (ownerHurtTimestamp != companionOwnerHurtTimestamp
+                && isCompanionAttackTarget(owner, protectedTarget)) {
+            companionOwnerHurtTimestamp = ownerHurtTimestamp;
+            setTarget(protectedTarget);
+            return;
+        }
+
+        LivingEntity ownerTarget = owner.getLastHurtMob();
+        int ownerAttackTimestamp = owner.getLastHurtMobTimestamp();
+        if (ownerAttackTimestamp != companionOwnerAttackTimestamp
+                && isCompanionAttackTarget(owner, ownerTarget)) {
+            companionOwnerAttackTimestamp = ownerAttackTimestamp;
+            setTarget(ownerTarget);
+            return;
+        }
+        LivingEntity nearest = level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        getBoundingBox().inflate(16.0D),
+                        candidate -> isCompanionAttackTarget(owner, candidate))
+                .stream()
+                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                .orElse(null);
+        setTarget(nearest);
+    }
+
+    private void tickCompanionCombat(ServerLevel level) {
+        if (companionAttackCooldown > 0) {
+            companionAttackCooldown--;
+        }
+        LivingEntity target = getTarget();
+        ServerPlayer owner = companionOwner(level);
+        if (owner == null || !isCompanionAttackTarget(owner, target)) {
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+        getLookControl().setLookAt(target, 30.0F, 30.0F);
+        if (isWithinMeleeAttackRange(target)) {
+            getNavigation().stop();
+            if (companionAttackCooldown == 0 && doHurtTarget(target)) {
+                companionAttackCooldown = 20;
+                triggerAnim(ANIMATION_CONTROLLER, "attack");
+            }
+        } else {
+            getNavigation().moveTo(target, 1.15D);
+        }
+    }
+
+    private void tickCompanionEffects(ServerLevel level) {
+        ServerPlayer owner = companionOwner(level);
+        if (owner == null || owner.level() != level || distanceToSqr(owner) > 12.0D * 12.0D) {
+            return;
+        }
+        if (tickCount % 20 == 0) {
+            owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1, true, true, true));
+            owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, true, true, true));
+            owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100, 0, true, false, true));
+        }
+    }
+
+    private ServerPlayer companionOwner(ServerLevel level) {
+        return companionOwner == null ? null : level.getServer().getPlayerList().getPlayer(companionOwner);
+    }
+
+    private boolean isCompanionAttackTarget(ServerPlayer owner, LivingEntity target) {
+        return target != null && target != this && target != owner && target.isAlive()
+                && !(target instanceof NewbornEntity newborn && newborn.isCompanion())
+                && !target.isAlliedTo(owner) && !owner.isAlliedTo(target);
     }
 
     private LivingEntity combatTarget(ServerLevel level) {
@@ -206,7 +335,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (isAlive()) {
+        if (isAlive() && !isCompanion()) {
             bossBar.addPlayer(player);
         }
     }
@@ -218,13 +347,59 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     }
 
     @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        if (isCompanion() && companionOwner != null && companionOwner.equals(other.getUUID())) {
+            return true;
+        }
+        return super.isAlliedTo(other);
+    }
+
+    @Override
     public void die(DamageSource source) {
         boolean wasDead = dead;
+        ServerPlayer rewardPlayer = null;
+        if (!isCompanion()) {
+            if (source.getEntity() instanceof ServerPlayer player) {
+                rewardPlayer = player;
+            } else if (getKillCredit() instanceof ServerPlayer player) {
+                rewardPlayer = player;
+            }
+        }
         bossBar.removeAllPlayers();
         summons.clear();
         super.die(source);
         if (!wasDead && dead && level() instanceof ServerLevel level) {
-            NewbornBlackHoleEntity.spawn(level, this);
+            if (isCompanion()) {
+                DawnOrbItem.onCompanionDeath(level, companionOwner, getUUID());
+            } else {
+                if (rewardPlayer != null) {
+                    DawnOrbItem.rewardPlayer(rewardPlayer);
+                }
+                NewbornBlackHoleEntity.spawn(level, this);
+            }
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isCompanion()) {
+            tag.putBoolean("Companion", true);
+            if (companionOwner != null) {
+                tag.putUUID("CompanionOwner", companionOwner);
+            }
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.getBoolean("Companion")) {
+            entityData.set(COMPANION, true);
+            if (tag.hasUUID("CompanionOwner")) {
+                companionOwner = tag.getUUID("CompanionOwner");
+            }
+            enforceCompanionAttributes();
         }
     }
 
@@ -395,7 +570,8 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         @Override
         public boolean canUse() {
             LivingEntity target = getTarget();
-            return level().getDifficulty() != Difficulty.PEACEFUL && target != null && canAttack(target);
+            return !isCompanion() && level().getDifficulty() != Difficulty.PEACEFUL
+                    && target != null && canAttack(target);
         }
 
         @Override

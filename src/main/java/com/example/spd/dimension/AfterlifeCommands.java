@@ -3,6 +3,7 @@ package com.example.spd.dimension;
 import com.example.spd.Spd;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
+import com.example.spd.item.DawnOrbItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
@@ -97,6 +98,7 @@ public final class AfterlifeCommands {
         float yaw = hasSavedLocation ? data.getFloat(RETURN_YAW) : player.getYRot();
         float pitch = hasSavedLocation ? data.getFloat(RETURN_PITCH) : player.getXRot();
         player.teleportTo(destination, x, y, z, yaw, pitch);
+        DawnOrbItem.deliverPending(player);
         data.remove(RETURN_DIMENSION);
         data.remove(RETURN_X);
         data.remove(RETURN_Y);
