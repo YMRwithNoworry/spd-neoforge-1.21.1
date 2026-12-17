@@ -5,13 +5,16 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server-authoritative boomerang flight, chained hits, and return behavior. */
 public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
+    public static final int RETURN_TO_OFFHAND = -1;
     private static final double FLIGHT_SPEED = 2.6D;
     private static final double RETURN_SPEED = 3.8D;
     private static final double CHAIN_RADIUS = 5.0D;
@@ -37,6 +41,8 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
     private UUID nextTargetUuid;
     private int bounceCount;
     private boolean returning;
+    private int returnSlot = -2;
+    private boolean returnItemPending;
 
     public BloodthirstSickleEntity(EntityType<? extends BloodthirstSickleEntity> type, Level level) {
         super(type, level);
@@ -60,6 +66,36 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
         return 0.0D;
     }
 
+    public void prepareReturn(int slot) {
+        returnSlot = slot;
+        returnItemPending = true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("SickleReturnSlot", returnSlot);
+        tag.putBoolean("SickleReturnItemPending", returnItemPending);
+        tag.putBoolean("SickleReturning", returning);
+        if (launchOrigin != null) {
+            tag.putDouble("SickleLaunchX", launchOrigin.x);
+            tag.putDouble("SickleLaunchY", launchOrigin.y);
+            tag.putDouble("SickleLaunchZ", launchOrigin.z);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        returnSlot = tag.getInt("SickleReturnSlot");
+        returnItemPending = tag.getBoolean("SickleReturnItemPending");
+        returning = tag.getBoolean("SickleReturning");
+        if (tag.contains("SickleLaunchX") && tag.contains("SickleLaunchY") && tag.contains("SickleLaunchZ")) {
+            launchOrigin = new Vec3(tag.getDouble("SickleLaunchX"), tag.getDouble("SickleLaunchY"),
+                    tag.getDouble("SickleLaunchZ"));
+        }
+    }
+
     @Override
     protected boolean canHitEntity(Entity entity) {
         if (level().isClientSide || returning || entity == getOwner() || !(entity instanceof LivingEntity living)) {
@@ -75,16 +111,20 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             super.tick();
             return;
         }
-        if (!(level() instanceof ServerLevel serverLevel) || !(getOwner() instanceof Player owner)
-                || !owner.isAlive() || owner.level() != level() || tickCount >= MAX_LIFETIME_TICKS) {
+        if (!(level() instanceof ServerLevel serverLevel)) {
             discard();
+            return;
+        }
+        Player owner = getOwner() instanceof Player player ? player : null;
+        if (owner == null || !owner.isAlive() || owner.level() != level() || tickCount >= MAX_LIFETIME_TICKS) {
+            finishAndRecover(owner, serverLevel);
             return;
         }
 
         if (returning) {
             steerToward(owner.getEyePosition(), RETURN_SPEED);
             if (distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
-                discard();
+                finishAndRecover(owner, serverLevel);
                 return;
             }
         } else if (nextTargetUuid != null) {
@@ -101,7 +141,7 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
         super.tick();
         if (!isRemoved() && returning && distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
-            discard();
+            finishAndRecover(owner, serverLevel);
         }
     }
 
@@ -114,7 +154,7 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             onLivingHit(serverLevel, owner, target);
         } else if (hit instanceof BlockHitResult) {
             if (returning) {
-                discard();
+                finishAndRecover(owner, (ServerLevel) level());
             } else {
                 beginReturning(owner);
             }
@@ -176,6 +216,47 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             // Keep the return step shorter than the remaining distance so it cannot overshoot the owner.
             setDeltaMovement(offset.scale(Math.min(speed, distance) / distance));
             hasImpulse = true;
+        }
+    }
+
+    private void finishAndRecover(Player owner, ServerLevel serverLevel) {
+        if (returnItemPending && !getItem().isEmpty()) {
+            ItemStack returned = getItem().copy();
+            boolean restoredToOriginalSlot = false;
+            if (owner != null && owner.isAlive()) {
+                if (returnSlot == RETURN_TO_OFFHAND && owner.getOffhandItem().isEmpty()) {
+                    owner.setItemInHand(InteractionHand.OFF_HAND, returned);
+                    restoredToOriginalSlot = true;
+                } else if (returnSlot >= 0 && returnSlot < 9
+                        && owner.getInventory().getItem(returnSlot).isEmpty()) {
+                    owner.getInventory().setItem(returnSlot, returned);
+                    restoredToOriginalSlot = true;
+                }
+
+                if (!restoredToOriginalSlot) {
+                    owner.getInventory().add(returned);
+                    if (!returned.isEmpty()) {
+                        ServerLevel dropLevel = owner.level() instanceof ServerLevel playerLevel
+                                ? playerLevel : serverLevel;
+                        dropItem(dropLevel, owner.position(), returned);
+                    }
+                }
+            } else {
+                Vec3 dropPosition = owner == null ? position() : owner.position();
+                ServerLevel dropLevel = owner != null && owner.level() instanceof ServerLevel playerLevel
+                        ? playerLevel : serverLevel;
+                dropItem(dropLevel, dropPosition, returned);
+            }
+
+            returnItemPending = false;
+            setItem(ItemStack.EMPTY);
+        }
+        discard();
+    }
+
+    private static void dropItem(ServerLevel level, Vec3 position, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            level.addFreshEntity(new ItemEntity(level, position.x, position.y + 0.4D, position.z, stack));
         }
     }
 }

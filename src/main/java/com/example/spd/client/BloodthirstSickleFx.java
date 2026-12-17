@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Photon trail ribbons and red dynamic lights for the held and thrown sickle. */
+/** Photon trail ribbons and cool-toned dynamic lights for the held and thrown sickle. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
     private static final ResourceLocation TRAIL_FX_ID =
@@ -125,7 +125,7 @@ public final class BloodthirstSickleFx {
         Vec3 velocity = entity.getDeltaMovement();
         float yaw = (float) Math.atan2(velocity.x, velocity.z);
         float pitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
-        float spin = (entity.tickCount % 40) * (float) (Math.PI / 20.0D);
+        float spin = entity.tickCount * 0.82F;
         return new Quaternionf().rotationY(yaw).rotateX(pitch).rotateZ(spin);
     }
 
@@ -185,9 +185,9 @@ public final class BloodthirstSickleFx {
 
         DynamicLight light = new DynamicLight()
                 .point()
-                .color(0.95F, 0.025F, 0.12F)
-                .intensity(2.0F)
-                .range(5.5F)
+                .color(0.28F, 1.0F, 0.82F)
+                .intensity(1.6F)
+                .range(4.5F)
                 .sourceRadius(0.3F)
                 .shadows(false)
                 .volumetric(0.08F);

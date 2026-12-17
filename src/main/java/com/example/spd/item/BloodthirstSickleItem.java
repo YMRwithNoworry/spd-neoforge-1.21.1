@@ -33,11 +33,18 @@ public final class BloodthirstSickleItem extends SwordItem implements GeoItem {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel) {
             BloodthirstSickleEntity sickle = new BloodthirstSickleEntity(serverLevel, player);
+            sickle.setItem(stack.copy());
+            int returnSlot = hand == InteractionHand.MAIN_HAND
+                    ? player.getInventory().selected
+                    : BloodthirstSickleEntity.RETURN_TO_OFFHAND;
+            sickle.prepareReturn(returnSlot);
             sickle.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, THROW_SPEED, 0.0F);
             if (serverLevel.addFreshEntity(sickle)) {
+                player.setItemInHand(hand, ItemStack.EMPTY);
                 player.awardStat(Stats.ITEM_USED.get(this));
                 serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.85F, 1.25F);
+                return InteractionResultHolder.sidedSuccess(ItemStack.EMPTY, false);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
