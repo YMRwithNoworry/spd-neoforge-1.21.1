@@ -24,6 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Photon trail ribbons and red dynamic lights for the held and thrown sickle. */
@@ -54,7 +55,7 @@ public final class BloodthirstSickleFx {
             }
 
             Vec3 offset = getWeaponOffset(player);
-            ensureTrail(level, player, offset, 0.45F);
+            ensureTrail(level, player, offset, getHeldWeaponRotation(player), 0.8F);
             trailSources.add(player);
             lightSources.add(player);
         }
@@ -64,7 +65,8 @@ public final class BloodthirstSickleFx {
                 continue;
             }
 
-            ensureTrail(level, entity, new Vec3(0.0D, -entity.getEyeHeight(), 0.0D), 0.55F);
+            ensureTrail(level, entity, new Vec3(0.0D, -entity.getEyeHeight(), 0.0D),
+                    getProjectileRotation(entity), 0.55F);
             trailSources.add(entity);
             lightSources.add(entity);
         }
@@ -106,10 +108,33 @@ public final class BloodthirstSickleFx {
                 rightZ * side * 0.36D + forwardZ * 0.16D);
     }
 
-    private static void ensureTrail(ClientLevel level, Entity entity, Vec3 offset, float scale) {
+    private static Quaternionf getHeldWeaponRotation(Player player) {
+        boolean mainHand = player.getMainHandItem().is(Spd.BLOODTHIRST_SICKLE.get());
+        float side = mainHand == (player.getMainArm() == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+        float swing = player.getAttackAnim(1.0F);
+        double movement = player.getDeltaMovement().horizontalDistanceSqr();
+        float sweep = player.swinging
+                ? (0.95F - 1.9F * swing) * side
+                : movement > 0.0025D ? (float) Math.sin(player.tickCount * 0.55F) * 0.2F * side : 0.0F;
+        return new Quaternionf()
+                .rotationY((float) Math.toRadians(-player.getYRot()))
+                .rotateZ(sweep);
+    }
+
+    private static Quaternionf getProjectileRotation(Entity entity) {
+        Vec3 velocity = entity.getDeltaMovement();
+        float yaw = (float) Math.atan2(velocity.x, velocity.z);
+        float pitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
+        float spin = (entity.tickCount % 40) * (float) (Math.PI / 20.0D);
+        return new Quaternionf().rotationY(yaw).rotateX(pitch).rotateZ(spin);
+    }
+
+    private static void ensureTrail(ClientLevel level, Entity entity, Vec3 offset,
+                                    Quaternionf rotation, float scale) {
         EntityEffectExecutor executor = ACTIVE_TRAILS.get(entity);
         if (executor != null && isValid(executor)) {
             executor.setOffset(new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
+            executor.getRuntime().getRoot().updateRotation(rotation);
             return;
         }
         if (executor != null) {
@@ -132,6 +157,7 @@ public final class BloodthirstSickleFx {
         executor.setScale(new Vector3f(scale, scale, scale));
         executor.start();
         if (isValid(executor)) {
+            executor.getRuntime().getRoot().updateRotation(rotation);
             ACTIVE_TRAILS.put(entity, executor);
         }
     }
