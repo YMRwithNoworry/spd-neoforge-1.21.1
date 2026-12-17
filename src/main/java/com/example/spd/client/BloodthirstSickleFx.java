@@ -14,10 +14,14 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,13 +31,20 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Photon trail ribbons and cool-toned dynamic lights for the held and thrown sickle. */
+/** Red Photon slash ribbons, pixel fragments, and dynamic lights for the sickle. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
     private static final ResourceLocation TRAIL_FX_ID =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail");
     private static final Map<Entity, EntityEffectExecutor> ACTIVE_TRAILS = new IdentityHashMap<>();
     private static final Map<Entity, PhotonLights.Handle> ACTIVE_LIGHTS = new IdentityHashMap<>();
+    private static final Map<Player, SlashState> ACTIVE_SLASHES = new IdentityHashMap<>();
+    private static final Set<Player> PREVIOUS_SWINGING = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final int SLASH_DURATION_TICKS = 13;
+    private static final double SLASH_RADIUS = 1.55D;
+    private static final double SLASH_TRAIL_HEIGHT = 1.02D;
+    private static final double SLASH_VERTICAL_TILT = 0.22D;
+    private static final double HELD_TRAIL_HEIGHT = 1.74D;
     private static boolean missingFxLogged;
 
     private BloodthirstSickleFx() {
@@ -50,14 +61,39 @@ public final class BloodthirstSickleFx {
         Set<Entity> trailSources = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<Entity> lightSources = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Player player : level.players()) {
-            if (!holdsSickle(player)) {
-                continue;
+            boolean holdingSickle = holdsSickle(player);
+            boolean swingingSickle = isSwingingSickle(player);
+            boolean startsSwing = swingingSickle && PREVIOUS_SWINGING.add(player);
+            if (!swingingSickle) {
+                PREVIOUS_SWINGING.remove(player);
             }
 
-            Vec3 offset = getWeaponOffset(player);
-            ensureTrail(level, player, offset, getHeldWeaponRotation(player), 0.8F);
-            trailSources.add(player);
-            lightSources.add(player);
+            if (startsSwing) {
+                stopTrail(player);
+                ACTIVE_SLASHES.put(player, new SlashState(player.getYRot()));
+            }
+
+            SlashState slash = ACTIVE_SLASHES.get(player);
+            if (slash != null) {
+                float progress = slash.age / (float) (SLASH_DURATION_TICKS - 1);
+                Vec3 slashOffset = getSlashOffset(player, slash, progress);
+                ensureTrail(level, player, slashOffset,
+                        getSlashRotation(slash, progress), 0.8F);
+                spawnSlashFragments(level, player.getEyePosition().add(slashOffset), slash.startYaw, progress);
+                trailSources.add(player);
+                slash.age++;
+                if (slash.age >= SLASH_DURATION_TICKS) {
+                    drainTrail(player);
+                    ACTIVE_SLASHES.remove(player);
+                }
+            } else if (holdingSickle) {
+                ensureTrail(level, player, getWeaponOffset(player), getHeldWeaponRotation(player), 0.8F);
+                trailSources.add(player);
+            }
+
+            if (holdingSickle || slash != null) {
+                lightSources.add(player);
+            }
         }
 
         for (Entity entity : level.entitiesForRendering()) {
@@ -90,6 +126,16 @@ public final class BloodthirstSickleFx {
                 || player.getOffhandItem().is(Spd.BLOODTHIRST_SICKLE.get());
     }
 
+    private static boolean isSwingingSickle(Player player) {
+        if (!player.swinging) {
+            return false;
+        }
+        boolean swingingMainHand = player.swingingArm == InteractionHand.MAIN_HAND;
+        return swingingMainHand
+                ? player.getMainHandItem().is(Spd.BLOODTHIRST_SICKLE.get())
+                : player.getOffhandItem().is(Spd.BLOODTHIRST_SICKLE.get());
+    }
+
     private static Vec3 getWeaponOffset(Player player) {
         boolean mainHand = player.getMainHandItem().is(Spd.BLOODTHIRST_SICKLE.get());
         double side = player.getMainArm() == HumanoidArm.RIGHT ? 1.0D : -1.0D;
@@ -104,8 +150,39 @@ public final class BloodthirstSickleFx {
         double forwardZ = Math.cos(yaw);
         return new Vec3(
                 rightX * side * 0.36D + forwardX * 0.16D,
-                1.02D - player.getEyeHeight(),
+                HELD_TRAIL_HEIGHT - player.getEyeHeight(),
                 rightZ * side * 0.36D + forwardZ * 0.16D);
+    }
+
+    private static Vec3 getSlashOffset(Player player, SlashState slash, float progress) {
+        double angle = Math.toRadians(slash.startYaw) + progress * Math.PI * 2.0D;
+        double radius = SLASH_RADIUS + 0.08D * Math.sin(progress * Math.PI);
+        double height = SLASH_TRAIL_HEIGHT - player.getEyeHeight()
+                + SLASH_VERTICAL_TILT * Math.sin(angle);
+        return new Vec3(radius * Math.cos(angle), height, radius * Math.sin(angle));
+    }
+
+    private static Quaternionf getSlashRotation(SlashState slash, float progress) {
+        float tangentYaw = (float) (Math.toRadians(slash.startYaw) + progress * Math.PI * 2.0D
+                + Math.PI * 0.5D);
+        return new Quaternionf().rotationY(tangentYaw).rotateX((float) (Math.PI * 0.5D));
+    }
+
+    private static void spawnSlashFragments(ClientLevel level, Vec3 position, float startYaw, float progress) {
+        double angle = Math.toRadians(startYaw) + progress * Math.PI * 2.0D;
+        for (int index = 0; index < 2; index++) {
+            boolean pink = level.random.nextBoolean();
+            var blockState = (pink ? Blocks.PINK_CONCRETE : Blocks.RED_CONCRETE).defaultBlockState();
+            double jitterX = (level.random.nextDouble() - 0.5D) * 0.28D;
+            double jitterY = (level.random.nextDouble() - 0.5D) * 0.18D;
+            double jitterZ = (level.random.nextDouble() - 0.5D) * 0.28D;
+            double outwardSpeed = 0.025D + level.random.nextDouble() * 0.055D;
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockState),
+                    position.x + jitterX, position.y + jitterY, position.z + jitterZ,
+                    Math.cos(angle) * outwardSpeed + jitterX * 0.15D,
+                    0.015D + level.random.nextDouble() * 0.035D,
+                    Math.sin(angle) * outwardSpeed + jitterZ * 0.15D);
+        }
     }
 
     private static Quaternionf getHeldWeaponRotation(Player player) {
@@ -172,7 +249,11 @@ public final class BloodthirstSickleFx {
             Map.Entry<Entity, EntityEffectExecutor> entry = iterator.next();
             Entity entity = entry.getKey();
             if (!active.contains(entity) || entity.isRemoved() || entity.level() != level) {
-                stop(entry.getValue());
+                if (entity instanceof Player && !entity.isRemoved() && entity.level() == level) {
+                    drain(entry.getValue());
+                } else {
+                    stop(entry.getValue());
+                }
                 iterator.remove();
             }
         }
@@ -185,8 +266,8 @@ public final class BloodthirstSickleFx {
 
         DynamicLight light = new DynamicLight()
                 .point()
-                .color(0.28F, 1.0F, 0.82F)
-                .intensity(1.6F)
+                .color(1.0F, 0.08F, 0.22F)
+                .intensity(1.8F)
                 .range(4.5F)
                 .sourceRadius(0.3F)
                 .shadows(false)
@@ -213,10 +294,41 @@ public final class BloodthirstSickleFx {
         }
     }
 
+    private static void stopTrail(Entity entity) {
+        EntityEffectExecutor executor = ACTIVE_TRAILS.remove(entity);
+        if (executor != null) {
+            stop(executor);
+        }
+    }
+
+    private static void drainTrail(Entity entity) {
+        EntityEffectExecutor executor = ACTIVE_TRAILS.remove(entity);
+        if (executor != null) {
+            drain(executor);
+        }
+    }
+
+    private static void drain(EntityEffectExecutor executor) {
+        if (executor.getRuntime() != null && executor.getRuntime().isValid()) {
+            executor.getRuntime().destroy(false);
+        }
+    }
+
     private static void clear() {
         ACTIVE_TRAILS.values().forEach(BloodthirstSickleFx::stop);
         ACTIVE_TRAILS.clear();
         ACTIVE_LIGHTS.values().forEach(PhotonLights.Handle::close);
         ACTIVE_LIGHTS.clear();
+        ACTIVE_SLASHES.clear();
+        PREVIOUS_SWINGING.clear();
+    }
+
+    private static final class SlashState {
+        private final float startYaw;
+        private int age;
+
+        private SlashState(float startYaw) {
+            this.startYaw = startYaw;
+        }
     }
 }
