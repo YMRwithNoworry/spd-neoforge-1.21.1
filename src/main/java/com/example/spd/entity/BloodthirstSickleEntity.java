@@ -129,8 +129,14 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             }
         } else if (nextTargetUuid != null) {
             Entity nextTarget = serverLevel.getEntity(nextTargetUuid);
-            if (nextTarget instanceof LivingEntity living && living.isAlive()) {
-                steerToward(living.getBoundingBox().getCenter(), FLIGHT_SPEED);
+            if (nextTarget instanceof LivingEntity living && living.isAlive()
+                    && !hitTargets.contains(living.getUUID())) {
+                if (living.getBoundingBox().inflate(getBbWidth() * 0.5D).intersects(getBoundingBox())) {
+                    // ProjectileUtil can miss a target when a redirected projectile starts inside its AABB.
+                    onLivingHit(serverLevel, owner, living);
+                } else {
+                    steerToward(living.getBoundingBox().getCenter(), FLIGHT_SPEED);
+                }
             } else {
                 beginReturning(owner);
             }
@@ -216,6 +222,8 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             // Keep the return step shorter than the remaining distance so it cannot overshoot the owner.
             setDeltaMovement(offset.scale(Math.min(speed, distance) / distance));
             hasImpulse = true;
+        } else {
+            setDeltaMovement(Vec3.ZERO);
         }
     }
 
