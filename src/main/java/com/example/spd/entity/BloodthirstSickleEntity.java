@@ -31,6 +31,7 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
     private static final double FLIGHT_SPEED = 2.6D;
     private static final double RETURN_SPEED = 3.8D;
     private static final double CHAIN_RADIUS = 5.0D;
+    private static final double ENTITY_HITBOX_INFLATION = 0.3D;
     private static final double MAX_OUTBOUND_DISTANCE = 32.0D;
     private static final double RETURN_REACH = 0.8D;
     private static final int MAX_LIFETIME_TICKS = 20 * 12;
@@ -145,6 +146,13 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             beginReturning(owner);
         }
 
+        if (!returning && nextTargetUuid == null) {
+            LivingEntity overlappingTarget = findOverlappingTarget(serverLevel);
+            if (overlappingTarget != null) {
+                onLivingHit(serverLevel, owner, overlappingTarget);
+            }
+        }
+
         super.tick();
         if (!isRemoved() && returning && distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
             finishAndRecover(owner, serverLevel);
@@ -202,6 +210,26 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             }
             double distance = candidate.position().distanceToSqr(center);
             if (distance <= closestDistance) {
+                closest = candidate;
+                closestDistance = distance;
+            }
+        }
+        return closest;
+    }
+
+    private LivingEntity findOverlappingTarget(ServerLevel level) {
+        AABB projectileBounds = getBoundingBox();
+        AABB searchArea = projectileBounds.inflate(ENTITY_HITBOX_INFLATION);
+        LivingEntity closest = null;
+        double closestDistance = Double.MAX_VALUE;
+
+        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, searchArea)) {
+            if (!canHitEntity(candidate)
+                    || !candidate.getBoundingBox().inflate(ENTITY_HITBOX_INFLATION).intersects(projectileBounds)) {
+                continue;
+            }
+            double distance = candidate.distanceToSqr(this);
+            if (distance < closestDistance) {
                 closest = candidate;
                 closestDistance = distance;
             }
