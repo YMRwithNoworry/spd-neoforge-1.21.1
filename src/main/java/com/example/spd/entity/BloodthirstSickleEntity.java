@@ -171,8 +171,10 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
     private void steerToward(Vec3 target, double speed) {
         Vec3 offset = target.subtract(position());
-        if (offset.lengthSqr() > 1.0E-6D) {
-            setDeltaMovement(offset.normalize().scale(speed));
+        double distance = offset.length();
+        if (distance > 1.0E-3D) {
+            // Keep the return step shorter than the remaining distance so it cannot overshoot the owner.
+            setDeltaMovement(offset.scale(Math.min(speed, distance) / distance));
             hasImpulse = true;
         }
     }
