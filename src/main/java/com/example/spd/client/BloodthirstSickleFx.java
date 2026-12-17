@@ -2,9 +2,6 @@ package com.example.spd.client;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.BloodthirstSickleEntity;
-import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
-import com.lowdragmc.photon.client.fx.FX;
-import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.light.DynamicLight;
 import com.lowdragmc.photon.client.light.PhotonLights;
 import java.util.Collections;
@@ -15,7 +12,6 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -24,15 +20,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Client-only Photon trail and light for the airborne, spinning sickle. */
+/** Client-only pixel sparks and red flight light for the airborne, spinning sickle. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
-    private static final ResourceLocation TRAIL_FX_ID =
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail");
-    private static final Map<Entity, EntityEffectExecutor> ACTIVE_TRAILS = new IdentityHashMap<>();
     private static final Map<Entity, PhotonLights.Handle> ACTIVE_LIGHTS = new IdentityHashMap<>();
     private static final Set<BloodthirstSickleEntity> PROJECTILES =
             Collections.newSetFromMap(new IdentityHashMap<>());
@@ -40,7 +32,8 @@ public final class BloodthirstSickleFx {
             new DustParticleOptions(new Vector3f(0.78F, 0.015F, 0.07F), 0.72F);
     private static final DustParticleOptions PINK_DUST =
             new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.34F), 0.52F);
-    private static boolean missingFxLogged;
+    private static final DustParticleOptions WHITE_HOT_DUST =
+            new DustParticleOptions(new Vector3f(1.0F, 0.36F, 0.66F), 0.34F);
 
     private BloodthirstSickleFx() {
     }
@@ -76,16 +69,13 @@ public final class BloodthirstSickleFx {
                 continue;
             }
 
-            Quaternionf rotation = getProjectileRotation(sickle);
-            ensureTrail(level, sickle, Vec3.ZERO, rotation, 0.92F);
-            spawnFallbackTrail(level, sickle, rotation);
+            spawnFallbackTrail(level, sickle);
             activeSources.add(sickle);
         }
 
         for (Entity entity : activeSources) {
             ensureLight(entity);
         }
-        removeInactiveTrails(activeSources, level);
         removeInactiveLights(activeSources, level);
     }
 
@@ -96,84 +86,39 @@ public final class BloodthirstSickleFx {
         }
     }
 
-    private static Quaternionf getProjectileRotation(Entity entity) {
-        Vec3 velocity = entity.getDeltaMovement();
-        float yaw;
-        float pitch;
-        if (velocity.lengthSqr() < 1.0E-5D) {
-            yaw = (float) Math.toRadians(entity.getYRot());
-            pitch = (float) Math.toRadians(-entity.getXRot());
-        } else {
-            yaw = (float) Math.atan2(velocity.x, velocity.z);
-            pitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
-        }
-        float spin = entity.tickCount * 0.82F;
-        return new Quaternionf().rotationY(yaw).rotateX(pitch).rotateZ(spin);
-    }
-
-    /** Adds a small world-space fallback so the moving blade remains readable if Photon is still loading. */
-    private static void spawnFallbackTrail(ClientLevel level, BloodthirstSickleEntity sickle,
-                                           Quaternionf rotation) {
+    /** Adds visible pixel sparks around the custom rendered orbiting blade arcs. */
+    private static void spawnFallbackTrail(ClientLevel level, BloodthirstSickleEntity sickle) {
         Vec3 center = sickle.position();
-        for (int index = -4; index <= 4; index++) {
-            float localX = index * 0.22F;
-            Vector3f local = new Vector3f(localX, 0.0F, 0.0F).rotate(rotation);
-            DustParticleOptions particle = (index & 1) == 0 ? RED_DUST : PINK_DUST;
-            double jitter = level.random.nextDouble() * 0.045D;
+        Vec3 velocity = sickle.getDeltaMovement();
+        Vector3f forward = velocity.lengthSqr() < 1.0E-5D
+                ? new Vector3f(0.0F, 0.0F, 1.0F)
+                : new Vector3f((float) velocity.x, (float) velocity.y, (float) velocity.z).normalize();
+        Vector3f reference = Math.abs(forward.y) > 0.92F
+                ? new Vector3f(1.0F, 0.0F, 0.0F) : new Vector3f(0.0F, 1.0F, 0.0F);
+        Vector3f right = new Vector3f(forward).cross(reference).normalize();
+        Vector3f up = new Vector3f(right).cross(forward).normalize();
+        float phase = sickle.tickCount * 0.28F;
+        for (int index = 0; index < 14; index++) {
+            float angle = phase + (float) (Math.PI * 2.0D * index / 14.0D)
+                    + (level.random.nextFloat() - 0.5F) * 0.22F;
+            float radius = index % 2 == 0 ? 0.90F : 1.16F;
+            Vector3f local = new Vector3f(right).mul((float) Math.cos(angle) * radius)
+                    .add(new Vector3f(up).mul((float) Math.sin(angle) * radius))
+                    .add(new Vector3f(forward).mul((index % 2 == 0 ? 0.0F : 0.24F)
+                            + (level.random.nextFloat() - 0.5F) * 0.20F));
+            DustParticleOptions particle = switch (index % 5) {
+                case 0 -> WHITE_HOT_DUST;
+                case 1, 3 -> PINK_DUST;
+                default -> RED_DUST;
+            };
+            double spread = level.random.nextDouble() * 0.11D;
             level.addParticle(particle,
-                    center.x + local.x() + (level.random.nextDouble() - 0.5D) * jitter,
-                    center.y + local.y() + (level.random.nextDouble() - 0.5D) * jitter,
-                    center.z + local.z() + (level.random.nextDouble() - 0.5D) * jitter,
-                    local.x() * 0.015D, local.y() * 0.015D, local.z() * 0.015D);
-        }
-    }
-
-    private static void ensureTrail(ClientLevel level, Entity entity, Vec3 offset,
-                                    Quaternionf rotation, float scale) {
-        EntityEffectExecutor executor = ACTIVE_TRAILS.get(entity);
-        if (executor != null && isValid(executor)) {
-            executor.setOffset(new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
-            executor.getRuntime().getRoot().updateRotation(rotation);
-            return;
-        }
-        if (executor != null) {
-            stop(executor);
-            ACTIVE_TRAILS.remove(entity);
-        }
-
-        FX fx = FXHelper.getFX(TRAIL_FX_ID);
-        if (fx == null) {
-            if (!missingFxLogged) {
-                missingFxLogged = true;
-                Spd.LOGGER.warn("Missing Photon2 sickle trail effect {}", TRAIL_FX_ID);
-            }
-            return;
-        }
-
-        executor = new EntityEffectExecutor(fx, level, entity, EntityEffectExecutor.AutoRotate.NONE);
-        executor.setAllowMulti(true);
-        executor.setOffset(new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
-        executor.setScale(new Vector3f(scale, scale, scale));
-        executor.start();
-        if (isValid(executor)) {
-            executor.getRuntime().getRoot().updateRotation(rotation);
-            ACTIVE_TRAILS.put(entity, executor);
-        }
-    }
-
-    private static boolean isValid(EntityEffectExecutor executor) {
-        return executor.getRuntime() != null && executor.getRuntime().isValid();
-    }
-
-    private static void removeInactiveTrails(Set<Entity> active, ClientLevel level) {
-        Iterator<Map.Entry<Entity, EntityEffectExecutor>> iterator = ACTIVE_TRAILS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Entity, EntityEffectExecutor> entry = iterator.next();
-            Entity entity = entry.getKey();
-            if (!active.contains(entity) || entity.isRemoved() || entity.level() != level) {
-                stop(entry.getValue());
-                iterator.remove();
-            }
+                    center.x + local.x() + (level.random.nextDouble() - 0.5D) * spread,
+                    center.y + local.y() + (level.random.nextDouble() - 0.5D) * spread,
+                    center.z + local.z() + (level.random.nextDouble() - 0.5D) * spread,
+                    local.x() * (0.035D + level.random.nextDouble() * 0.06D),
+                    local.y() * (0.035D + level.random.nextDouble() * 0.06D),
+                    local.z() * (0.035D + level.random.nextDouble() * 0.06D));
         }
     }
 
@@ -204,15 +149,7 @@ public final class BloodthirstSickleFx {
         }
     }
 
-    private static void stop(EntityEffectExecutor executor) {
-        if (executor.getRuntime() != null && executor.getRuntime().isValid()) {
-            executor.getRuntime().destroy(true);
-        }
-    }
-
     private static void clear() {
-        ACTIVE_TRAILS.values().forEach(BloodthirstSickleFx::stop);
-        ACTIVE_TRAILS.clear();
         ACTIVE_LIGHTS.values().forEach(PhotonLights.Handle::close);
         ACTIVE_LIGHTS.clear();
         PROJECTILES.clear();

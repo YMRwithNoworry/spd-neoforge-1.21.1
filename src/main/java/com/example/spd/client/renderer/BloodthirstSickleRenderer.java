@@ -44,6 +44,7 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
     @Override
     public void render(BloodthirstSickleEntity sickle, float yaw, float partialTick, PoseStack poses,
                        MultiBufferSource buffers, int light) {
+        BloodthirstSickleTrailRenderer.render(sickle, poses, buffers, partialTick);
         var velocity = sickle.getDeltaMovement();
         float travelYaw = (float) Math.atan2(velocity.x, velocity.z);
         float travelPitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
