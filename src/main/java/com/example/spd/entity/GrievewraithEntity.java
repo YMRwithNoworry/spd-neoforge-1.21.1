@@ -13,12 +13,9 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -44,7 +41,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 
-/** 死干扰梦人：优先追杀玩家，持续背后突袭，受击时闪避并搬运感染援军。 */
+/** 怨骸末影：短距离追猎玩家与外来生物，并召集感染援军。 */
 public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double EYE_HEIGHT = 3.25D;
     public static final double EYE_FORWARD = 0.66D;
@@ -53,12 +50,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double ARMOR = 6.0D;
     public static final double ATTACK_DAMAGE = 8.0D;
     public static final double MOVEMENT_SPEED = 0.10D;
-    public static final double FOLLOW_RANGE = 48.0D;
+    public static final double FOLLOW_RANGE = 6.0D;
     public static final double KNOCKBACK_RESISTANCE = 0.5D;
-    public static final int BACKSTAB_INTERVAL_TICKS = 40;
     public static final int ATTACK_INTERVAL_TICKS = 10;
-    private static final int FAILED_BLINK_RETRY_TICKS = 3;
-    private static final int MAX_EVADE_RETRY_TICKS = 20;
     private static final String ANIMATION_CONTROLLER = "main";
     private static final String ATTACK_ANIMATION_CONTROLLER = "attack";
     private static final String ATTACK_ANIMATION_TRIGGER = "attack";
@@ -82,15 +76,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final RawAnimation WING_FLAP = RawAnimation.begin().thenLoop("wing_flap");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("attack");
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
-    private int blinkCooldown;
     private int attackCooldown;
     private int attackAnimationCooldown;
-    private int evadePendingTicks;
-    private int evadeRecoveryTicks;
     private int reinforcementCooldown;
     private int gazeFlightTicks;
-    private int backstabCount;
-    private int evadeCount;
 
     public GrievewraithEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -185,14 +174,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             return;
         }
         if (!isAlive() || isNoAi()) return;
-        if (blinkCooldown > 0) blinkCooldown--;
         if (attackCooldown > 0) attackCooldown--;
         if (attackAnimationCooldown > 0) attackAnimationCooldown--;
-        if (evadeRecoveryTicks > 0) evadeRecoveryTicks--;
         if (reinforcementCooldown > 0) reinforcementCooldown--;
 
         LivingEntity target = getTarget();
-        if (target != null && (!isHuntTarget(target) || distanceToSqr(target) > 96.0D * 96.0D)) {
+        double followRange = getAttributeValue(Attributes.FOLLOW_RANGE);
+        if (target != null && (!isHuntTarget(target) || distanceToSqr(target) > followRange * followRange)) {
             setTarget(null);
             target = null;
         }
@@ -205,23 +193,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             }
         }
         if (tickGazeFlight(target)) return;
-        if (target == null) {
-            evadePendingTicks = 0;
-            return;
-        }
-        if (evadePendingTicks > 0) {
-            if (target instanceof Player player) {
-                evadePendingTicks--;
-                tryEvade(player);
-                return;
-            }
-            evadePendingTicks = 0;
-        }
-        if (evadeRecoveryTicks > 0) return;
-        if (blinkCooldown <= 0) {
-            if (tryBackstab(target)) blinkCooldown = BACKSTAB_INTERVAL_TICKS;
-            else blinkCooldown = FAILED_BLINK_RETRY_TICKS;
-        }
+        if (target == null) return;
         if (reinforcementCooldown <= 0 && target instanceof Player player && level() instanceof ServerLevel server) {
             InfectedReinforcements.recruit(server, this, player);
             reinforcementCooldown = 160 + random.nextInt(160);
@@ -312,61 +284,6 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
     }
 
-    public boolean tryBackstab(LivingEntity target) {
-        if (isGazeFlightActive() || !(level() instanceof ServerLevel server) || !isHuntTarget(target)
-                || !DreamerCombat.acquireTeleportBudget(server)) return false;
-        Vec3 destination = DreamerCombat.findBehind(this, target);
-        if (destination == null) return false;
-        blinkTo(server, destination);
-        getNavigation().moveTo(target, 1.2D);
-        backstabCount++;
-        lookAt(target, 360.0F, 360.0F);
-        setYBodyRot(getYRot());
-        attackTarget(target);
-        return true;
-    }
-
-    private boolean tryEvade(Player attacker) {
-        if (!(level() instanceof ServerLevel server) || !DreamerCombat.acquireTeleportBudget(server)) return false;
-        Vec3 destination = DreamerCombat.findEvade(this, attacker);
-        if (destination == null) return false;
-        blinkTo(server, destination);
-        evadePendingTicks = 0;
-        evadeRecoveryTicks = 2;
-        blinkCooldown = 2;
-        evadeCount++;
-        return true;
-    }
-
-    private void blinkTo(ServerLevel server, Vec3 destination) {
-        Vec3 origin = position();
-        DreamerCombat.moveExistingMob(server, this, destination);
-        server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENDERMAN_TELEPORT,
-                SoundSource.HOSTILE, 0.8F, 1.3F);
-        server.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT,
-                SoundSource.HOSTILE, 0.7F, 0.65F);
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        // 先确认命中并结算伤害，再闪避；无效攻击不会触发瞬移。
-        boolean hit = super.hurt(source, amount);
-        if (hit && !level().isClientSide && isAlive() && source.getEntity() instanceof Player attacker
-                && DreamerCombat.isAttackable(attacker, level())) {
-            setTarget(attacker);
-            if (isGazeFlightActive()) return hit;
-            evadePendingTicks = MAX_EVADE_RETRY_TICKS;
-            getNavigation().stop();
-            if (!tryEvade(attacker)) {
-                Vec3 away = position().subtract(attacker.position()).multiply(1, 0, 1).normalize();
-                Vec3 side = new Vec3(-away.z, 0, away.x).scale(random.nextBoolean() ? 0.65D : -0.65D);
-                setDeltaMovement(side.x, 0.28D, side.z);
-                hasImpulse = true;
-            }
-        }
-        return hit;
-    }
-
     private void attackTarget(LivingEntity target) {
         if (attackCooldown <= 0 && isWithinMeleeAttackRange(target) && getSensing().hasLineOfSight(target)) {
             swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -392,8 +309,6 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     public boolean isFighting() { return isHuntTarget(getTarget()); }
-    public int backstabCount() { return backstabCount; }
-    public int evadeCount() { return evadeCount; }
 
     public static boolean checkSpawnRules(EntityType<? extends GrievewraithEntity> type, ServerLevelAccessor level,
             MobSpawnType reason, BlockPos pos, RandomSource random) {
@@ -438,7 +353,6 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 dreamer.attackTarget(target);
                 return;
             }
-            if (dreamer.evadePendingTicks > 0 || dreamer.evadeRecoveryTicks > 0) return;
             dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
             if (--pathCooldown <= 0) {
                 pathCooldown = 8;

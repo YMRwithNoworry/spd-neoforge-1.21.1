@@ -28,9 +28,5 @@ public final class BloodRainPayloads {
                 BloodRainPayload.TYPE,
                 BloodRainPayload.STREAM_CODEC,
                 com.example.spd.client.weather.BloodRainClientHandler::handle);
-        registrar.playToClient(
-                DreamInterferencePayload.TYPE,
-                DreamInterferencePayload.STREAM_CODEC,
-                com.example.spd.client.DreamInterferenceClientHandler::handle);
     }
 }

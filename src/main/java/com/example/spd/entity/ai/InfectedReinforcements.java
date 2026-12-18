@@ -14,6 +14,7 @@ import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 /** 搬运已有感染生物；援军临时执行玩家追击，结束后交还原本 AI。 */
@@ -84,6 +85,27 @@ public final class InfectedReinforcements {
     public static void onEntityJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof Mob mob && isRecruitable(mob)
                 && mob.getPersistentData().hasUUID(AID_TARGET)) installGoal(mob);
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        clearCooldown(event.getEntity());
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        clearCooldown(event.getEntity());
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void onPlayerChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        clearCooldown(event.getEntity());
+    }
+
+    private static void clearCooldown(Player player) {
+        player.getPersistentData().remove(PLAYER_COOLDOWN);
+        player.getPersistentData().remove("SpdDreamStrikes");
+        player.getPersistentData().remove("SpdDreamLastHit");
     }
 
     public static boolean isAssignedTo(Mob ally, Player player) {
