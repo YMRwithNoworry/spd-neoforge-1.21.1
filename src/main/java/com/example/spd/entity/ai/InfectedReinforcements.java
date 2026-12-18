@@ -13,15 +13,16 @@ import net.minecraft.world.entity.Mob;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-/** 搬运已有感染生物；援军临时执行玩家追击，结束后交还原本 AI。 */
+/** 号令附近感染生物短暂追击玩家，结束后交还原本 AI。 */
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class InfectedReinforcements {
-    public static final int MAX_NEARBY_ALLIES = 6;
-    public static final int PLAYER_RECRUIT_COOLDOWN_TICKS = 200;
+    public static final int MAX_NEARBY_ALLIES = 3;
+    public static final int PLAYER_RECRUIT_COOLDOWN_TICKS = 240;
+    private static final int RECRUITMENT_DURATION_TICKS = 300;
+    private static final int RECRUITMENT_RANGE = 12;
     private static final String PLAYER_COOLDOWN = "SpdDreamReinforceAt";
     private static final String AID_TARGET = "SpdDreamAidTarget";
     private static final String AID_UNTIL = "SpdDreamAidUntil";
@@ -36,36 +37,28 @@ public final class InfectedReinforcements {
         target.getPersistentData().putLong(PLAYER_COOLDOWN, now + PLAYER_RECRUIT_COOLDOWN_TICKS);
         int nearby = level.getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(12), mob ->
                 mob != dreamer && isRecruitable(mob) && mob.isAlive()).size();
-        int wanted = Math.min(MAX_NEARBY_ALLIES - nearby, 1 + level.random.nextInt(3));
+        int wanted = Math.min(MAX_NEARBY_ALLIES - nearby, 1 + level.random.nextInt(2));
         if (wanted <= 0) return 0;
         var candidates = new ArrayList<>(level.getEntitiesOfClass(Mob.class,
-                dreamer.getBoundingBox().inflate(48, 12, 48), mob -> mob != dreamer && isRecruitable(mob)
-                        && mob.distanceToSqr(target) > 14.0D * 14.0D && mob.getPersistentData().getLong(AID_UNTIL) <= now));
-        // 洗牌由世界随机源驱动，避免每次只搬最近的同一种生物。
+                dreamer.getBoundingBox().inflate(RECRUITMENT_RANGE, 8, RECRUITMENT_RANGE),
+                mob -> mob != dreamer && isRecruitable(mob)
+                        && mob.getPersistentData().getLong(AID_UNTIL) <= now));
+        // 洗牌由世界随机源驱动，避免每次都只号令同一种生物。
         for (int index = candidates.size() - 1; index > 0; index--) Collections.swap(candidates, index, level.random.nextInt(index + 1));
-        int moved = 0;
+        int recruited = 0;
         int examined = 0;
-        int spotSearches = 0;
         for (Mob ally : candidates) {
-            if (++examined > 24 || moved >= wanted || spotSearches >= 24) break;
-            Vec3 destination = null;
-            for (int attempt = 0; attempt < 8 && destination == null && spotSearches < 24; attempt++) {
-                spotSearches++;
-                double angle = level.random.nextDouble() * Math.PI * 2;
-                double radius = 5.0D + level.random.nextDouble() * 4.0D;
-                destination = DreamerCombat.findStandingPosition(ally,
-                        target.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
-            }
-            if (destination == null) continue;
-            DreamerCombat.moveExistingMob(level, ally, destination);
-            assignAlly(ally, target, now + 600);
-            moved++;
+            if (++examined > 24 || recruited >= wanted) break;
+            assignAlly(ally, target, now + RECRUITMENT_DURATION_TICKS);
+            recruited++;
         }
-        return moved;
+        return recruited;
     }
 
     private static boolean isRecruitable(Mob mob) {
-        return mob instanceof net.minecraft.world.entity.monster.Enemy && !(mob instanceof OriginEntity)
+        return mob instanceof net.minecraft.world.entity.monster.Enemy
+                && !(mob instanceof OriginEntity)
+                && !(mob instanceof GrievewraithEntity)
                 && SpdPrey.isSpdEntity(mob) && mob.isAlive() && !mob.isRemoved()
                 && !mob.isNoAi() && !mob.isPassenger() && !mob.isVehicle();
     }
@@ -104,8 +97,6 @@ public final class InfectedReinforcements {
 
     private static void clearCooldown(Player player) {
         player.getPersistentData().remove(PLAYER_COOLDOWN);
-        player.getPersistentData().remove("SpdDreamStrikes");
-        player.getPersistentData().remove("SpdDreamLastHit");
     }
 
     public static boolean isAssignedTo(Mob ally, Player player) {

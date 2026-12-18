@@ -13,6 +13,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.util.RandomSource;
@@ -32,6 +34,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -48,11 +54,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public static final double EYE_HALF_SPACING = 0.16D;
     public static final double MAX_HEALTH = 60.0D;
     public static final double ARMOR = 6.0D;
-    public static final double ATTACK_DAMAGE = 8.0D;
+    public static final double ATTACK_DAMAGE = 6.0D;
     public static final double MOVEMENT_SPEED = 0.10D;
     public static final double FOLLOW_RANGE = 6.0D;
     public static final double KNOCKBACK_RESISTANCE = 0.5D;
-    public static final int ATTACK_INTERVAL_TICKS = 10;
+    public static final int ATTACK_INTERVAL_TICKS = 20;
     private static final String ANIMATION_CONTROLLER = "main";
     private static final String ATTACK_ANIMATION_CONTROLLER = "attack";
     private static final String ATTACK_ANIMATION_TRIGGER = "attack";
@@ -65,7 +71,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final int GAZE_NO_TARGET_LAND_TICKS = 200;
     private static final double GAZE_VARIANT_CHANCE = 0.15D;
     private static final double GAZE_FLIGHT_HEIGHT = 4.0D;
-    private static final double GAZE_APPROACH_DISTANCE_SQR = 36.0D;
+    private static final double GAZE_APPROACH_DISTANCE_SQR = 9.0D;
+    // 怨潮回响会先锁定目标脚下的位置，再给目标 24 tick 躲开范围。
+    private static final int RESONANCE_WINDUP_TICKS = 24;
+    private static final int RESONANCE_COOLDOWN_TICKS = 160;
+    private static final int RESONANCE_CANCEL_COOLDOWN_TICKS = 80;
+    private static final double RESONANCE_BLAST_RADIUS = 2.25D;
+    private static final double RESONANCE_BLAST_DAMAGE = 6.0D;
     private static final EntityDataAccessor<Boolean> DATA_GAZE_VARIANT = SynchedEntityData.defineId(
             GrievewraithEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_GAZE_FLIGHT_PHASE = SynchedEntityData.defineId(
@@ -80,10 +92,16 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private int attackAnimationCooldown;
     private int reinforcementCooldown;
     private int gazeFlightTicks;
+    private int resonanceCooldown;
+    private int resonanceWindupTicks;
+    private double resonanceX;
+    private double resonanceY;
+    private double resonanceZ;
 
     public GrievewraithEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         reinforcementCooldown = 20 + random.nextInt(20);
+        resonanceCooldown = 100 + random.nextInt(81);
     }
 
     @Override
@@ -112,6 +130,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         tag.putBoolean("GazeVariant", isGazeVariant());
         tag.putInt("GazeFlightPhase", getGazeFlightPhase());
         tag.putInt("GazeFlightTicks", gazeFlightTicks);
+        tag.putInt("ResonanceCooldown", resonanceCooldown);
+        tag.putInt("ResonanceWindupTicks", resonanceWindupTicks);
+        tag.putDouble("ResonanceX", resonanceX);
+        tag.putDouble("ResonanceY", resonanceY);
+        tag.putDouble("ResonanceZ", resonanceZ);
     }
 
     @Override
@@ -124,6 +147,12 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         setGazeFlightPhase(phase);
         gazeFlightTicks = Math.max(0, tag.getInt("GazeFlightTicks"));
         setNoGravity(phase == GAZE_PHASE_TAKEOFF || phase == GAZE_PHASE_FLYING);
+        resonanceCooldown = Math.max(0, tag.getInt("ResonanceCooldown"));
+        resonanceWindupTicks = Math.max(0, Math.min(RESONANCE_WINDUP_TICKS,
+                tag.getInt("ResonanceWindupTicks")));
+        resonanceX = tag.getDouble("ResonanceX");
+        resonanceY = tag.getDouble("ResonanceY");
+        resonanceZ = tag.getDouble("ResonanceZ");
     }
 
     public boolean isGazeVariant() {
@@ -177,6 +206,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         if (attackCooldown > 0) attackCooldown--;
         if (attackAnimationCooldown > 0) attackAnimationCooldown--;
         if (reinforcementCooldown > 0) reinforcementCooldown--;
+        if (resonanceCooldown > 0) resonanceCooldown--;
 
         LivingEntity target = getTarget();
         double followRange = getAttributeValue(Attributes.FOLLOW_RANGE);
@@ -193,10 +223,98 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             }
         }
         if (tickGazeFlight(target)) return;
+        if (tickResonance(target)) return;
         if (target == null) return;
         if (reinforcementCooldown <= 0 && target instanceof Player player && level() instanceof ServerLevel server) {
             InfectedReinforcements.recruit(server, this, player);
             reinforcementCooldown = 160 + random.nextInt(160);
+        }
+    }
+
+    private boolean tickResonance(LivingEntity target) {
+        if (resonanceWindupTicks > 0) {
+            if (target == null || distanceToSqr(target) > FOLLOW_RANGE * FOLLOW_RANGE
+                    || !getSensing().hasLineOfSight(target)) {
+                resonanceWindupTicks = 0;
+                resonanceCooldown = Math.max(resonanceCooldown, RESONANCE_CANCEL_COOLDOWN_TICKS);
+                return false;
+            }
+
+            getNavigation().stop();
+            getLookControl().setLookAt(target, 360.0F, 360.0F);
+            resonanceWindupTicks--;
+            if (resonanceWindupTicks % 4 == 0) sendResonanceWarning();
+            if (resonanceWindupTicks == 0) releaseResonance();
+            return true;
+        }
+
+        if (target == null || resonanceCooldown > 0 || distanceToSqr(target) > FOLLOW_RANGE * FOLLOW_RANGE
+                || !getSensing().hasLineOfSight(target)) {
+            return false;
+        }
+
+        resonanceX = target.getX();
+        resonanceY = target.getY();
+        resonanceZ = target.getZ();
+        resonanceWindupTicks = RESONANCE_WINDUP_TICKS;
+        getNavigation().stop();
+        if (attackAnimationCooldown <= 0) {
+            triggerAnim(ATTACK_ANIMATION_CONTROLLER, ATTACK_ANIMATION_TRIGGER);
+            attackAnimationCooldown = ATTACK_ANIMATION_DURATION_TICKS;
+        }
+        if (level() instanceof ServerLevel server) {
+            server.playSound(null, resonanceX, resonanceY, resonanceZ, SoundEvents.ENDERMAN_STARE,
+                    SoundSource.HOSTILE, 0.55F, 0.75F);
+            sendResonanceWarning();
+        }
+        return true;
+    }
+
+    private void sendResonanceWarning() {
+        if (!(level() instanceof ServerLevel server)) return;
+        double progress = 1.0D - resonanceWindupTicks / (double) RESONANCE_WINDUP_TICKS;
+        double radius = 0.45D + (RESONANCE_BLAST_RADIUS - 0.45D) * progress;
+        for (int index = 0; index < 16; index++) {
+            double angle = Math.PI * 2.0D * index / 16.0D;
+            server.sendParticles(ParticleTypes.PORTAL,
+                    resonanceX + Math.cos(angle) * radius, resonanceY + 0.08D,
+                    resonanceZ + Math.sin(angle) * radius, 1, 0.0D, 0.025D, 0.0D, 0.0D);
+        }
+    }
+
+    private void releaseResonance() {
+        resonanceCooldown = RESONANCE_COOLDOWN_TICKS;
+        if (!(level() instanceof ServerLevel server)) return;
+
+        server.playSound(null, resonanceX, resonanceY, resonanceZ, SoundEvents.ENDERMAN_SCREAM,
+                SoundSource.HOSTILE, 0.65F, 0.65F);
+        server.sendParticles(ParticleTypes.SOUL, resonanceX, resonanceY + 0.2D, resonanceZ,
+                24, RESONANCE_BLAST_RADIUS * 0.55D, 0.15D, RESONANCE_BLAST_RADIUS * 0.55D, 0.02D);
+        server.sendParticles(ParticleTypes.CRIT, resonanceX, resonanceY + 0.25D, resonanceZ,
+                18, RESONANCE_BLAST_RADIUS * 0.5D, 0.08D, RESONANCE_BLAST_RADIUS * 0.5D, 0.0D);
+
+        AABB impactArea = new AABB(resonanceX - RESONANCE_BLAST_RADIUS, resonanceY - 1.5D,
+                resonanceZ - RESONANCE_BLAST_RADIUS, resonanceX + RESONANCE_BLAST_RADIUS,
+                resonanceY + 1.5D, resonanceZ + RESONANCE_BLAST_RADIUS);
+        Vec3 blastOrigin = new Vec3(resonanceX, resonanceY + 0.5D, resonanceZ);
+        for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, impactArea,
+                candidate -> candidate != this && candidate.isAlive() && isHuntTarget(candidate))) {
+            Vec3 offset = victim.position().subtract(resonanceX, resonanceY, resonanceZ);
+            Vec3 horizontalOffset = offset.multiply(1.0D, 0.0D, 1.0D);
+            if (horizontalOffset.lengthSqr() > RESONANCE_BLAST_RADIUS * RESONANCE_BLAST_RADIUS
+                    || Math.abs(offset.y) > 1.5D) {
+                continue;
+            }
+            HitResult obstruction = level().clip(new ClipContext(blastOrigin, victim.getEyePosition(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (obstruction.getType() != HitResult.Type.MISS) continue;
+
+            victim.hurt(damageSources().mobAttack(this), (float) RESONANCE_BLAST_DAMAGE);
+            if (horizontalOffset.lengthSqr() < 1.0E-4D) {
+                horizontalOffset = victim.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+            }
+            if (horizontalOffset.lengthSqr() < 1.0E-4D) horizontalOffset = new Vec3(0.0D, 0.0D, 1.0D);
+            victim.knockback(0.55D, horizontalOffset.x, horizontalOffset.z);
         }
     }
 
@@ -347,6 +465,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override public void tick() {
             LivingEntity target = dreamer.getTarget();
             if (target == null) return;
+            if (dreamer.resonanceWindupTicks > 0) {
+                dreamer.getNavigation().stop();
+                dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
+                return;
+            }
             if (dreamer.isGazeFlightActive()) {
                 dreamer.getNavigation().stop();
                 dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
