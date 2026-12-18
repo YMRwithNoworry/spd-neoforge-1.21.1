@@ -2,16 +2,17 @@ package com.example.spd.client;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.BloodthirstSickleEntity;
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.lowdragmc.photon.client.fx.FX;
+import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.light.DynamicLight;
 import com.lowdragmc.photon.client.light.PhotonLights;
-import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -20,20 +21,17 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 
-/** Client-only pixel sparks and red flight light for the airborne, spinning sickle. */
+/** Client-only Photon slash ribbon and red flight light for the airborne, spinning sickle. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
+    private static final ResourceLocation FX_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail");
+    private static final Map<BloodthirstSickleEntity, EntityEffectExecutor> ACTIVE_EFFECTS =
+            new IdentityHashMap<>();
     private static final Map<Entity, PhotonLights.Handle> ACTIVE_LIGHTS = new IdentityHashMap<>();
-    private static final Set<BloodthirstSickleEntity> PROJECTILES =
-            Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final DustParticleOptions RED_DUST =
-            new DustParticleOptions(new Vector3f(0.78F, 0.015F, 0.07F), 0.72F);
-    private static final DustParticleOptions PINK_DUST =
-            new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.34F), 0.52F);
-    private static final DustParticleOptions WHITE_HOT_DUST =
-            new DustParticleOptions(new Vector3f(1.0F, 0.36F, 0.66F), 0.34F);
+    private static boolean missingFxLogged;
 
     private BloodthirstSickleFx() {
     }
@@ -41,7 +39,7 @@ public final class BloodthirstSickleFx {
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof BloodthirstSickleEntity sickle) {
-            PROJECTILES.add(sickle);
+            ensureEffect(sickle);
         }
     }
 
@@ -53,30 +51,29 @@ public final class BloodthirstSickleFx {
             return;
         }
 
-        // Keep this fallback for projectiles that were already present when the client listener loaded.
+        // Also cover projectiles that existed before the client listener loaded.
         for (Entity entity : level.entitiesForRendering()) {
             if (entity instanceof BloodthirstSickleEntity sickle) {
-                PROJECTILES.add(sickle);
+                ensureEffect(sickle);
             }
         }
 
-        Set<Entity> activeSources = Collections.newSetFromMap(new IdentityHashMap<>());
-        Iterator<BloodthirstSickleEntity> projectiles = PROJECTILES.iterator();
+        Iterator<Map.Entry<BloodthirstSickleEntity, EntityEffectExecutor>> projectiles =
+                ACTIVE_EFFECTS.entrySet().iterator();
         while (projectiles.hasNext()) {
-            BloodthirstSickleEntity sickle = projectiles.next();
+            Map.Entry<BloodthirstSickleEntity, EntityEffectExecutor> entry = projectiles.next();
+            BloodthirstSickleEntity sickle = entry.getKey();
             if (sickle.isRemoved() || sickle.level() != level) {
+                stop(entry.getValue());
                 projectiles.remove();
                 continue;
             }
-
-            spawnFallbackTrail(level, sickle);
-            activeSources.add(sickle);
         }
 
-        for (Entity entity : activeSources) {
-            ensureLight(entity);
+        for (BloodthirstSickleEntity sickle : ACTIVE_EFFECTS.keySet()) {
+            ensureLight(sickle);
         }
-        removeInactiveLights(activeSources, level);
+        removeInactiveLights(ACTIVE_EFFECTS.keySet(), level);
     }
 
     @SubscribeEvent
@@ -86,39 +83,32 @@ public final class BloodthirstSickleFx {
         }
     }
 
-    /** Adds visible pixel sparks around the custom rendered orbiting blade arcs. */
-    private static void spawnFallbackTrail(ClientLevel level, BloodthirstSickleEntity sickle) {
-        Vec3 center = sickle.position();
-        Vec3 velocity = sickle.getDeltaMovement();
-        Vector3f forward = velocity.lengthSqr() < 1.0E-5D
-                ? new Vector3f(0.0F, 0.0F, 1.0F)
-                : new Vector3f((float) velocity.x, (float) velocity.y, (float) velocity.z).normalize();
-        Vector3f reference = Math.abs(forward.y) > 0.92F
-                ? new Vector3f(1.0F, 0.0F, 0.0F) : new Vector3f(0.0F, 1.0F, 0.0F);
-        Vector3f right = new Vector3f(forward).cross(reference).normalize();
-        Vector3f up = new Vector3f(right).cross(forward).normalize();
-        float phase = sickle.tickCount * 0.28F;
-        for (int index = 0; index < 14; index++) {
-            float angle = phase + (float) (Math.PI * 2.0D * index / 14.0D)
-                    + (level.random.nextFloat() - 0.5F) * 0.22F;
-            float radius = index % 2 == 0 ? 0.90F : 1.16F;
-            Vector3f local = new Vector3f(right).mul((float) Math.cos(angle) * radius)
-                    .add(new Vector3f(up).mul((float) Math.sin(angle) * radius))
-                    .add(new Vector3f(forward).mul((index % 2 == 0 ? 0.0F : 0.24F)
-                            + (level.random.nextFloat() - 0.5F) * 0.20F));
-            DustParticleOptions particle = switch (index % 5) {
-                case 0 -> WHITE_HOT_DUST;
-                case 1, 3 -> PINK_DUST;
-                default -> RED_DUST;
-            };
-            double spread = level.random.nextDouble() * 0.11D;
-            level.addParticle(particle,
-                    center.x + local.x() + (level.random.nextDouble() - 0.5D) * spread,
-                    center.y + local.y() + (level.random.nextDouble() - 0.5D) * spread,
-                    center.z + local.z() + (level.random.nextDouble() - 0.5D) * spread,
-                    local.x() * (0.035D + level.random.nextDouble() * 0.06D),
-                    local.y() * (0.035D + level.random.nextDouble() * 0.06D),
-                    local.z() * (0.035D + level.random.nextDouble() * 0.06D));
+    private static void ensureEffect(BloodthirstSickleEntity sickle) {
+        EntityEffectExecutor current = ACTIVE_EFFECTS.get(sickle);
+        if (current != null && isValid(current)) {
+            return;
+        }
+        if (current != null) {
+            stop(current);
+            ACTIVE_EFFECTS.remove(sickle);
+        }
+
+        FX fx = FXHelper.getFX(FX_ID);
+        if (fx == null) {
+            if (!missingFxLogged) {
+                missingFxLogged = true;
+                Spd.LOGGER.warn("Missing Photon2 sickle effect {}", FX_ID);
+            }
+            return;
+        }
+
+        EntityEffectExecutor executor = new EntityEffectExecutor(
+                fx, sickle.level(), sickle, EntityEffectExecutor.AutoRotate.LOOK);
+        executor.setAllowMulti(true);
+        executor.setScale(0.9, 0.9, 0.9);
+        executor.start();
+        if (executor.getRuntime() != null && executor.getRuntime().isValid()) {
+            ACTIVE_EFFECTS.put(sickle, executor);
         }
     }
 
@@ -137,12 +127,16 @@ public final class BloodthirstSickleFx {
         ACTIVE_LIGHTS.put(entity, PhotonLights.attach(entity, light, Vec3.ZERO));
     }
 
-    private static void removeInactiveLights(Set<Entity> active, ClientLevel level) {
+    private static void removeInactiveLights(Iterable<? extends Entity> active, ClientLevel level) {
+        java.util.Set<Entity> activeSet = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Entity entity : active) {
+            activeSet.add(entity);
+        }
         Iterator<Map.Entry<Entity, PhotonLights.Handle>> iterator = ACTIVE_LIGHTS.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Entity, PhotonLights.Handle> entry = iterator.next();
             Entity entity = entry.getKey();
-            if (!active.contains(entity) || entity.isRemoved() || entity.level() != level) {
+            if (!activeSet.contains(entity) || entity.isRemoved() || entity.level() != level) {
                 entry.getValue().close();
                 iterator.remove();
             }
@@ -152,6 +146,18 @@ public final class BloodthirstSickleFx {
     private static void clear() {
         ACTIVE_LIGHTS.values().forEach(PhotonLights.Handle::close);
         ACTIVE_LIGHTS.clear();
-        PROJECTILES.clear();
+        ACTIVE_EFFECTS.values().forEach(BloodthirstSickleFx::stop);
+        ACTIVE_EFFECTS.clear();
+    }
+
+    private static boolean isValid(EntityEffectExecutor executor) {
+        return executor.getRuntime() != null && executor.getRuntime().isValid();
+    }
+
+    private static void stop(@Nullable EntityEffectExecutor executor) {
+        if (executor == null || executor.getRuntime() == null || !executor.getRuntime().isValid()) {
+            return;
+        }
+        executor.getRuntime().destroy(true);
     }
 }

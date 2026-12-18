@@ -15,7 +15,8 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PhotonFxPreloader {
     private static final List<ResourceLocation> OPTIONAL_EFFECTS = List.of(
-            ResourceLocation.fromNamespaceAndPath("trailer", "trailer"));
+            ResourceLocation.fromNamespaceAndPath("trailer", "trailer"),
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail"));
 
     private PhotonFxPreloader() {}
 
@@ -31,7 +32,7 @@ public final class PhotonFxPreloader {
             protected void apply(Void prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
                 resourceManager.listResources("fx", location -> location.getNamespace().equals(Spd.MOD_ID)
                                 && location.getPath().startsWith("fx/") && location.getPath().endsWith(".fx"))
-                        .keySet().forEach(PhotonFxPreloader::preload);
+                        .keySet().forEach(PhotonFxPreloader::preloadResource);
                 OPTIONAL_EFFECTS.stream()
                         .filter(id -> resourceManager.getResource(toFileLocation(id)).isPresent())
                         .forEach(PhotonFxPreloader::preload);
@@ -41,6 +42,12 @@ public final class PhotonFxPreloader {
 
     private static void preload(ResourceLocation id) {
         FXHelper.getFX(id);
+    }
+
+    private static void preloadResource(ResourceLocation file) {
+        String path = file.getPath();
+        String effectPath = path.substring("fx/".length(), path.length() - ".fx".length());
+        preload(ResourceLocation.fromNamespaceAndPath(file.getNamespace(), effectPath));
     }
 
     private static ResourceLocation toFileLocation(ResourceLocation id) {
