@@ -109,6 +109,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     private int companionOwnerHurtTimestamp;
     private int companionOwnerAttackTimestamp;
     private int companionAttackCooldown;
+    private long nextCompanionWanderAt;
 
     public NewbornEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -192,6 +193,16 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         setPersistenceRequired();
         setTarget(null);
         setHealth(getMaxHealth());
+    }
+
+    public boolean isOwnedBy(UUID ownerId) {
+        return companionOwner != null && companionOwner.equals(ownerId);
+    }
+
+    public void prepareForRecall() {
+        setTarget(null);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
     }
 
     public void enforceCompanionAttributes() {
@@ -287,9 +298,24 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         }
         LivingEntity target = getTarget();
         ServerPlayer owner = companionOwner(level);
-        if (owner == null || !isCompanionAttackTarget(owner, target)) {
+        if (owner == null || !owner.isAlive()) {
             setTarget(null);
             getNavigation().stop();
+            return;
+        }
+        if (owner.level() != level) {
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+        if (distanceToSqr(owner) > 10.0D * 10.0D) {
+            setTarget(null);
+            tickCompanionFollow(level, owner);
+            return;
+        }
+        if (!isCompanionAttackTarget(owner, target)) {
+            setTarget(null);
+            tickCompanionFollow(level, owner);
             return;
         }
         getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -302,6 +328,45 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         } else {
             getNavigation().moveTo(target, 1.15D);
         }
+    }
+
+    private void tickCompanionFollow(ServerLevel level, ServerPlayer owner) {
+        double distanceSqr = distanceToSqr(owner);
+        if (distanceSqr > 10.0D * 10.0D) {
+            if (DawnOrbItem.placeNear(level, this, owner)) {
+                prepareForRecall();
+            } else {
+                getNavigation().moveTo(owner, 1.2D);
+            }
+            return;
+        }
+        if (distanceSqr > 5.0D * 5.0D) {
+            getNavigation().moveTo(owner, 1.1D);
+            return;
+        }
+        if (!getNavigation().isDone()) {
+            return;
+        }
+        if (level.getGameTime() < nextCompanionWanderAt) {
+            return;
+        }
+
+        Vec3 look = owner.getLookAngle();
+        Vec3 forward = new Vec3(look.x, 0.0D, look.z);
+        if (forward.lengthSqr() < 1.0E-4D) {
+            forward = new Vec3(0.0D, 0.0D, 1.0D);
+        } else {
+            forward = forward.normalize();
+        }
+        Vec3 side = new Vec3(-forward.z, 0.0D, forward.x);
+        double sideDistance = 2.5D + getRandom().nextDouble() * 1.5D;
+        if (getRandom().nextBoolean()) {
+            sideDistance = -sideDistance;
+        }
+        double forwardOffset = (getRandom().nextDouble() - 0.5D) * 2.0D;
+        Vec3 destination = owner.position().add(side.scale(sideDistance)).add(forward.scale(forwardOffset));
+        getNavigation().moveTo(destination.x, destination.y, destination.z, 0.95D);
+        nextCompanionWanderAt = level.getGameTime() + 30 + getRandom().nextInt(31);
     }
 
     private void tickCompanionEffects(ServerLevel level) {

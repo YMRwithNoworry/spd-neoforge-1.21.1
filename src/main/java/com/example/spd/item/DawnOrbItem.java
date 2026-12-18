@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -22,6 +23,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -51,14 +54,24 @@ public final class DawnOrbItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         int cooldown = cooldown(stack);
+        UUID companionId = companionId(stack);
+        if (companionId != null) {
+            NewbornEntity companion = findCompanion(serverPlayer, companionId);
+            if (companion != null && recallCompanion(serverLevel, companion, serverPlayer)) {
+                serverLevel.playSound(null, serverPlayer.blockPosition(), SoundEvents.END_PORTAL_SPAWN,
+                        SoundSource.PLAYERS, 0.65F, 1.35F);
+                return InteractionResultHolder.success(stack);
+            }
+            if (companion == null) {
+                player.displayClientMessage(Component.translatable("message.spd.dawn_orb.already_summoned"), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            player.displayClientMessage(Component.translatable("message.spd.dawn_orb.no_space"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (cooldown > 0) {
             player.displayClientMessage(Component.translatable("message.spd.dawn_orb.cooldown",
                     Math.max(1, (cooldown + 19) / 20)), true);
-            return InteractionResultHolder.fail(stack);
-        }
-        UUID companionId = companionId(stack);
-        if (companionId != null) {
-            player.displayClientMessage(Component.translatable("message.spd.dawn_orb.already_summoned"), true);
             return InteractionResultHolder.fail(stack);
         }
 
@@ -148,6 +161,42 @@ public final class DawnOrbItem extends Item {
     }
 
     public static boolean placeNear(ServerLevel level, NewbornEntity entity, ServerPlayer player) {
+        Vec3 position = findNearbyPosition(level, entity, player);
+        if (position == null) {
+            return false;
+        }
+        entity.moveTo(position.x, position.y, position.z, player.getYRot(), 0.0F);
+        return true;
+    }
+
+    private static boolean recallCompanion(ServerLevel targetLevel, NewbornEntity companion, ServerPlayer owner) {
+        Vec3 position = findNearbyPosition(targetLevel, companion, owner);
+        if (position == null) {
+            return false;
+        }
+        companion.prepareForRecall();
+        if (companion.level() == targetLevel) {
+            companion.moveTo(position.x, position.y, position.z, owner.getYRot(), 0.0F);
+            companion.setDeltaMovement(Vec3.ZERO);
+            return true;
+        }
+        Entity transferred = companion.changeDimension(new DimensionTransition(targetLevel, position, Vec3.ZERO,
+                owner.getYRot(), 0.0F, DimensionTransition.DO_NOTHING));
+        return transferred instanceof NewbornEntity newborn && newborn.isAlive();
+    }
+
+    private static NewbornEntity findCompanion(ServerPlayer owner, UUID companionId) {
+        for (ServerLevel level : owner.server.getAllLevels()) {
+            Entity entity = level.getEntity(companionId);
+            if (entity instanceof NewbornEntity newborn && newborn.isAlive() && newborn.isCompanion()
+                    && newborn.isOwnedBy(owner.getUUID())) {
+                return newborn;
+            }
+        }
+        return null;
+    }
+
+    private static Vec3 findNearbyPosition(ServerLevel level, NewbornEntity entity, ServerPlayer player) {
         for (int step = 0; step < 8; step++) {
             double angle = step * Math.PI / 4.0D;
             Vec3 position = player.position().add(Math.cos(angle) * SPAWN_RADIUS, 0.0D,
@@ -156,12 +205,12 @@ public final class DawnOrbItem extends Item {
             if (!level.hasChunkAt(block) || !level.getWorldBorder().isWithinBounds(block)) {
                 continue;
             }
-            entity.moveTo(position.x, position.y, position.z, player.getYRot(), 0.0F);
-            if (level.noCollision(entity, entity.getBoundingBox()) && !level.containsAnyLiquid(entity.getBoundingBox())) {
-                return true;
+            AABB bounds = entity.getBoundingBox().move(position.subtract(entity.position()));
+            if (level.noCollision(entity, bounds) && !level.containsAnyLiquid(bounds)) {
+                return position;
             }
         }
-        return false;
+        return null;
     }
 
     private static List<ItemStack> allInventoryStacks(ServerPlayer player) {
