@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -18,17 +19,21 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /** Tracks one wave of temporary allies and the damage it takes for Newborn. */
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class NewbornSummons {
     private static final String OWNER = "SpdNewbornSummoner";
+    private static final String PROTECTED_PLAYER = "SpdNewbornProtectedPlayer";
     private static final int SUMMON_INTERVAL = 30 * 20;
     private static final int WAVE_LIFETIME = 5 * 60 * 20;
     private static final int BUFF_DURATION = 30 * 60 * 20;
@@ -52,9 +57,16 @@ public final class NewbornSummons {
             return;
         }
         if (!wave.isEmpty()) {
-            wave.removeIf(mob -> !isSurviving(mob));
+            wave.removeIf(mob -> {
+                if (isSurviving(mob)) {
+                    return false;
+                }
+                removeAlly(level, mob);
+                return true;
+            });
             if (wave.isEmpty()) {
                 owner.setShowingSouls(false);
+                removeAllyTeam(level);
             } else if (level.getGameTime() >= expiresAt) {
                 expire(level);
             }
@@ -91,11 +103,17 @@ public final class NewbornSummons {
                 mob.moveTo(pos.x, pos.y, pos.z, owner.getYRot(), 0);
                 mob.setPersistenceRequired();
                 mob.getPersistentData().putUUID(OWNER, owner.getUUID());
+                if (owner.companionOwnerId() != null) {
+                    mob.getPersistentData().putUUID(PROTECTED_PLAYER, owner.companionOwnerId());
+                }
                 mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_DURATION, 1));
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_DURATION, 0));
                 if (level.addFreshEntity(mob)) {
                     wave.add(mob);
-                    mob.setTarget(target);
+                    markAlly(level, mob);
+                    if (!isProtectedTarget(mob, target)) {
+                        mob.setTarget(target);
+                    }
                 }
                 break;
             }
@@ -132,12 +150,19 @@ public final class NewbornSummons {
     }
 
     void clear() {
+        ServerLevel level = owner.level() instanceof ServerLevel serverLevel ? serverLevel : null;
         for (Mob mob : wave) {
+            if (level != null) {
+                removeAlly(level, mob);
+            }
             if (!mob.isRemoved()) {
                 mob.discard();
             }
         }
         wave.clear();
+        if (level != null) {
+            removeAllyTeam(level);
+        }
         owner.setShowingSouls(false);
     }
 
@@ -157,6 +182,8 @@ public final class NewbornSummons {
             if (!(entity instanceof NewbornEntity newborn) || !newborn.isAlive()
                     || !newborn.summons.restore(mob, level.getGameTime())) {
                 event.setCanceled(true);
+            } else {
+                newborn.summons.markAlly(level, mob);
             }
         } else if (!(entity instanceof NewbornEntity newborn) || !newborn.isAlive()) {
             event.setCanceled(true);
@@ -176,8 +203,21 @@ public final class NewbornSummons {
         return false;
     }
 
+    @SubscribeEvent
+    public static void preventFriendlyTargeting(LivingChangeTargetEvent event) {
+        if (event.getEntity() instanceof Mob mob
+                && isProtectedTarget(mob, event.getNewAboutToBeSetTarget())) {
+            event.setNewAboutToBeSetTarget(null);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onNewbornDamage(LivingDamageEvent.Pre event) {
+        if (event.getSource().getEntity() instanceof Mob attacker
+                && isProtectedTarget(attacker, event.getEntity())) {
+            event.setNewDamage(0.0F);
+            return;
+        }
         if (!(event.getEntity() instanceof NewbornEntity newborn) || !(newborn.level() instanceof ServerLevel level)
                 || event.getSource().is(DamageTypes.GENERIC_KILL) || event.getNewDamage() <= 0) {
             return;
@@ -199,5 +239,64 @@ public final class NewbornSummons {
             }
         }
         event.setNewDamage(event.getNewDamage() - hit * share);
+    }
+
+    private void markAlly(ServerLevel level, Mob mob) {
+        if (!owner.isCompanion()) {
+            return;
+        }
+        Scoreboard scoreboard = level.getServer().getScoreboard();
+        PlayerTeam team = allyTeam(scoreboard);
+        scoreboard.addPlayerToTeam(mob.getScoreboardName(), team);
+        mob.setGlowingTag(true);
+        if (isProtectedTarget(mob, mob.getTarget())) {
+            mob.setTarget(null);
+        }
+    }
+
+    private void removeAlly(ServerLevel level, Mob mob) {
+        if (!owner.isCompanion()) {
+            return;
+        }
+        Scoreboard scoreboard = level.getServer().getScoreboard();
+        PlayerTeam team = scoreboard.getPlayerTeam(allyTeamName());
+        if (team != null && scoreboard.getPlayersTeam(mob.getScoreboardName()) == team) {
+            scoreboard.removePlayerFromTeam(mob.getScoreboardName(), team);
+        }
+        mob.setGlowingTag(false);
+    }
+
+    private void removeAllyTeam(ServerLevel level) {
+        if (!owner.isCompanion()) {
+            return;
+        }
+        Scoreboard scoreboard = level.getServer().getScoreboard();
+        PlayerTeam team = scoreboard.getPlayerTeam(allyTeamName());
+        if (team != null) {
+            scoreboard.removePlayerTeam(team);
+        }
+    }
+
+    private PlayerTeam allyTeam(Scoreboard scoreboard) {
+        PlayerTeam team = scoreboard.getPlayerTeam(allyTeamName());
+        if (team == null) {
+            team = scoreboard.addPlayerTeam(allyTeamName());
+        }
+        team.setColor(ChatFormatting.GREEN);
+        team.setAllowFriendlyFire(false);
+        return team;
+    }
+
+    private String allyTeamName() {
+        return "nb" + owner.getStringUUID().replace("-", "").substring(0, 14);
+    }
+
+    private static boolean isProtectedTarget(Mob mob, LivingEntity target) {
+        if (target == null || !mob.getPersistentData().hasUUID(OWNER)) {
+            return false;
+        }
+        var data = mob.getPersistentData();
+        return target.getUUID().equals(data.getUUID(OWNER))
+                || (data.hasUUID(PROTECTED_PLAYER) && target.getUUID().equals(data.getUUID(PROTECTED_PLAYER)));
     }
 }

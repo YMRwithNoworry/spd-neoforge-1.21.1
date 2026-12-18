@@ -51,6 +51,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -199,6 +200,11 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         return companionOwner != null && companionOwner.equals(ownerId);
     }
 
+    @Nullable
+    UUID companionOwnerId() {
+        return companionOwner;
+    }
+
     public void prepareForRecall() {
         setTarget(null);
         getNavigation().stop();
@@ -230,6 +236,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
             tickCompanionTarget(level);
             super.customServerAiStep();
             tickCompanionCombat(level);
+            summons.tick(level, isNoAi() ? null : combatTarget(level));
             return;
         }
         super.customServerAiStep();
