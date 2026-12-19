@@ -67,11 +67,14 @@ public final class SpdBlockEntityRenderers {
 
     private static IClientItemExtensions armorExtension(SaltCrystalArmorRenderer.Piece piece) {
         return new IClientItemExtensions() {
-            private final SaltCrystalArmorRenderer renderer = new SaltCrystalArmorRenderer(piece);
+            private SaltCrystalArmorRenderer renderer;
 
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack,
                                                           EquipmentSlot slot, HumanoidModel<?> original) {
+                if (renderer == null) {
+                    renderer = new SaltCrystalArmorRenderer(piece);
+                }
                 renderer.prepForRender(entity, stack, slot, original);
                 return renderer;
             }
