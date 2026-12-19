@@ -1,7 +1,8 @@
 {
-  "render_type": "minecraft:translucent",
+  "parent": "minecraft:block/block",
   "textures": {
-    "0": "spd:block/salt_crystal_block"
+    "0": "spd:block/salt_crystal_block",
+    "particle": "spd:block/salt_crystal_block"
   },
   "elements": [
     {
