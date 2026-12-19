@@ -84,12 +84,17 @@ import com.example.spd.worldgen.HateveinSeaPickleFeature;
 import com.example.spd.sound.SpdSounds;
 import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.HoeItem;
@@ -97,6 +102,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -165,6 +171,8 @@ public final class Spd {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, MOD_ID);
+    public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
+            DeferredRegister.create(Registries.ARMOR_MATERIAL, MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> HATEFUL_EMERALD_ORE = BLOCKS.register(
             "hateful_emerald_ore",
@@ -394,6 +402,46 @@ public final class Spd {
                     .strength(1.5F, 6.0F)));
     public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SALT_CRYSTAL_ARMOR_MATERIAL =
+            ARMOR_MATERIALS.register(
+                    "salt_crystal",
+                    () -> new ArmorMaterial(
+                            Map.of(
+                                    ArmorItem.Type.HELMET, 3,
+                                    ArmorItem.Type.CHESTPLATE, 8,
+                                    ArmorItem.Type.LEGGINGS, 6,
+                                    ArmorItem.Type.BOOTS, 3),
+                            12,
+                            SoundEvents.ARMOR_EQUIP_DIAMOND,
+                            () -> Ingredient.of(SALT_CRYSTAL_BLOCK_ITEM.get()),
+                            List.of(new ArmorMaterial.Layer(
+                                    ResourceLocation.fromNamespaceAndPath(MOD_ID, "salt_crystal"))),
+                            2.0F,
+                            0.1F));
+    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_HELMET = ITEMS.registerItem(
+            "salt_crystal_helmet",
+            properties -> new ArmorItem(
+                    SALT_CRYSTAL_ARMOR_MATERIAL,
+                    ArmorItem.Type.HELMET,
+                    properties.durability(ArmorItem.Type.HELMET.getDurability(33))));
+    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_CHESTPLATE = ITEMS.registerItem(
+            "salt_crystal_chestplate",
+            properties -> new ArmorItem(
+                    SALT_CRYSTAL_ARMOR_MATERIAL,
+                    ArmorItem.Type.CHESTPLATE,
+                    properties.durability(ArmorItem.Type.CHESTPLATE.getDurability(33))));
+    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_LEGGINGS = ITEMS.registerItem(
+            "salt_crystal_leggings",
+            properties -> new ArmorItem(
+                    SALT_CRYSTAL_ARMOR_MATERIAL,
+                    ArmorItem.Type.LEGGINGS,
+                    properties.durability(ArmorItem.Type.LEGGINGS.getDurability(33))));
+    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_BOOTS = ITEMS.registerItem(
+            "salt_crystal_boots",
+            properties -> new ArmorItem(
+                    SALT_CRYSTAL_ARMOR_MATERIAL,
+                    ArmorItem.Type.BOOTS,
+                    properties.durability(ArmorItem.Type.BOOTS.getDurability(33))));
     public static final DeferredBlock<GrudgeStigmaBlock> GRUDGE_STIGMA = BLOCKS.register(
             "grudge_stigma",
             () -> new GrudgeStigmaBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
@@ -952,6 +1000,10 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_REMAINS_SPEAR);
                         output.accept(BLOODTHIRST_SICKLE);
+                        output.accept(SALT_CRYSTAL_HELMET);
+                        output.accept(SALT_CRYSTAL_CHESTPLATE);
+                        output.accept(SALT_CRYSTAL_LEGGINGS);
+                        output.accept(SALT_CRYSTAL_BOOTS);
                         output.accept(GRUDGE_BONE_HANDLE);
                         output.accept(DAWN_ORB);
                         output.accept(SHADOWLESS_ORB);
@@ -991,6 +1043,7 @@ public final class Spd {
     public Spd(IEventBus modEventBus, ModContainer modContainer) {
         SpdDifficultyGameRules.register();
         BLOCKS.register(modEventBus);
+        ARMOR_MATERIALS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
