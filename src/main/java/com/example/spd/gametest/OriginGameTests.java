@@ -58,6 +58,8 @@ public final class OriginGameTests {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(origin.position().add(0, -2.5, 0));
         helper.assertTrue(player.startRiding(origin, true), "Could not set up a hooked player");
+        helper.assertTrue(origin.getPickRadius() >= 1.25F,
+                "Hooked player could not target Origin's body to attack");
         helper.runAtTickTime(10, () -> player.setShiftKeyDown(true));
         helper.runAtTickTime(18, () -> helper.assertTrue(player.getHealth() == 20.0F, "First damage tick was early"));
         helper.runAtTickTime(22, () -> {

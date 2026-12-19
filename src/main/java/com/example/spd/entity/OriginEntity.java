@@ -315,6 +315,11 @@ public final class OriginEntity extends Monster implements GeoEntity {
     }
 
     @Override
+    public float getPickRadius() {
+        return getFirstPassenger() instanceof Player ? 1.25F : super.getPickRadius();
+    }
+
+    @Override
     public AABB getBoundingBoxForCulling() {
         return getBoundingBox().inflate(3.0D, 1.5D, 3.0D);
     }
