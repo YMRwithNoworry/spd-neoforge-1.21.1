@@ -66,6 +66,7 @@ import com.example.spd.item.ShadowlessOrbItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeRemainsSpearItem;
 import com.example.spd.item.BloodthirstSickleItem;
+import com.example.spd.item.SaltCrystalArmorItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
@@ -418,27 +419,27 @@ public final class Spd {
                                     ResourceLocation.fromNamespaceAndPath(MOD_ID, "salt_crystal"))),
                             2.0F,
                             0.1F));
-    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_HELMET = ITEMS.registerItem(
+    public static final DeferredItem<SaltCrystalArmorItem> SALT_CRYSTAL_HELMET = ITEMS.registerItem(
             "salt_crystal_helmet",
-            properties -> new ArmorItem(
+            properties -> new SaltCrystalArmorItem(
                     SALT_CRYSTAL_ARMOR_MATERIAL,
                     ArmorItem.Type.HELMET,
                     properties.durability(ArmorItem.Type.HELMET.getDurability(33))));
-    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_CHESTPLATE = ITEMS.registerItem(
+    public static final DeferredItem<SaltCrystalArmorItem> SALT_CRYSTAL_CHESTPLATE = ITEMS.registerItem(
             "salt_crystal_chestplate",
-            properties -> new ArmorItem(
+            properties -> new SaltCrystalArmorItem(
                     SALT_CRYSTAL_ARMOR_MATERIAL,
                     ArmorItem.Type.CHESTPLATE,
                     properties.durability(ArmorItem.Type.CHESTPLATE.getDurability(33))));
-    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_LEGGINGS = ITEMS.registerItem(
+    public static final DeferredItem<SaltCrystalArmorItem> SALT_CRYSTAL_LEGGINGS = ITEMS.registerItem(
             "salt_crystal_leggings",
-            properties -> new ArmorItem(
+            properties -> new SaltCrystalArmorItem(
                     SALT_CRYSTAL_ARMOR_MATERIAL,
                     ArmorItem.Type.LEGGINGS,
                     properties.durability(ArmorItem.Type.LEGGINGS.getDurability(33))));
-    public static final DeferredItem<ArmorItem> SALT_CRYSTAL_BOOTS = ITEMS.registerItem(
+    public static final DeferredItem<SaltCrystalArmorItem> SALT_CRYSTAL_BOOTS = ITEMS.registerItem(
             "salt_crystal_boots",
-            properties -> new ArmorItem(
+            properties -> new SaltCrystalArmorItem(
                     SALT_CRYSTAL_ARMOR_MATERIAL,
                     ArmorItem.Type.BOOTS,
                     properties.durability(ArmorItem.Type.BOOTS.getDurability(33))));

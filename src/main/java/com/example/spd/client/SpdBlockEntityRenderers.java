@@ -21,10 +21,15 @@ import com.example.spd.client.renderer.MoldZombieRenderer;
 import com.example.spd.client.renderer.NewbornCageRenderer;
 import com.example.spd.client.renderer.NewbornRenderer;
 import com.example.spd.client.renderer.OriginRenderer;
+import com.example.spd.client.renderer.SaltCrystalArmorRenderer;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,6 +45,12 @@ public final class SpdBlockEntityRenderers {
 
     @SubscribeEvent
     public static void registerItemRenderers(RegisterClientExtensionsEvent event) {
+        event.registerItem(armorExtension(SaltCrystalArmorRenderer.Piece.HELMET), Spd.SALT_CRYSTAL_HELMET.get());
+        event.registerItem(armorExtension(SaltCrystalArmorRenderer.Piece.CHESTPLATE),
+                Spd.SALT_CRYSTAL_CHESTPLATE.get());
+        event.registerItem(armorExtension(SaltCrystalArmorRenderer.Piece.LEGGINGS),
+                Spd.SALT_CRYSTAL_LEGGINGS.get());
+        event.registerItem(armorExtension(SaltCrystalArmorRenderer.Piece.BOOTS), Spd.SALT_CRYSTAL_BOOTS.get());
         event.registerItem(new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -52,6 +63,19 @@ public final class SpdBlockEntityRenderers {
                 return BloodthirstSickleRenderer.itemRenderer();
             }
         }, Spd.BLOODTHIRST_SICKLE.get());
+    }
+
+    private static IClientItemExtensions armorExtension(SaltCrystalArmorRenderer.Piece piece) {
+        return new IClientItemExtensions() {
+            private final SaltCrystalArmorRenderer renderer = new SaltCrystalArmorRenderer(piece);
+
+            @Override
+            public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack,
+                                                          EquipmentSlot slot, HumanoidModel<?> original) {
+                renderer.prepForRender(entity, stack, slot, original);
+                return renderer;
+            }
+        };
     }
 
     @SubscribeEvent
