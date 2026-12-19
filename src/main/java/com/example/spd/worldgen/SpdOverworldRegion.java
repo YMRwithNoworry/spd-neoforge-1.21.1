@@ -73,5 +73,26 @@ public final class SpdOverworldRegion extends Region {
                 ParameterUtils.Depth.FULL_RANGE,
                 0.34F,
                 SpdBiomes.INVERSE_GRUDGE_RIFT);
+        // 两个气候带分别贴近沙漠与冰原，让盐晶之地通常出现在这两类环境交界附近。
+        addBiome(
+                mapper,
+                ParameterUtils.Temperature.HOT,
+                ParameterUtils.Humidity.ARID,
+                ParameterUtils.Continentalness.NEAR_INLAND,
+                ParameterUtils.Erosion.EROSION_1,
+                ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING,
+                ParameterUtils.Depth.FULL_RANGE,
+                0.24F,
+                SpdBiomes.SALT_CRYSTAL_LAND);
+        addBiome(
+                mapper,
+                ParameterUtils.Temperature.FROZEN,
+                ParameterUtils.Humidity.HUMID,
+                ParameterUtils.Continentalness.MID_INLAND,
+                ParameterUtils.Erosion.EROSION_1,
+                ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING,
+                ParameterUtils.Depth.FULL_RANGE,
+                0.24F,
+                SpdBiomes.SALT_CRYSTAL_LAND);
     }
 }

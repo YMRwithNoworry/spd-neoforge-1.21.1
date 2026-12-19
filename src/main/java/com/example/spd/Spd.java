@@ -387,6 +387,13 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     public static final DeferredItem<BlockItem> GRUDGE_SOIL_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_soil", GRUDGE_SOIL);
+    public static final DeferredBlock<Block> SALT_CRYSTAL_BLOCK = BLOCKS.register(
+            "salt_crystal_block",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
+                    .mapColor(MapColor.SNOW)
+                    .strength(1.5F, 6.0F)));
+    public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
     public static final DeferredBlock<GrudgeStigmaBlock> GRUDGE_STIGMA = BLOCKS.register(
             "grudge_stigma",
             () -> new GrudgeStigmaBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE)));
@@ -923,6 +930,7 @@ public final class Spd {
                         output.accept(GRUDGE_ERODED_ROCK_PRESSURE_PLATE_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
+                        output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);

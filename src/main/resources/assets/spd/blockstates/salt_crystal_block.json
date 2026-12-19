@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spd:block/salt_crystal_block"
+    }
+  }
+}

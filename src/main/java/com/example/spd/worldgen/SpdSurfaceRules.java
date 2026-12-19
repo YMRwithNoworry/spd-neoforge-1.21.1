@@ -29,6 +29,7 @@ public final class SpdSurfaceRules {
             makeStateRule(Spd.GRUDGE_ERODED_ROCK.get());
     private static final SurfaceRules.RuleSource GRUDGE_ABYSSAL_DEEPSLATE =
             makeStateRule(Spd.GRUDGE_ABYSSAL_DEEPSLATE.get());
+    private static final SurfaceRules.RuleSource SALT_CRYSTAL = makeStateRule(Spd.SALT_CRYSTAL_BLOCK.get());
 
     /** 与原版同名同参数，因此与原版深板岩的分层边界完全一致。 */
     private static final SurfaceRules.ConditionSource DEEPSLATE_LAYER = SurfaceRules.verticalGradient(
@@ -81,7 +82,8 @@ public final class SpdSurfaceRules {
                 abyssalGrudgeSeaRules(),
                 grudgeCinderWasteRules(),
                 bloodmarrowMireRules(),
-                inverseGrudgeRiftRules());
+                inverseGrudgeRiftRules(),
+                saltCrystalLandRules());
     }
 
     public static SurfaceRules.RuleSource grudgeGroveRules() {
@@ -122,6 +124,15 @@ public final class SpdSurfaceRules {
         return SurfaceRules.ifTrue(
                 SurfaceRules.isBiome(SpdBiomes.INVERSE_GRUDGE_RIFT),
                 INVERSE_GRUDGE_RIFT_SURFACE);
+    }
+
+    /** 盐晶之地以盐晶块覆盖地表与紧邻的表层下方。 */
+    public static SurfaceRules.RuleSource saltCrystalLandRules() {
+        return SurfaceRules.ifTrue(
+                SurfaceRules.isBiome(SpdBiomes.SALT_CRYSTAL_LAND),
+                SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SALT_CRYSTAL),
+                        SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, SALT_CRYSTAL)));
     }
 
     private static SurfaceRules.RuleSource makeStateRule(Block block) {

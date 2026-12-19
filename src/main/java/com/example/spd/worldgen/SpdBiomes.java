@@ -22,6 +22,9 @@ public final class SpdBiomes {
     public static final ResourceKey<Biome> INVERSE_GRUDGE_RIFT = ResourceKey.create(
             Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "inverse_grudge_rift"));
+    public static final ResourceKey<Biome> SALT_CRYSTAL_LAND = ResourceKey.create(
+            Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "salt_crystal_land"));
 
     private SpdBiomes() {
     }
