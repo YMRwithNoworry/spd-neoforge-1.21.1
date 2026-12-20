@@ -594,19 +594,42 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                     || !(this.crawler.level() instanceof ServerLevel server)) {
                 return false;
             }
-            if (hasNearbyNonPlayerThreat()) {
-                return false;
+            AABB targetSearchBox = this.crawler.getBoundingBox().inflate(POUNCE_TRIGGER_RANGE);
+            AABB threatSearchBox = this.crawler.getBoundingBox().inflate(
+                    FLEE_TRIGGER_RANGE, 4.0D, FLEE_TRIGGER_RANGE);
+            AABB searchBox = new AABB(
+                    Math.min(targetSearchBox.minX, threatSearchBox.minX),
+                    Math.min(targetSearchBox.minY, threatSearchBox.minY),
+                    Math.min(targetSearchBox.minZ, threatSearchBox.minZ),
+                    Math.max(targetSearchBox.maxX, threatSearchBox.maxX),
+                    Math.max(targetSearchBox.maxY, threatSearchBox.maxY),
+                    Math.max(targetSearchBox.maxZ, threatSearchBox.maxZ));
+
+            this.target = null;
+            double rangeSquared = POUNCE_TRIGGER_RANGE * POUNCE_TRIGGER_RANGE;
+            double nearestDistance = rangeSquared;
+            for (LivingEntity candidate : server.getEntitiesOfClass(
+                    LivingEntity.class,
+                    searchBox,
+                    entity -> isValidTarget(entity)
+                            || (!(entity instanceof Player)
+                                    && threatSearchBox.intersects(entity.getBoundingBox())
+                                    && SpdPrey.isHostileToCrawler(entity, this.crawler)))) {
+                if (!(candidate instanceof Player)
+                        && threatSearchBox.intersects(candidate.getBoundingBox())
+                        && SpdPrey.isHostileToCrawler(candidate, this.crawler)) {
+                    this.target = null;
+                    return false;
+                }
+                if (!isValidTarget(candidate)) {
+                    continue;
+                }
+                double distance = this.crawler.distanceToSqr(candidate);
+                if (distance <= rangeSquared && (this.target == null || distance < nearestDistance)) {
+                    nearestDistance = distance;
+                    this.target = candidate;
+                }
             }
-            AABB searchBox = this.crawler.getBoundingBox().inflate(POUNCE_TRIGGER_RANGE);
-            this.target = server.getEntitiesOfClass(
-                            LivingEntity.class,
-                            searchBox,
-                            candidate -> isValidTarget(candidate)
-                                    && this.crawler.distanceToSqr(candidate)
-                                    <= POUNCE_TRIGGER_RANGE * POUNCE_TRIGGER_RANGE)
-                    .stream()
-                    .min(java.util.Comparator.comparingDouble(this.crawler::distanceToSqr))
-                    .orElse(null);
             return this.target != null && this.crawler.hasLineOfSight(this.target);
         }
         private boolean isValidTarget(LivingEntity candidate) {
@@ -615,18 +638,6 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                     && (!(candidate instanceof Player player) || !player.isCreative());
         }
 
-        private boolean hasNearbyNonPlayerThreat() {
-            AABB searchBox = this.crawler.getBoundingBox().inflate(
-                    FLEE_TRIGGER_RANGE, 4.0D, FLEE_TRIGGER_RANGE);
-            return this.crawler.level().getEntitiesOfClass(
-                            LivingEntity.class,
-                            searchBox,
-                            candidate -> !(candidate instanceof Player)
-                                    && SpdPrey.isHostileToCrawler(candidate, this.crawler))
-                    .stream()
-                    .findAny()
-                    .isPresent();
-        }
         @Override
         public boolean canContinueToUse() {
             return this.crawler.pouncing && this.target != null && isValidTarget(this.target)

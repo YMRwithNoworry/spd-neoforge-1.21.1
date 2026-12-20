@@ -110,6 +110,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     private int companionOwnerHurtTimestamp;
     private int companionOwnerAttackTimestamp;
     private int companionAttackCooldown;
+    private long nextCompanionTargetSearchTick;
     private long nextCompanionWanderAt;
 
     public NewbornEntity(EntityType<? extends Monster> type, Level level) {
@@ -289,13 +290,24 @@ public final class NewbornEntity extends Monster implements GeoEntity {
             setTarget(ownerTarget);
             return;
         }
-        LivingEntity nearest = level.getEntitiesOfClass(
-                        LivingEntity.class,
-                        getBoundingBox().inflate(16.0D),
-                        candidate -> isCompanionAttackTarget(owner, candidate))
-                .stream()
-                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
-                .orElse(null);
+        long gameTime = level.getGameTime();
+        if (gameTime < nextCompanionTargetSearchTick) {
+            return;
+        }
+        nextCompanionTargetSearchTick = gameTime + 10L;
+
+        LivingEntity nearest = null;
+        double nearestDistance = 16.0D * 16.0D;
+        for (LivingEntity candidate : level.getEntitiesOfClass(
+                LivingEntity.class,
+                getBoundingBox().inflate(16.0D),
+                entity -> isCompanionAttackTarget(owner, entity))) {
+            double distance = distanceToSqr(candidate);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
         setTarget(nearest);
     }
 
@@ -377,15 +389,16 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     }
 
     private void tickCompanionEffects(ServerLevel level) {
+        if (tickCount % 20 != 0) {
+            return;
+        }
         ServerPlayer owner = companionOwner(level);
         if (owner == null || owner.level() != level || distanceToSqr(owner) > 12.0D * 12.0D) {
             return;
         }
-        if (tickCount % 20 == 0) {
-            owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1, true, true, true));
-            owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, true, true, true));
-            owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100, 0, true, false, true));
-        }
+        owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1, true, true, true));
+        owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, true, true, true));
+        owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100, 0, true, false, true));
     }
 
     private ServerPlayer companionOwner(ServerLevel level) {
