@@ -53,6 +53,7 @@ import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
+import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeRemainsSpearEntity;
 import com.example.spd.entity.BloodthirstSickleEntity;
@@ -622,6 +623,13 @@ public final class Spd {
                     0x241D32,
                     0x6E385E,
                     new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<SpiritEntity>> SPIRIT = ENTITY_TYPES.register(
+            "spirit", () -> EntityType.Builder.of(SpiritEntity::new, MobCategory.CREATURE)
+                    .sized(0.55F, 0.68F).eyeHeight(0.42F).clientTrackingRange(8).updateInterval(1).build("spirit"));
+    public static final DeferredItem<DeferredSpawnEggItem> SPIRIT_SPAWN_EGG = ITEMS.register(
+            "spirit_spawn_egg",
+            () -> new DeferredSpawnEggItem(SPIRIT, 0x201923, 0x53FF99, new Item.Properties()));
+
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeRemainsCrawlerEntity>>
             GRUDGE_REMAINS_CRAWLER = ENTITY_TYPES.register(
                     "grudge_remains_crawler",
@@ -1012,6 +1020,7 @@ public final class Spd {
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
+                        output.accept(SPIRIT_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
@@ -1082,6 +1091,7 @@ public final class Spd {
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
+        event.put(SPIRIT.get(), SpiritEntity.createAttributes().build());
         event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
         event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
@@ -1151,6 +1161,11 @@ public final class Spd {
 
     private void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide || event.getAmount() <= 0.0F) {
+            return;
+        }
+
+        if (event.getEntity() instanceof Player player && SpiritEntity.intercept(player, event.getSource())) {
+            event.setCanceled(true);
             return;
         }
 
