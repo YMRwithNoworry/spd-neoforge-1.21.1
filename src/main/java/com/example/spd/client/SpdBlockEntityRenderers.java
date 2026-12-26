@@ -22,6 +22,7 @@ import com.example.spd.client.renderer.MoldHuskRenderer;
 import com.example.spd.client.renderer.MoldZombieRenderer;
 import com.example.spd.client.renderer.NewbornCageRenderer;
 import com.example.spd.client.renderer.NewbornRenderer;
+import com.example.spd.client.renderer.BranchRenderer;
 import com.example.spd.client.renderer.OriginRenderer;
 import com.example.spd.client.renderer.SaltCrystalArmorRenderer;
 import net.minecraft.client.model.HumanoidModel;
@@ -116,6 +117,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.CRIMSON_SPIT.get(), context -> new ThrownItemRenderer<>(context));
         event.registerEntityRenderer(Spd.GRUDGE_FLAME_TORNADO.get(), GrudgeFlameTornadoRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN.get(), NewbornRenderer::new);
+        event.registerEntityRenderer(Spd.BRANCH.get(), BranchRenderer::new);
         event.registerEntityRenderer(Spd.ORIGIN.get(), OriginRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN_CAGE.get(), NewbornCageRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN_BLACK_HOLE.get(), NoopRenderer::new);

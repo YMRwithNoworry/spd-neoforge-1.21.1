@@ -1,4 +1,10 @@
 {
+  "entity.spd.branch": "分支",
+  "item.spd.branch_spawn_egg": "分支刷怪蛋",
+  "item.spd.salt_crystal": "盐晶",
+  "item.spd.lightning_salt_crystal": "雷击盐晶",
+  "effect.spd.bewilderment": "迷茫",
+  "effect.spd.paralysis": "麻痹",
   "block.spd.hateful_emerald_ore": "饱含恨意的绿宝石矿石",
   "block.spd.hateful_redstone_ore": "饱含恨意的红石矿石",
   "block.spd.hateful_diamond_ore": "饱含恨意的钻石矿石",

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "spd:salt_crystal_block"
+    }
+  ],
+  "result": {
+    "id": "spd:salt_crystal",
+    "count": 4
+  }
+}

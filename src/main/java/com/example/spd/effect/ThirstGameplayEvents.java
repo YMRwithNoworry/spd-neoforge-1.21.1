@@ -1,6 +1,7 @@
 package com.example.spd.effect;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.BranchControl;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -25,8 +26,7 @@ public final class ThirstGameplayEvents {
     @SubscribeEvent
     public static void onUseItem(LivingEntityUseItemEvent.Start event) {
         if (event.getEntity() instanceof Player player
-                && isThirsty(player)
-                && isBlockedUse(event.getItem())) {
+                && isBlockedUse(player, event.getItem())) {
             event.setCanceled(true);
         }
     }
@@ -34,65 +34,60 @@ public final class ThirstGameplayEvents {
     @SubscribeEvent
     public static void onUsingItem(LivingEntityUseItemEvent.Tick event) {
         if (event.getEntity() instanceof Player player
-                && isThirsty(player)
-                && isBlockedUse(event.getItem())) {
+                && isBlockedUse(player, event.getItem())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (isThirsty(event.getEntity()) && isBlockedUse(event.getItemStack())) {
+        if (isBlockedUse(event.getEntity(), event.getItemStack())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!isThirsty(event.getEntity())) {
-            return;
-        }
-
         ItemStack heldItem = event.getItemStack();
         Block clickedBlock = event.getLevel().getBlockState(event.getPos()).getBlock();
-        if (clickedBlock instanceof CakeBlock || clickedBlock instanceof CandleCakeBlock) {
+        if (isThirsty(event.getEntity()) && (clickedBlock instanceof CakeBlock || clickedBlock instanceof CandleCakeBlock)) {
             event.setCanceled(true);
-        } else if (isTool(heldItem)) {
+        } else if (blockedTool(event.getEntity(), heldItem)) {
             event.setUseItem(TriState.FALSE);
         }
     }
 
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (isThirsty(event.getEntity()) && isTool(event.getItemStack())) {
+        if (blockedTool(event.getEntity(), event.getItemStack())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (isThirsty(event.getEntity()) && isTool(event.getItemStack())) {
+        if (blockedTool(event.getEntity(), event.getItemStack())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (isThirsty(event.getEntity()) && isTool(event.getItemStack())) {
+        if (blockedTool(event.getEntity(), event.getItemStack())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (isThirsty(event.getEntity()) && isTool(event.getEntity().getMainHandItem())) {
+        if (blockedTool(event.getEntity(), event.getEntity().getMainHandItem())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
-        if (isThirsty(event.getEntity()) && isTool(event.getEntity().getMainHandItem())) {
+        if (blockedTool(event.getEntity(), event.getEntity().getMainHandItem())) {
             event.setCanceled(true);
         }
     }
@@ -101,8 +96,13 @@ public final class ThirstGameplayEvents {
         return player.hasEffect(Spd.THIRST);
     }
 
-    private static boolean isBlockedUse(ItemStack stack) {
-        return stack.has(DataComponents.FOOD) || isTool(stack);
+    private static boolean isBlockedUse(Player player, ItemStack stack) {
+        return isThirsty(player) && stack.has(DataComponents.FOOD) || blockedTool(player, stack);
+    }
+
+    private static boolean blockedTool(Player player, ItemStack stack) {
+        return isThirsty(player) && isTool(stack)
+                || player.hasEffect(Spd.BEWILDERMENT) && BranchControl.restricted(stack);
     }
 
     private static boolean isTool(ItemStack stack) {

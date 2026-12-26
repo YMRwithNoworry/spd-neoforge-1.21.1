@@ -1,4 +1,10 @@
 {
+  "entity.spd.branch": "Branch",
+  "item.spd.branch_spawn_egg": "Branch Spawn Egg",
+  "item.spd.salt_crystal": "Salt Crystal",
+  "item.spd.lightning_salt_crystal": "Lightning Salt Crystal",
+  "effect.spd.bewilderment": "Bewilderment",
+  "effect.spd.paralysis": "Paralysis",
   "block.spd.hateful_emerald_ore": "Hateful Emerald Ore",
   "block.spd.hateful_redstone_ore": "Hateful Redstone Ore",
   "block.spd.hateful_diamond_ore": "Hateful Diamond Ore",

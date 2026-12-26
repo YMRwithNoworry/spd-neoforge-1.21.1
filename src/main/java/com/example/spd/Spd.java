@@ -46,6 +46,8 @@ import com.example.spd.entity.AwakenedGrievewraithEntity;
 import com.example.spd.entity.NewbornBlackHoleEntity;
 import com.example.spd.entity.NewbornCageEntity;
 import com.example.spd.entity.NewbornEntity;
+import com.example.spd.entity.BranchEntity;
+import com.example.spd.item.LightningSaltCrystalItem;
 import com.example.spd.entity.OriginEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
 import com.example.spd.entity.CrimsonSpitEntity;
@@ -403,6 +405,10 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
                     .mapColor(MapColor.SNOW)
                     .strength(1.5F, 6.0F)));
+    public static final DeferredItem<Item> SALT_CRYSTAL =
+            ITEMS.registerSimpleItem("salt_crystal", new Item.Properties());
+    public static final DeferredItem<LightningSaltCrystalItem> LIGHTNING_SALT_CRYSTAL =
+            ITEMS.registerItem("lightning_salt_crystal", LightningSaltCrystalItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SALT_CRYSTAL_ARMOR_MATERIAL =
@@ -523,6 +529,10 @@ public final class Spd {
             "dawn_orb", DawnOrbItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<ShadowlessOrbItem> SHADOWLESS_ORB = ITEMS.registerItem(
             "shadowless_orb", ShadowlessOrbItem::new);
+    public static final DeferredHolder<MobEffect, MobEffect> BEWILDERMENT = MOB_EFFECTS.register(
+            "bewilderment", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0xAF78CE) {});
+    public static final DeferredHolder<MobEffect, MobEffect> PARALYSIS = MOB_EFFECTS.register(
+            "paralysis", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x70DBFF) {});
     public static final DeferredHolder<MobEffect, HysteriaEffect> HYSTERIA = MOB_EFFECTS.register(
             "hysteria",
             HysteriaEffect::new);
@@ -698,6 +708,11 @@ public final class Spd {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("crimson_spit"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BranchEntity>> BRANCH = ENTITY_TYPES.register(
+            "branch", () -> EntityType.Builder.of(BranchEntity::new, MobCategory.MONSTER)
+                    .sized(3.2F, 2.8F).eyeHeight(1.6F).clientTrackingRange(10).updateInterval(1).build("branch"));
+    public static final DeferredItem<DeferredSpawnEggItem> BRANCH_SPAWN_EGG = ITEMS.register(
+            "branch_spawn_egg", () -> new DeferredSpawnEggItem(BRANCH, 0x291F42, 0x95ECFF, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<OriginEntity>> ORIGIN = ENTITY_TYPES.register(
             "origin", () -> EntityType.Builder.of(OriginEntity::new, MobCategory.MONSTER)
                     .sized(1.0F, 2.2F)
@@ -993,6 +1008,8 @@ public final class Spd {
                         output.accept(GRUDGE_ERODED_ROCK_PRESSURE_PLATE_ITEM);
                         output.accept(GRUDGE_ABYSSAL_DEEPSLATE_ITEM);
                         output.accept(GRUDGE_SOIL_ITEM);
+                        output.accept(SALT_CRYSTAL);
+                        output.accept(LIGHTNING_SALT_CRYSTAL);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);
@@ -1032,6 +1049,7 @@ public final class Spd {
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(CRIMSON_RIPPER_SPAWN_EGG);
                         output.accept(NEWBORN_SPAWN_EGG);
+                        output.accept(BRANCH_SPAWN_EGG);
                         output.accept(ORIGIN_SPAWN_EGG);
                         output.accept(GRUDGE_ENTANGLING_VINE_ITEM);
                         output.accept(GRUDGE_FINE_GRASS_ITEM);
@@ -1103,6 +1121,7 @@ public final class Spd {
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());
         event.put(CRIMSON_RIPPER.get(), CrimsonRipperEntity.createAttributes().build());
         event.put(NEWBORN.get(), NewbornEntity.createAttributes().build());
+        event.put(BRANCH.get(), BranchEntity.createAttributes().build());
         event.put(ORIGIN.get(), OriginEntity.createAttributes().build());
     }
 
@@ -1150,6 +1169,9 @@ public final class Spd {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 GrievewraithEntity::checkSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(
+                BRANCH.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.WORLD_SURFACE,
+                BranchEntity::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 ORIGIN.get(),
                 SpawnPlacementTypes.NO_RESTRICTIONS,

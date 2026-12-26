@@ -96,12 +96,18 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
                 Spd.GRUDGE_FORGED_POWDER.get()));
         recipes.add(single(
                 category,
+                "lightning_salt_crystal",
+                Spd.SALT_CRYSTAL.get(),
+                DarkErosionReactionVesselBlockEntity.SALT_PER_LIGHTNING_CRYSTAL,
+                Spd.LIGHTNING_SALT_CRYSTAL.get()));
+        recipes.add(single(
+                category,
                 "grudge_condensate",
                 Spd.GRUDGE_THORNS_ITEM.get(),
                 DarkErosionReactionVesselBlockEntity.THORNS_PER_CONDENSATE,
                 Spd.GRUDGE_CONDENSATE.get()));
         // 原版粗矿物：粗铁 / 粗铜 / 粗金 → 对应锭。顺序与概率都从方块实体那张表来，
-        // 配方 id 直接用原版注册名（spd:reaction_vessel/raw_iron 等），加新粗矿物不用改这里。
+        // 配方 id 直接用原版注册名（spd:/reaction_vessel/raw_iron 等），加新粗矿物不用改这里。
         for (Map.Entry<Item, Item> rawOre : DarkErosionReactionVesselBlockEntity.vanillaRawOres()) {
             recipes.add(single(
                     category,
@@ -202,7 +208,7 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
     }
 
     private static ResourceLocation id(String slug) {
-        return ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "reaction_vessel/" + slug);
+        return ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "/reaction_vessel/" + slug);
     }
 
     /**

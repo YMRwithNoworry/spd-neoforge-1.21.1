@@ -50,6 +50,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     private static final int COAL_BURN_TIME = 1600;
 
     /** 怨棘 → 怨凝粒的配比；对外可见，供配方查看器（EMI）复用同一份数据。 */
+    public static final int SALT_PER_LIGHTNING_CRYSTAL = 4;
     public static final int THORNS_PER_CONDENSATE = 4;
 
     // ---------- 黯金沉泥的副产物表（对外可见，EMI 页面直接复用同一份数据） ----------
@@ -379,6 +380,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (getItem(INPUT_SLOT).is(Spd.GRUDGE_CONDENSATE.get())) {
             return Spd.GRUDGE_FORGED_POWDER.get().getDefaultInstance();
         }
+        if (getItem(INPUT_SLOT).is(Spd.SALT_CRYSTAL.get())
+                && getItem(INPUT_SLOT).getCount() >= SALT_PER_LIGHTNING_CRYSTAL) {
+            return Spd.LIGHTNING_SALT_CRYSTAL.get().getDefaultInstance();
+        }
         if (getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get())
                 && getItem(INPUT_SLOT).getCount() >= THORNS_PER_CONDENSATE) {
             return Spd.GRUDGE_CONDENSATE.get().getDefaultInstance();
@@ -392,6 +397,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private int getRequiredInputCount() {
+        if (getItem(INPUT_SLOT).is(Spd.SALT_CRYSTAL.get())) return SALT_PER_LIGHTNING_CRYSTAL;
         return getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get()) ? THORNS_PER_CONDENSATE : 1;
     }
 
@@ -528,6 +534,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
             // 改动点 2：输入白名单（黯蚀液金粗品 / 怨凝粒 / 怨棘 / 黯金沉泥）……
             if (stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
                     || stack.is(Spd.GRUDGE_CONDENSATE.get())
+                    || stack.is(Spd.SALT_CRYSTAL.get())
                     || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
                     || stack.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
                 return true;

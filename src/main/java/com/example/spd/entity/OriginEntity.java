@@ -93,6 +93,10 @@ public final class OriginEntity extends Monster implements GeoEntity {
 
     public static boolean checkSpawnRules(EntityType<OriginEntity> type, ServerLevelAccessor level,
             MobSpawnType reason, BlockPos pos, RandomSource random) {
+        return checkSpawnRulesForSky(level, reason, pos);
+    }
+
+    static boolean checkSpawnRulesForSky(ServerLevelAccessor level, MobSpawnType reason, BlockPos pos) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         if (reason != MobSpawnType.NATURAL) return true;
         int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
@@ -104,14 +108,18 @@ public final class OriginEntity extends Monster implements GeoEntity {
     @Override
     public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
         if (reason != MobSpawnType.NATURAL) return super.checkSpawnRules(level, reason);
+        return placeInSky(this, level);
+    }
+
+    static boolean placeInSky(Monster mob, LevelAccessor level) {
         // NaturalSpawner samples at or below the surface. Lift an open-sky candidate before
         // obstruction checks, spawn bookkeeping and difficulty-spawn copies read its position.
-        int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, getBlockX(), getBlockZ());
-        BlockPos sky = BlockPos.containing(getX(), surface + PATROL_HEIGHT, getZ());
+        int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, mob.getBlockX(), mob.getBlockZ());
+        BlockPos sky = BlockPos.containing(mob.getX(), surface + PATROL_HEIGHT, mob.getZ());
         if (sky.getY() + 3 >= level.getMaxBuildHeight() || !level.getBiome(sky).is(SPAWN_BIOMES)
                 || !level.canSeeSky(sky)) return false;
-        moveTo(getX(), sky.getY(), getZ(), getYRot(), 0.0F);
-        return level.noCollision(this);
+        mob.moveTo(mob.getX(), sky.getY(), mob.getZ(), mob.getYRot(), 0.0F);
+        return level.noCollision(mob);
     }
 
     @Override

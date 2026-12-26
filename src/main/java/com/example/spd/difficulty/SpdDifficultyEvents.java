@@ -155,7 +155,8 @@ public final class SpdDifficultyEvents {
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         Mob mob = event.getEntity();
-        if (!SpdPrey.isSpdEntity(mob) || !isNaturalSpawn(event.getSpawnType())) {
+        // Branch already rolls its own rare spawn chance. Never multiply that roll or duplicate the encounter.
+        if (mob.getType() == Spd.BRANCH.get() || !SpdPrey.isSpdEntity(mob) || !isNaturalSpawn(event.getSpawnType())) {
             return;
         }
         float rate = SpdDifficultyState.current().spawnRateMultiplier();
