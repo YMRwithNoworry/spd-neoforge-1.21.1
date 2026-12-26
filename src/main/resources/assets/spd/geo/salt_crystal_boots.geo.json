@@ -12,6 +12,14 @@
       },
       "bones": [
         {
+          "name": "armorRightLeg",
+          "pivot": [-1.9, 12, 0]
+        },
+        {
+          "name": "armorLeftLeg",
+          "pivot": [1.9, 12, 0]
+        },
+        {
           "name": "armorRightBoot",
           "pivot": [-1.9, 12, 0],
           "cubes": [
