@@ -153,6 +153,7 @@
   "entity.spd.grudge_remains_crawler": "怨骸爬噬者",
   "item.spd.grudge_remains_crawler_spawn_egg": "怨骸爬噬者刷怪蛋",
   "effect.spd.grudge_injection": "怨念注入",
+  "entity.spd.corpse_fragment": "尸块",
   "entity.spd.grudge_flesh_chunk": "血肉碎块",
   "emi.category.spd.reaction_vessel": "怨蚀反应釜",
   "emi.spd.reaction_vessel.time": "加工时间：%s 秒",

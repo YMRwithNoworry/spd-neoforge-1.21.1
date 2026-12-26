@@ -52,6 +52,7 @@ import com.example.spd.entity.CrimsonSpitEntity;
 import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
+import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
@@ -642,6 +643,11 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> GRUDGE_REMAINS_CRAWLER_SPAWN_EGG = ITEMS.register(
             "grudge_remains_crawler_spawn_egg",
             () -> new DeferredSpawnEggItem(GRUDGE_REMAINS_CRAWLER, 0x6B0F1A, 0xC24A2E, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<CorpseFragmentEntity>> CORPSE_FRAGMENT =
+            ENTITY_TYPES.register("corpse_fragment",
+                    () -> EntityType.Builder.of(CorpseFragmentEntity::new, MobCategory.MISC)
+                            .sized(0.48F, 0.38F).clientTrackingRange(8).updateInterval(1)
+                            .build("corpse_fragment"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFleshChunkEntity>> GRUDGE_FLESH_CHUNK =
             ENTITY_TYPES.register(
                     "grudge_flesh_chunk",

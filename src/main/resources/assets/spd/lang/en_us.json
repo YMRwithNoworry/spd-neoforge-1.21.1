@@ -153,6 +153,7 @@
   "entity.spd.grudge_remains_crawler": "Grudge Remains Crawler",
   "item.spd.grudge_remains_crawler_spawn_egg": "Grudge Remains Crawler Spawn Egg",
   "effect.spd.grudge_injection": "Grudge Injection",
+  "entity.spd.corpse_fragment": "Corpse Fragment",
   "entity.spd.grudge_flesh_chunk": "Grudge Flesh Chunk",
   "emi.category.spd.reaction_vessel": "Dark Erosion Reaction Vessel",
   "emi.spd.reaction_vessel.time": "Process time: %s s",

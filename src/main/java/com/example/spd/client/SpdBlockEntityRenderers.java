@@ -6,6 +6,7 @@ import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.BloodHandRenderer;
 import com.example.spd.client.renderer.BloodthirstSickleRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
+import com.example.spd.client.renderer.CorpseFragmentRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
 import com.example.spd.client.renderer.LiquidStorageTankRenderer;
@@ -96,6 +97,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishRenderer::new);
+        event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
         event.registerEntityRenderer(
                 Spd.GRUDGE_REMAINS_CRAWLER.get(),
