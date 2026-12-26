@@ -83,6 +83,7 @@ import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
 import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
+import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.SaltCavernsFeature;
 import com.example.spd.worldgen.SaltCaveRockFeature;
@@ -1118,6 +1119,7 @@ public final class Spd {
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             Regions.register(new SpdOverworldRegion());
+            Regions.register(new SaltCrystalRegion());
             SurfaceRuleManager.addSurfaceRules(
                     SurfaceRuleManager.RuleCategory.OVERWORLD,
                     MOD_ID,
