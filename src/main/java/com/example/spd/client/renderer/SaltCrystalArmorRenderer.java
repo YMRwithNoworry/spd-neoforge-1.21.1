@@ -3,6 +3,7 @@ package com.example.spd.client.renderer;
 import com.example.spd.Spd;
 import com.example.spd.item.SaltCrystalArmorItem;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
@@ -11,13 +12,23 @@ public final class SaltCrystalArmorRenderer extends GeoArmorRenderer<SaltCrystal
         super(new Model(piece));
     }
 
+    @Override
+    protected void applyBoneVisibilityBySlot(EquipmentSlot slot) {
+        super.applyBoneVisibilityBySlot(slot);
+        // GeckoLib 默认只显示护腿的两条腿，腰甲还需要跟随躯干。
+        if (slot == EquipmentSlot.LEGS && body != null) {
+            setBoneVisible(body, true);
+        }
+    }
+
     private static final class Model extends GeoModel<SaltCrystalArmorItem> {
-        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-                Spd.MOD_ID, "textures/models/armor/salt_crystal_armor.png");
         private final ResourceLocation geometry;
+        private final ResourceLocation texture;
 
         private Model(Piece piece) {
-            this.geometry = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "geo/" + piece.modelName);
+            this.geometry = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "geo/" + piece.modelName + ".geo.json");
+            this.texture = ResourceLocation.fromNamespaceAndPath(
+                    Spd.MOD_ID, "textures/models/armor/" + piece.modelName + ".png");
         }
 
         @Override
@@ -27,7 +38,7 @@ public final class SaltCrystalArmorRenderer extends GeoArmorRenderer<SaltCrystal
 
         @Override
         public ResourceLocation getTextureResource(SaltCrystalArmorItem item) {
-            return TEXTURE;
+            return texture;
         }
 
         @Override
@@ -37,10 +48,10 @@ public final class SaltCrystalArmorRenderer extends GeoArmorRenderer<SaltCrystal
     }
 
     public enum Piece {
-        HELMET("salt_crystal_helmet.geo.json"),
-        CHESTPLATE("salt_crystal_chestplate.geo.json"),
-        LEGGINGS("salt_crystal_leggings.geo.json"),
-        BOOTS("salt_crystal_boots.geo.json");
+        HELMET("salt_crystal_helmet"),
+        CHESTPLATE("salt_crystal_chestplate"),
+        LEGGINGS("salt_crystal_leggings"),
+        BOOTS("salt_crystal_boots");
 
         private final String modelName;
 
