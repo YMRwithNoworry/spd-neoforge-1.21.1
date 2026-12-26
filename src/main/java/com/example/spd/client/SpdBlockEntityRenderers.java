@@ -23,6 +23,7 @@ import com.example.spd.client.renderer.MoldZombieRenderer;
 import com.example.spd.client.renderer.NewbornCageRenderer;
 import com.example.spd.client.renderer.NewbornRenderer;
 import com.example.spd.client.renderer.BranchRenderer;
+import com.example.spd.client.renderer.RubyClusterRenderer;
 import com.example.spd.client.renderer.OriginRenderer;
 import com.example.spd.client.renderer.SaltCrystalArmorRenderer;
 import net.minecraft.client.model.HumanoidModel;
@@ -124,6 +125,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_BLACK_HOLE.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_SPEAR_PROJECTILE.get(), GrudgeRemainsSpearRenderer::new);
         event.registerEntityRenderer(Spd.BLOODTHIRST_SICKLE_PROJECTILE.get(), BloodthirstSickleRenderer::new);
+        event.registerBlockEntityRenderer(Spd.RUBY_CLUSTER_BE.get(), RubyClusterRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),
                 DarkErosionReactionVesselRenderer::new);

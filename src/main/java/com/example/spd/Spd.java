@@ -8,6 +8,7 @@ import com.example.spd.block.DarkErodedSeaCrystalBlock;
 import com.example.spd.block.DarkGoldSiltBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
 import com.example.spd.block.LiquidStorageTankBlock;
+import com.example.spd.block.RubyClusterBlock;
 import com.example.spd.block.LiquidPipeBlock;
 import com.example.spd.block.GrievetangleKelpBlock;
 import com.example.spd.block.GrievetangleKelpPlantBlock;
@@ -24,6 +25,7 @@ import com.example.spd.block.ResonanceNodeBlock;
 import com.example.spd.block.HateveinSeaPickleBlock;
 import com.example.spd.block.entity.DarkErosionReactionVesselBlockEntity;
 import com.example.spd.block.entity.LiquidStorageTankBlockEntity;
+import com.example.spd.block.entity.RubyClusterBlockEntity;
 import com.example.spd.block.entity.LiquidPipeBlockEntity;
 import com.example.spd.effect.BleedEffect;
 import com.example.spd.effect.BrainHerniaEffect;
@@ -82,6 +84,7 @@ import com.example.spd.infection.WorldInfectionData;
 import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
+import com.example.spd.worldgen.SaltCavernsFeature;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
 import com.example.spd.worldgen.GrievetangleKelpFeature;
 import com.example.spd.worldgen.GrievewraithNestFeature;
@@ -400,6 +403,12 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)));
     public static final DeferredItem<BlockItem> GRUDGE_SOIL_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_soil", GRUDGE_SOIL);
+    public static final DeferredBlock<RubyClusterBlock> RUBY_CLUSTER = BLOCKS.register(
+            "ruby_cluster", () -> new RubyClusterBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(1.5F).sound(SoundType.AMETHYST_CLUSTER)
+                    .noOcclusion().requiresCorrectToolForDrops().lightLevel(state -> 6)));
+    public static final DeferredItem<BlockItem> RUBY_CLUSTER_ITEM =
+            ITEMS.registerSimpleBlockItem("ruby_cluster", RUBY_CLUSTER);
     public static final DeferredBlock<Block> SALT_CRYSTAL_BLOCK = BLOCKS.register(
             "salt_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
@@ -944,6 +953,11 @@ public final class Spd {
             FEATURES.register("quicksilver_vent", () -> new QuicksilverVentFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SunkenGrievetempleFeature> SUNKEN_GRIEVETEMPLE_FEATURE =
             FEATURES.register("sunken_grievetemple", () -> new SunkenGrievetempleFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, SaltCavernsFeature> SALT_CAVERNS_FEATURE =
+            FEATURES.register("salt_caverns", () -> new SaltCavernsFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubyClusterBlockEntity>> RUBY_CLUSTER_BE =
+            BLOCK_ENTITY_TYPES.register("ruby_cluster",
+                    () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
             DARK_EROSION_REACTION_VESSEL_BE = BLOCK_ENTITY_TYPES.register(
                     "dark_erosion_reaction_vessel",
@@ -1010,6 +1024,7 @@ public final class Spd {
                         output.accept(GRUDGE_SOIL_ITEM);
                         output.accept(SALT_CRYSTAL);
                         output.accept(LIGHTNING_SALT_CRYSTAL);
+                        output.accept(RUBY_CLUSTER_ITEM);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);

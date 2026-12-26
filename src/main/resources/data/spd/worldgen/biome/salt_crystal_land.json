@@ -24,7 +24,7 @@
   "features": [
     [],
     ["minecraft:lake_lava_underground", "minecraft:lake_lava_surface"],
-    ["minecraft:amethyst_geode"],
+    ["spd:salt_caverns", "minecraft:amethyst_geode"],
     ["minecraft:monster_room", "minecraft:monster_room_deep"],
     [],
     [],

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "spd:ruby_cluster",
     "spd:bloodmarrow_coral_block",
     "spd:cyst",
     "spd:dark_eroded_liquid_gold_block",
