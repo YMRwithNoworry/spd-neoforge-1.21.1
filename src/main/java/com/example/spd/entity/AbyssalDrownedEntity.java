@@ -90,6 +90,12 @@ public final class AbyssalDrownedEntity extends Drowned implements GeoEntity {
         this.targetSelector.addGoal(4, new SpdPreyTargetGoal(this));
     }
 
+    // Select swimming navigation before checking the route of a new underwater reinforcement.
+    void prepareSwimNavigation() {
+        updateInWaterStateAndDoFluidPushing();
+        updateSwimming();
+    }
+
     @Override
     public boolean okTarget(LivingEntity target) {
         // 原版溺尸近战不打白天在陆地上的目标。保留对玩家的原版限制。
