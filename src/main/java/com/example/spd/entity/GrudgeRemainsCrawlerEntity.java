@@ -166,6 +166,11 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
     }
 
     @Override
+    public boolean isAlliedTo(Entity other) {
+        return NewbornSummons.isProtectedTarget(this, other) || super.isAlliedTo(other);
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FusionApproachGoal(this));
@@ -321,6 +326,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         survivor.moveTo(midpoint.x, midpoint.y, midpoint.z, survivor.getYRot(), 0.0F);
         survivor.fusionCooldown = FUSION_COOLDOWN_TICKS;
         consumed.fusionCooldown = FUSION_COOLDOWN_TICKS;
+        NewbornSummons.inheritAllegiance(consumed, survivor);
         survivor.setGestation(survivor.gestation + 1);
         server.sendParticles(
                 ParticleTypes.SCULK_SOUL,
@@ -408,6 +414,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             evolved.moveTo(x, origin.y, z, this.getYRot(), 0.0F);
             evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(spawnPos), MobSpawnType.TRIGGERED, null);
             if (server.noCollision(evolved)) {
+                NewbornSummons.inheritAllegiance(this, evolved);
                 if (server.addFreshEntity(evolved)) {
                     server.sendParticles(
                             ParticleTypes.SCULK_SOUL, origin.x, origin.y + 0.5D, origin.z,
@@ -482,6 +489,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                 LivingEntity.class,
                 sweptArea,
                 target -> target.getUUID().equals(this.pounceTargetId)
+                        && !isAlliedTo(target)
                         && SpdPrey.isForeignLivingEntity(target)
                         && (!(target instanceof Player player) || !player.isCreative()));
         if (hitTargets.isEmpty()) {
@@ -634,6 +642,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
         }
         private boolean isValidTarget(LivingEntity candidate) {
             return candidate != this.crawler
+                    && !this.crawler.isAlliedTo(candidate)
                     && SpdPrey.isForeignLivingEntity(candidate)
                     && (!(candidate instanceof Player player) || !player.isCreative());
         }
@@ -769,6 +778,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
                             && !other.isFusing()
                             && other.fusionPartner == null
                             && other.fusionCooldown == 0
+                            && NewbornSummons.canMerge(this.crawler, other)
                             && this.crawler.getUUID().compareTo(other.getUUID()) < 0);
             this.partner = partners.stream()
                     .min(java.util.Comparator.comparingDouble(this.crawler::distanceToSqr))

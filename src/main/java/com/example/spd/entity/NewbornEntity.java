@@ -433,7 +433,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
-        if (isCompanion() && companionOwner != null && companionOwner.equals(other.getUUID())) {
+        if (isCompanion() && NewbornSummons.isProtectedTarget(this, other)) {
             return true;
         }
         return super.isAlliedTo(other);

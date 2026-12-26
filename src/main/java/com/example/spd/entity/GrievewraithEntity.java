@@ -178,6 +178,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     @Override
+    public boolean isAlliedTo(Entity other) {
+        return NewbornSummons.isProtectedTarget(this, other) || super.isAlliedTo(other);
+    }
+
+    @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new FrenziedHuntGoal(this));
@@ -186,7 +191,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     }
 
     private boolean isHuntTarget(LivingEntity target) {
-        return target instanceof Player player ? DreamerCombat.isAttackable(player, level())
+        return target instanceof Player player ? !isAlliedTo(player) && DreamerCombat.isAttackable(player, level())
                 : SpdPrey.isValidPrey(target) && target.level() == level();
     }
 
@@ -216,7 +221,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         }
         if (!(target instanceof Player) && (tickCount == 1 || (tickCount + getId()) % 10 == 0)) {
             Player playerTarget = level().getNearestPlayer(getX(), getY(), getZ(), getAttributeValue(Attributes.FOLLOW_RANGE),
-                    entity -> entity instanceof Player player && DreamerCombat.isAttackable(player, level()));
+                    entity -> entity instanceof Player player && isHuntTarget(player));
             if (playerTarget != null) {
                 setTarget(playerTarget);
                 target = getTarget();

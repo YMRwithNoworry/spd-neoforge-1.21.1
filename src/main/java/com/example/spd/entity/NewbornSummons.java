@@ -4,6 +4,8 @@ import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** Tracks one wave of temporary allies and the damage it takes for Newborn. */
 @EventBusSubscriber(modid = Spd.MOD_ID)
@@ -211,13 +214,16 @@ public final class NewbornSummons {
         }
     }
 
+    // 在灵消耗自身挡伤、施加怨恨效果之前取消友伤。
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void preventFriendlyDamage(LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof Mob attacker && isProtectedTarget(attacker, event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onNewbornDamage(LivingDamageEvent.Pre event) {
-        if (event.getSource().getEntity() instanceof Mob attacker
-                && isProtectedTarget(attacker, event.getEntity())) {
-            event.setNewDamage(0.0F);
-            return;
-        }
         if (!(event.getEntity() instanceof NewbornEntity newborn) || !(newborn.level() instanceof ServerLevel level)
                 || event.getSource().is(DamageTypes.GENERIC_KILL) || event.getNewDamage() <= 0) {
             return;
@@ -291,12 +297,31 @@ public final class NewbornSummons {
         return "nb" + owner.getStringUUID().replace("-", "").substring(0, 14);
     }
 
-    private static boolean isProtectedTarget(Mob mob, LivingEntity target) {
-        if (target == null || !mob.getPersistentData().hasUUID(OWNER)) {
-            return false;
-        }
+    @Nullable
+    private static UUID protectedPlayer(Mob mob) {
+        if (mob instanceof NewbornEntity newborn && newborn.isCompanion()) return newborn.companionOwnerId();
         var data = mob.getPersistentData();
-        return target.getUUID().equals(data.getUUID(OWNER))
-                || (data.hasUUID(PROTECTED_PLAYER) && target.getUUID().equals(data.getUUID(PROTECTED_PLAYER)));
+        return data.hasUUID(PROTECTED_PLAYER) ? data.getUUID(PROTECTED_PLAYER) : null;
+    }
+
+    // 只继承玩家归属。OWNER 是限时召唤波次的标记，复制它会导致转化生物读档时消失。
+    static void inheritAllegiance(Mob source, Mob converted) {
+        UUID player = protectedPlayer(source);
+        if (player != null) converted.getPersistentData().putUUID(PROTECTED_PLAYER, player);
+    }
+
+    static boolean canMerge(Mob first, Mob second) {
+        UUID a = protectedPlayer(first);
+        UUID b = protectedPlayer(second);
+        return a == null || b == null || a.equals(b);
+    }
+
+    static boolean isProtectedTarget(Mob mob, Entity target) {
+        if (target == null) return false;
+        var data = mob.getPersistentData();
+        if (data.hasUUID(OWNER) && target.getUUID().equals(data.getUUID(OWNER))) return true;
+        UUID player = protectedPlayer(mob);
+        return player != null && (player.equals(target.getUUID())
+                || target instanceof Mob other && player.equals(protectedPlayer(other)));
     }
 }

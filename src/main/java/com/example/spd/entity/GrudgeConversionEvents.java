@@ -44,17 +44,17 @@ public final class GrudgeConversionEvents {
             return;
         }
         Entity killer = event.getSource().getEntity();
-        if (killer == victim || !(killer instanceof Mob) || !SpdPrey.isSpdEntity(killer)) {
+        if (killer == victim || !(killer instanceof Mob source) || !SpdPrey.isSpdEntity(killer)) {
             return;
         }
-        convert(victim);
+        convert(victim, source);
     }
 
     /**
      * 按被害者最大生命值结算孕育能量。每 5 点生命值提供 1 点能量，3 点能量生成一个高级个体，
      * 剩余能量保留给一只新的爬噬者。
      */
-    private static void convert(LivingEntity victim) {
+    private static void convert(LivingEntity victim, Mob source) {
         if (!(victim.level() instanceof ServerLevel level)) {
             return;
         }
@@ -72,7 +72,7 @@ public final class GrudgeConversionEvents {
         int spawned = 0;
         while (advancedWanted > 0 && spawned < available) {
             Mob evolved = GrudgeRemainsCrawlerEntity.createRandomEvolutionMob(level);
-            if (evolved == null || !addConverted(level, evolved, victim, true)) {
+            if (evolved == null || !addConverted(level, evolved, victim, source, true)) {
                 break;
             }
             advancedWanted--;
@@ -85,7 +85,7 @@ public final class GrudgeConversionEvents {
                     GrudgeRemainsCrawlerEntity.MAX_GESTATION - 1,
                     Math.max(0L, remainingPoints));
             GrudgeRemainsCrawlerEntity crawler = createCrawler(level, victim, gestation);
-            if (crawler != null && addConverted(level, crawler, victim, false)) {
+            if (crawler != null && addConverted(level, crawler, victim, source, false)) {
                 spawned++;
             }
         }
@@ -119,7 +119,7 @@ public final class GrudgeConversionEvents {
 
     /** 将一个转化产物放到尸体位置并加入世界。 */
     private static boolean addConverted(
-            ServerLevel level, Mob converted, LivingEntity victim, boolean finalizeSpawn) {
+            ServerLevel level, Mob converted, LivingEntity victim, Mob source, boolean finalizeSpawn) {
         converted.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.getYRot(), 0.0F);
         converted.setYHeadRot(victim.getYRot());
         if (finalizeSpawn) {
@@ -129,6 +129,7 @@ public final class GrudgeConversionEvents {
                     MobSpawnType.TRIGGERED,
                     null);
         }
+        NewbornSummons.inheritAllegiance(source, converted);
         converted.addTag(CONVERTED_TAG);
         if (level.addFreshEntity(converted)) {
             return true;

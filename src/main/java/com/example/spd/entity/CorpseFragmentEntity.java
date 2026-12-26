@@ -35,7 +35,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class CorpseFragmentEntity extends Entity {
-    private static final int DECAY_TICKS = 100;
+    private static final int DECAY_TICKS = 60 * 20;
+    private static final float DROP_CHANCE = .80F;
     private static final EntityDataAccessor<String> SOURCE =
             SynchedEntityData.defineId(CorpseFragmentEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> PART =
@@ -184,7 +185,7 @@ public final class CorpseFragmentEntity extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (player.isSpectator() || isRemoved()) return InteractionResult.PASS;
         if (level() instanceof ServerLevel level) {
-            if (!reward.isEmpty() && random.nextFloat() < .30F) spawnAtLocation(reward);
+            if (!reward.isEmpty() && random.nextFloat() < DROP_CHANCE) spawnAtLocation(reward);
             burst(level, position(), 6);
             playSound(SoundEvents.SLIME_BLOCK_BREAK, .55F, 1.3F);
             discard();

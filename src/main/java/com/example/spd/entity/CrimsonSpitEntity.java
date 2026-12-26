@@ -51,6 +51,7 @@ public final class CrimsonSpitEntity extends ThrowableItemProjectile {
         }
 
         Entity entity = result.getEntity();
+        if (getOwner() instanceof CrimsonRipperEntity ripper && ripper.isAlliedTo(entity)) return;
         entity.hurt(this.damageSources().thrown(this, this.getOwner()), DAMAGE);
 
         if (entity instanceof LivingEntity living) {

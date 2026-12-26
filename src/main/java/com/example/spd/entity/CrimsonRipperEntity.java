@@ -71,6 +71,11 @@ public final class CrimsonRipperEntity extends Monster implements GeoEntity, Ran
     }
 
     @Override
+    public boolean isAlliedTo(Entity other) {
+        return NewbornSummons.isProtectedTarget(this, other) || super.isAlliedTo(other);
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
         // 优先远距离喷吐；目标靠近到 MELEE_RANGE 内时这个目标自行退出，让位给近战。

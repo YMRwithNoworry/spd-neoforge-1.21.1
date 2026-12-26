@@ -42,7 +42,7 @@ public final class InfectedReinforcements {
         var candidates = new ArrayList<>(level.getEntitiesOfClass(Mob.class,
                 dreamer.getBoundingBox().inflate(RECRUITMENT_RANGE, 8, RECRUITMENT_RANGE),
                 mob -> mob != dreamer && isRecruitable(mob)
-                        && mob.getPersistentData().getLong(AID_UNTIL) <= now));
+                        && !mob.isAlliedTo(target) && mob.getPersistentData().getLong(AID_UNTIL) <= now));
         // 洗牌由世界随机源驱动，避免每次都只号令同一种生物。
         for (int index = candidates.size() - 1; index > 0; index--) Collections.swap(candidates, index, level.random.nextInt(index + 1));
         int recruited = 0;
@@ -100,7 +100,7 @@ public final class InfectedReinforcements {
     }
 
     public static boolean isAssignedTo(Mob ally, Player player) {
-        return ally.getPersistentData().hasUUID(AID_TARGET)
+        return !ally.isAlliedTo(player) && ally.getPersistentData().hasUUID(AID_TARGET)
                 && ally.getPersistentData().getUUID(AID_TARGET).equals(player.getUUID())
                 && ally.getPersistentData().getLong(AID_UNTIL) > ally.level().getGameTime();
     }
