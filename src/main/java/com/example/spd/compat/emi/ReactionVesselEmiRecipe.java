@@ -6,7 +6,6 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 怨蚀反应釜的一条加工配方，供 EMI 展示。
@@ -27,22 +25,23 @@ import org.jetbrains.annotations.Nullable;
  * {@link DarkErosionReactionVesselBlockEntity#DIAMOND_CHANCE}、
  * {@link DarkErosionReactionVesselBlockEntity#NETHERITE_CHANCE}、
  * {@link DarkErosionReactionVesselBlockEntity#THORNS_PER_CONDENSATE}、
+ * {@link DarkErosionReactionVesselBlockEntity#SALT_PER_LIGHTNING_CRYSTAL}、
  * {@link DarkErosionReactionVesselBlockEntity#commonByproducts()}、
  * {@link DarkErosionReactionVesselBlockEntity#vanillaRawOres()}）映射成 EMI 配方，
  * 避免出现第二份会漂移的硬编码。</p>
  *
- * <p>布局是「输入格 → 箭头 → 产出格网格」+ 下方若干行说明文字，用 4 列的网格排版，并在每个产出格上
- * 标注它自己的概率与数量。<b>反应釜的每条配方都会附赠副产物</b>，所以普通配方是"1 个主产物 + 13 种
- * 可能的副产物"（2 种稀有 + 11 种常见），黯金沉泥那条则整条都是副产物。</p>
+ * <p>上方展示原料、煤炭、必定产出和耗时，下方单列随机副产物及其概率。
+ * 黯金沉泥没有必定产出。</p>
  */
 public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
     private static final int PAD = 5;
     private static final int SLOT = 18;
+    private static final int LARGE_SLOT = 26;
     private static final int GAP = 2;
     private static final int ARROW_WIDTH = 24;
     private static final int ARROW_HEIGHT = 17;
-    private static final int OUTPUTS_PER_ROW = 4;
+    private static final int OUTPUTS_PER_ROW = 7;
     private static final int LINE_HEIGHT = 10;
 
     /** EMI 的填充箭头按毫秒计时，而加工时间以 tick 计（对齐 EMI 自带熔炉配方的写法）。 */
@@ -52,13 +51,13 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
     private final EmiRecipeCategory category;
     private final EmiIngredient input;
     private final List<EmiStack> outputs;
-    private final List<Component> notes;
+    private final boolean hasMainOutput;
 
     /**
      * 与 {@link #outputs} 一一对应的产出格提示（例如该种副产物的概率与数量）。
      *
      * <p>黯金沉泥的产出分三档概率（钻石 5% / 下界合金锭 1% / 常见每种约 6.7%），所以提示必须
-     * 逐格给，不能再像以前那样整条配方共用一条。空列表表示不挂提示。</p>
+     * 逐格给，不能再像以前那样整条配方共用一条。</p>
      */
     private final List<Component> outputTooltips;
 
@@ -67,13 +66,13 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
             EmiRecipeCategory category,
             EmiIngredient input,
             List<EmiStack> outputs,
-            List<Component> notes,
+            boolean hasMainOutput,
             List<Component> outputTooltips) {
         this.id = id;
         this.category = category;
         this.input = input;
         this.outputs = List.copyOf(outputs);
-        this.notes = List.copyOf(notes);
+        this.hasMainOutput = hasMainOutput;
         this.outputTooltips = List.copyOf(outputTooltips);
     }
 
@@ -135,14 +134,8 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
         outputTooltips.add(Component.translatable("emi.spd.reaction_vessel.main_output"));
         appendByproducts(outputs, outputTooltips);
 
-        List<Component> notes = new ArrayList<>();
-        notes.add(Component.translatable(
-                "emi.spd.reaction_vessel.bonus_chance",
-                percent(DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE)));
-        notes.addAll(commonNotes());
-
         return new ReactionVesselEmiRecipe(
-                id(slug), category, EmiStack.of(input, inputCount), outputs, notes, outputTooltips);
+                id(slug), category, EmiStack.of(input, inputCount), outputs, true, outputTooltips);
     }
 
     /**
@@ -157,18 +150,12 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
         List<Component> outputTooltips = new ArrayList<>();
         appendByproducts(outputs, outputTooltips);
 
-        List<Component> notes = new ArrayList<>();
-        notes.add(Component.translatable(
-                "emi.spd.reaction_vessel.chance", percent(DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE)));
-        notes.add(Component.translatable("emi.spd.reaction_vessel.nothing"));
-        notes.addAll(commonNotes());
-
         return new ReactionVesselEmiRecipe(
                 id("dark_gold_silt"),
                 category,
                 EmiStack.of(Spd.DARK_GOLD_SILT_ITEM.get()),
                 outputs,
-                notes,
+                false,
                 outputTooltips);
     }
 
@@ -197,14 +184,6 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
             List<EmiStack> outputs, List<Component> tooltips, Item item, float chance) {
         outputs.add(EmiStack.of(item));
         tooltips.add(Component.translatable("emi.spd.reaction_vessel.rare", percent(chance)));
-    }
-
-    private static List<Component> commonNotes() {
-        return List.of(
-                Component.translatable(
-                        "emi.spd.reaction_vessel.time",
-                        DarkErosionReactionVesselBlockEntity.PROCESS_TIME / 20),
-                Component.translatable("emi.spd.reaction_vessel.fuel"));
     }
 
     private static ResourceLocation id(String slug) {
@@ -254,53 +233,50 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayWidth() {
-        int columns = Math.min(this.outputs.size(), OUTPUTS_PER_ROW);
-        return PAD + SLOT + GAP + ARROW_WIDTH + GAP + gridWidth(columns) + PAD;
+        return PAD * 2 + gridWidth(OUTPUTS_PER_ROW);
     }
 
     @Override
     public int getDisplayHeight() {
-        return PAD + contentHeight() + notesHeight() + PAD;
+        int count = outputs.size() - (hasMainOutput ? 1 : 0);
+        int rows = (count + OUTPUTS_PER_ROW - 1) / OUTPUTS_PER_ROW;
+        return byproductY() + gridHeight(rows) + PAD;
+    }
+
+    private int byproductY() {
+        return PAD + gridHeight(2) + GAP + LINE_HEIGHT + GAP;
     }
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
-        int contentHeight = contentHeight();
-        // 输入格与箭头在内容区里垂直居中。
-        widgets.addSlot(this.input, PAD, PAD + (contentHeight - SLOT) / 2);
-
         int arrowX = PAD + SLOT + GAP;
-        widgets.addFillingArrow(
-                arrowX,
-                PAD + (contentHeight - ARROW_HEIGHT) / 2,
+        int centerY = PAD + gridHeight(2) / 2;
+        widgets.addSlot(input, PAD, PAD);
+        widgets.addSlot(EmiStack.of(Items.COAL), PAD, PAD + SLOT + GAP).catalyst(true)
+                .appendTooltip(Component.translatable("emi.spd.reaction_vessel.fuel"));
+        widgets.addFillingArrow(arrowX, centerY - ARROW_HEIGHT / 2,
                 DarkErosionReactionVesselBlockEntity.PROCESS_TIME * MILLIS_PER_TICK);
 
-        int outputsX = arrowX + ARROW_WIDTH + GAP;
-        for (int i = 0; i < this.outputs.size(); i++) {
-            int column = i % OUTPUTS_PER_ROW;
-            int row = i / OUTPUTS_PER_ROW;
-            SlotWidget slot = widgets.addSlot(
-                    this.outputs.get(i), outputsX + column * (SLOT + GAP), PAD + row * (SLOT + GAP));
-            if (i < this.outputTooltips.size()) {
-                slot.appendTooltip(this.outputTooltips.get(i));
-            }
+        // 主产物独占箭头右侧的大格，避免被误认为随机副产物之一。
+        int resultX = arrowX + ARROW_WIDTH + GAP;
+        if (hasMainOutput) {
+            widgets.addSlot(outputs.getFirst(), resultX, centerY - LARGE_SLOT / 2).large(true)
+                    .recipeContext(this).appendTooltip(outputTooltips.getFirst());
         }
+        int timeX = hasMainOutput ? resultX + LARGE_SLOT + GAP : resultX;
+        widgets.addText(Component.translatable("emi.spd.reaction_vessel.duration",
+                DarkErosionReactionVesselBlockEntity.PROCESS_TIME / 20), timeX, centerY - 5, 0xFF404040, false);
 
-        int noteY = PAD + contentHeight + GAP;
-        int noteWidth = getDisplayWidth() - PAD * 2;
-        for (Component note : this.notes) {
-            widgets.addText(note, PAD, noteY, noteWidth, false);
-            noteY += LINE_HEIGHT;
+        String label = hasMainOutput ? "emi.spd.reaction_vessel.bonus_roll" : "emi.spd.reaction_vessel.only_roll";
+        widgets.addText(Component.translatable(label, percent(DarkErosionReactionVesselBlockEntity.BYPRODUCT_CHANCE)),
+                PAD, byproductY() - LINE_HEIGHT - GAP, 0xFF404040, false);
+        int first = hasMainOutput ? 1 : 0;
+        for (int i = first; i < outputs.size(); i++) {
+            int column = (i - first) % OUTPUTS_PER_ROW;
+            int row = (i - first) / OUTPUTS_PER_ROW;
+            widgets.addSlot(outputs.get(i), PAD + column * (SLOT + GAP), byproductY() + row * (SLOT + GAP))
+                    .recipeContext(this).appendTooltip(outputTooltips.get(i));
         }
-    }
-
-    private int contentHeight() {
-        int rows = (this.outputs.size() + OUTPUTS_PER_ROW - 1) / OUTPUTS_PER_ROW;
-        return Math.max(SLOT, Math.max(ARROW_HEIGHT, gridHeight(rows)));
-    }
-
-    private int notesHeight() {
-        return this.notes.isEmpty() ? 0 : GAP + this.notes.size() * LINE_HEIGHT;
     }
 
     private static int gridWidth(int cells) {
