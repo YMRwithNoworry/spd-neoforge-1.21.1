@@ -62,7 +62,7 @@
     [],
     ["minecraft:spring_water", "minecraft:spring_lava"],
     ["minecraft:glow_lichen"],
-    []
+    ["spd:salt_cave_rock"]
   ],
   "has_precipitation": false,
   "spawn_costs": {},

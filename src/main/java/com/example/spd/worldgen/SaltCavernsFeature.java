@@ -62,16 +62,11 @@ public final class SaltCavernsFeature extends Feature<NoneFeatureConfiguration> 
                     pos.set(x, y, z);
                     BlockState state = level.getBlockState(pos);
                     if ((!state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) && !state.is(Spd.SALT_CRYSTAL_BLOCK.get()))
-                            || !state.getFluidState().isEmpty() || state.hasBlockEntity()
+                            || SaltCaveRockFeature.isMineral(state) || !state.getFluidState().isEmpty() || state.hasBlockEntity()
                             || !level.getBiome(pos).is(SpdBiomes.SALT_CRYSTAL_LAND)
                             || touchesFluid(level, pos, adjacent)) continue;
                     level.setBlock(pos, Blocks.CAVE_AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     changed = true;
-                }
-                // Outcrops follow the floor contours rather than the chunk boundaries.
-                if (rough + bend * 0.45 > 0.1) {
-                    if (span > 0 && low <= high && low <= roof) saltLedge(level, pos.set(x, low - 1, z));
-                    if (cut > 0 && trench <= ridge && trench <= roof) saltLedge(level, pos.set(x, trench - 1, z));
                 }
                 // Also decorate pre-existing caves where they meet the new passages.
                 if (context.random().nextInt(56) == 0) {
@@ -87,13 +82,6 @@ public final class SaltCavernsFeature extends Feature<NoneFeatureConfiguration> 
             if (!level.getFluidState(adjacent.setWithOffset(pos, direction)).isEmpty()) return true;
         }
         return false;
-    }
-
-    private static void saltLedge(WorldGenLevel level, BlockPos pos) {
-        if (level.getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD)
-                && level.getBlockState(pos.above()).isAir() && level.getBiome(pos).is(SpdBiomes.SALT_CRYSTAL_LAND)) {
-            level.setBlock(pos, Spd.SALT_CRYSTAL_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
     }
 
     private static double arch(double distance) {

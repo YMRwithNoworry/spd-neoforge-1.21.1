@@ -85,6 +85,7 @@ import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.SaltCavernsFeature;
+import com.example.spd.worldgen.SaltCaveRockFeature;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
 import com.example.spd.worldgen.GrievetangleKelpFeature;
 import com.example.spd.worldgen.GrievewraithNestFeature;
@@ -955,6 +956,8 @@ public final class Spd {
             FEATURES.register("sunken_grievetemple", () -> new SunkenGrievetempleFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SaltCavernsFeature> SALT_CAVERNS_FEATURE =
             FEATURES.register("salt_caverns", () -> new SaltCavernsFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, SaltCaveRockFeature> SALT_CAVE_ROCK_FEATURE =
+            FEATURES.register("salt_cave_rock", () -> new SaltCaveRockFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubyClusterBlockEntity>> RUBY_CLUSTER_BE =
             BLOCK_ENTITY_TYPES.register("ruby_cluster",
                     () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get()).build(null));
