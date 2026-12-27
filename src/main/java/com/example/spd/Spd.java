@@ -59,6 +59,7 @@ import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
+import com.example.spd.entity.SoldierEntity;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeRemainsSpearEntity;
 import com.example.spd.entity.BloodthirstSickleEntity;
@@ -737,6 +738,12 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> SPIRIT_SPAWN_EGG = ITEMS.register(
             "spirit_spawn_egg",
             () -> new DeferredSpawnEggItem(SPIRIT, 0x201923, 0x53FF99, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<SoldierEntity>> SOLDIER = ENTITY_TYPES.register(
+            "soldier", () -> EntityType.Builder.of(SoldierEntity::new, MobCategory.MONSTER)
+                    .sized(.72F, 2F).eyeHeight(1.72F).clientTrackingRange(10).updateInterval(2).build("soldier"));
+    public static final DeferredItem<DeferredSpawnEggItem> SOLDIER_SPAWN_EGG = ITEMS.register(
+            "soldier_spawn_egg",
+            () -> new DeferredSpawnEggItem(SOLDIER, 0x181922, 0xAC242C, new Item.Properties()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeRemainsCrawlerEntity>>
             GRUDGE_REMAINS_CRAWLER = ENTITY_TYPES.register(
@@ -1166,6 +1173,7 @@ public final class Spd {
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(SPIRIT_SPAWN_EGG);
+                        output.accept(SOLDIER_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
@@ -1242,6 +1250,7 @@ public final class Spd {
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
         event.put(SPIRIT.get(), SpiritEntity.createAttributes().build());
+        event.put(SOLDIER.get(), SoldierEntity.createAttributes().build());
         event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
         event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());

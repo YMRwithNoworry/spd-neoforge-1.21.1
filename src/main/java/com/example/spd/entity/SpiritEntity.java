@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -43,6 +44,8 @@ public final class SpiritEntity extends Mob implements GeoEntity {
     private UUID companion;
     private int watchTicks;
     private int dashTicks;
+    private UUID assaultTarget;
+    private int approachTicks;
 
     public SpiritEntity(EntityType<? extends SpiritEntity> type, Level level) {
         super(type, level);
@@ -90,6 +93,7 @@ public final class SpiritEntity extends Mob implements GeoEntity {
             return;
         }
         if (isNoAi()) return;
+        if (assaultTarget != null && assault(server)) return;
 
         Player player = companion == null ? null : server.getPlayerByUUID(companion);
         if (player == null || !player.isAlive() || player.isSpectator() || distanceToSqr(player) > 32 * 32) {
@@ -131,6 +135,51 @@ public final class SpiritEntity extends Mob implements GeoEntity {
             Vec3 delta = player.getEyePosition().add(offset).subtract(position());
             setDeltaMovement(delta.scale(Math.min(.25, .65 / Math.max(.01, delta.length()))));
         }
+    }
+
+    void assault(SoldierEntity soldier, int delay) {
+        assaultTarget = soldier.getUUID();
+        setTarget(soldier);
+        approachTicks = delay;
+        entityData.set(WATCHING, true);
+    }
+
+    // 只有竞技场突袭的灵会追兵。普通灵仍然跟随并保护玩家。
+    private boolean assault(ServerLevel server) {
+        SoldierEntity soldier = getTarget() instanceof SoldierEntity current && current.isAlive() ? current
+                : server.getEntity(assaultTarget) instanceof SoldierEntity saved && saved.isAlive() ? saved : null;
+        if (soldier == null || distanceToSqr(soldier) > 40 * 40) {
+            soldier = server.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(24), SoldierEntity::isAlive)
+                    .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            if (soldier == null) {
+                assaultTarget = null;
+                setTarget(null);
+                setDeltaMovement(Vec3.ZERO);
+                return false;
+            }
+        }
+        if (getTarget() != soldier) setTarget(soldier);
+        assaultTarget = soldier.getUUID();
+        entityData.set(WATCHING, true);
+        lookAt(soldier, 90, 60);
+        setYBodyRot(getYRot());
+        Vec3 delta = soldier.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
+        if (approachTicks > 0) {
+            approachTicks--;
+            Vec3 orbit = new Vec3(-delta.z, 0, delta.x).normalize().scale(.13);
+            setDeltaMovement(orbit.add(0, .04 * Math.sin(tickCount * .18), 0));
+            if (approachTicks == 0) playSound(SoundEvents.TRIDENT_THROW.value(), .8F, 1.3F);
+        } else if (delta.lengthSqr() <= .9) {
+            if (soldier.hurt(damageSources().mobAttack(this), 20F)) {
+                server.sendParticles(JADE, getX(), getY(.5), getZ(), 32, .34, .45, .34, .1);
+                playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 1, .7F);
+                discard();
+            } else setDeltaMovement(Vec3.ZERO);
+        } else {
+            setDeltaMovement(delta.normalize().scale(hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? .612 : .72));
+            server.sendParticles(JADE, getX(), getY(.5), getZ(), 4, .09, .09, .09, .02);
+        }
+        return true;
     }
 
     private void hover() {
@@ -184,6 +233,8 @@ public final class SpiritEntity extends Mob implements GeoEntity {
         super.addAdditionalSaveData(tag);
         if (companion != null) tag.putUUID("Companion", companion);
         tag.putInt("DashTicks", dashTicks);
+        if (assaultTarget != null) tag.putUUID("AssaultTarget", assaultTarget);
+        tag.putInt("ApproachTicks", approachTicks);
     }
 
     @Override
@@ -191,6 +242,8 @@ public final class SpiritEntity extends Mob implements GeoEntity {
         super.readAdditionalSaveData(tag);
         companion = tag.hasUUID("Companion") ? tag.getUUID("Companion") : null;
         dashTicks = tag.getInt("DashTicks");
+        assaultTarget = tag.hasUUID("AssaultTarget") ? tag.getUUID("AssaultTarget") : null;
+        approachTicks = tag.getInt("ApproachTicks");
     }
 
     @Override

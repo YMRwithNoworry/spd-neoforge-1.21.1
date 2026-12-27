@@ -172,6 +172,8 @@
   "block.spd.dark_gold_silt": "Dark Gold Silt",
   "block.spd.hatevein_sea_pickle": "Hatevein Sea-Pickle",
   "entity.spd.spirit": "Spirit",
+  "entity.spd.soldier": "Soldier",
+  "item.spd.soldier_spawn_egg": "Soldier Spawn Egg",
   "item.spd.spirit_spawn_egg": "Spirit Spawn Egg",
   "entity.spd.grudge_remains_crawler": "Grudge Remains Crawler",
   "item.spd.grudge_remains_crawler_spawn_egg": "Grudge Remains Crawler Spawn Egg",

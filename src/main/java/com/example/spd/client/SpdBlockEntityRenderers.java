@@ -16,6 +16,7 @@ import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeFlameTornadoRenderer;
 import com.example.spd.client.renderer.SpiritRenderer;
+import com.example.spd.client.renderer.SoldierRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsSpearRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
@@ -108,6 +109,7 @@ public final class SpdBlockEntityRenderers {
                 AbyssalErodedSilverfishRenderer::new);
         event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
+        event.registerEntityRenderer(Spd.SOLDIER.get(), SoldierRenderer::new);
         event.registerEntityRenderer(
                 Spd.GRUDGE_REMAINS_CRAWLER.get(),
                 GrudgeRemainsCrawlerRenderer::new);
