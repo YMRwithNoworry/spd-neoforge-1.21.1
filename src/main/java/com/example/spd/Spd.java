@@ -87,6 +87,10 @@ import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.CystHighlandsFeature;
+import com.example.spd.worldgen.RuinedArenaStructure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import com.example.spd.worldgen.SaltCavernsFeature;
 import com.example.spd.worldgen.SaltCaveRockFeature;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
@@ -183,6 +187,18 @@ public final class Spd {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, MOD_ID);
+    private static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
+            DeferredRegister.create(Registries.STRUCTURE_TYPE, MOD_ID);
+    private static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES =
+            DeferredRegister.create(Registries.STRUCTURE_PIECE, MOD_ID);
+    private static final DeferredRegister<StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
+            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MOD_ID);
+    public static final DeferredHolder<StructureType<?>, StructureType<RuinedArenaStructure>> RUINED_ARENA =
+            STRUCTURE_TYPES.register("ruined_arena", () -> () -> RuinedArenaStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> RUINED_ARENA_PIECE =
+            STRUCTURE_PIECES.register("ruined_arena", () -> RuinedArenaStructure.PIECE_TYPE);
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<RuinedArenaStructure.Placement>> BASIN_PLACEMENT =
+            STRUCTURE_PLACEMENTS.register("basin", () -> () -> RuinedArenaStructure.Placement.CODEC);
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, MOD_ID);
 
@@ -1191,6 +1207,9 @@ public final class Spd {
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         FEATURES.register(modEventBus);
+        STRUCTURE_TYPES.register(modEventBus);
+        STRUCTURE_PIECES.register(modEventBus);
+        STRUCTURE_PLACEMENTS.register(modEventBus);
         SpdSounds.register(modEventBus);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerEntityAttributes);

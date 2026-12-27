@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -16,7 +18,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /** 孕怨之地的断崖和山间平地。只修改当前区块，所有高度按世界坐标计算。 */
 public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration> {
-    private static final int CELL = 512;
+    static final int CELL = 512;
 
     public CystHighlandsFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -38,10 +40,8 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
         int z0 = context.origin().getZ();
         BlockPos center = basinCenter(level.getSeed(), x0, z0);
         boolean basin = Math.abs(x0 + 8 - center.getX()) < 184 && Math.abs(z0 + 8 - center.getZ()) < 184
-                && hasRoom(context, center);
-        boolean withinArena = basin && Math.abs(x0 + 8 - center.getX()) <= 67
-                && Math.abs(z0 + 8 - center.getZ()) <= 67;
-        RuinedArena arena = withinArena ? new RuinedArena(level, center) : null;
+                && hasRoom(context.chunkGenerator().getBiomeSource(),
+                        level.getLevel().getChunkSource().randomState().sampler(), center);
         RandomSource random = RandomSource.create(level.getSeed() ^ 0x43A791DEL);
         SimplexNoise ridge = new SimplexNoise(random);
         SimplexNoise fault = new SimplexNoise(random);
@@ -89,16 +89,13 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
                         changed = true;
                     }
                 }
-                if (arena != null) arena.build(x, z);
             }
         }
         return changed;
     }
 
     // 直接采样群系源，避开群系交界，无需加载远处区块。
-    private static boolean hasRoom(FeaturePlaceContext<NoneFeatureConfiguration> context, BlockPos center) {
-        var source = context.chunkGenerator().getBiomeSource();
-        var sampler = context.level().getLevel().getChunkSource().randomState().sampler();
+    static boolean hasRoom(BiomeSource source, Climate.Sampler sampler, BlockPos center) {
         for (int dx = -144; dx <= 144; dx += 48) {
             for (int dz = -144; dz <= 144; dz += 48) {
                 if (!source.getNoiseBiome((center.getX() + dx) >> 2, 24, (center.getZ() + dz) >> 2, sampler)

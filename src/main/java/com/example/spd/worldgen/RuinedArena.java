@@ -16,8 +16,9 @@ final class RuinedArena {
     private static final Block MOSS = Spd.MOSS_ORE.get();
     private static final Block OLIVE = Spd.OLIVE_FRACTURE.get();
     private static final Block FRACTURED = Spd.VERDANT_FRACTURE.get();
-    private static final int FOUNDATION = -3;
-    private static final int HEIGHT = 52;
+    static final int FOUNDATION = -3;
+    static final int HEIGHT = 52;
+    static final int RADIUS = 59;
 
     private final Block[] column = new Block[HEIGHT - FOUNDATION];
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -36,7 +37,7 @@ final class RuinedArena {
         double radius = Math.hypot(x, z);
         boolean stand = ax <= 32 && z <= -31 && z >= -59;
         boolean gate = ax <= 15 && z >= 46 && z <= 59;
-        if (radius > 59 && !stand && !gate) return;
+        if (radius > RADIUS && !stand && !gate) return;
 
         java.util.Arrays.fill(column, null);
         double angle = Math.atan2(z, x);

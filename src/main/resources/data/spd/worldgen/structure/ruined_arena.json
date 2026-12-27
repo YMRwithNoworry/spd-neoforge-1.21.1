@@ -1,0 +1,7 @@
+{
+  "type": "spd:ruined_arena",
+  "biomes": "spd:cyst_highlands",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,11 @@
+{
+  "structures": [
+    {
+      "structure": "spd:ruined_arena",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "spd:basin"
+  }
+}
