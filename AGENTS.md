@@ -10,6 +10,7 @@
 - 可选依赖：**Ageratum**（手册框架，两端都装）—— 装了就能用 `spd:guidebook` 翻开《怨念纪要》，没装照常运行。
 - JDK：`D:\MC\jdk\jdk-21.0.2`（Java 21）。Gradle 用项目自带的 `gradlew.bat`。
 - 构建：`JAVA_HOME=D:/MC/jdk/jdk-21.0.2 ./gradlew.bat build`
+- 每次构建新版本都将最终模组 JAR 放在项目根目录的 `build/libs/`，包括从隔离目录构建的版本。交付前核对该目录中的 JAR。
 - 运行：`./gradlew.bat runClient` / `runServer` / `runData`
 
 ## 目录约定
