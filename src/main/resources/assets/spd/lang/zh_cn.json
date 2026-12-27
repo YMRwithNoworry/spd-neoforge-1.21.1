@@ -178,6 +178,7 @@
   "effect.spd.furnace_resentment": "怨念",
   "effect.spd.forge_fracture": "破甲",
   "spd.gaze.bar": "%s  怨念 %s/5  红晶 %s/4  %s",
+  "spd.gaze.rise": "破土苏醒",
   "spd.gaze.idle": "凝视",
   "spd.gaze.scan": "巨眼扫描",
   "spd.gaze.hammer": "重锤叩击",

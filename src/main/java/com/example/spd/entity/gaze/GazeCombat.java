@@ -110,6 +110,11 @@ final class GazeCombat {
                 && !p.isCreative() && p.distanceToSqr(boss) <= 48 * 48)
                 .sorted(Comparator.comparingDouble(p -> p.distanceToSqr(boss))).toList();
         if (boss.tickCount % 20 == 1 || bars.size() != players.size()) boss.scaleHealth(players.size());
+        if (boss.action() == Action.RISE) {
+            rise(level);
+            bars.update(boss, players);
+            return;
+        }
         hazards(level, players);
         if (boss.tickCount % 200 == 0) {
             focus.values().removeIf(f -> boss.tickCount - f.last > 80);
@@ -159,6 +164,35 @@ final class GazeCombat {
         }
         boss.syncFlags();
         bars.update(boss, players);
+    }
+
+    private void rise(ServerLevel level) {
+        int t = boss.elapsed();
+        if (t >= Action.RISE.windup) {
+            finish(10);
+            return;
+        }
+        Vec3 origin = boss.position();
+        if (t == 1 || t == 31 || t == 85) {
+            boss.playSound(t == 85 ? SoundEvents.WARDEN_ROAR : SoundEvents.GENERIC_EXPLODE.value(), 5, .55F);
+            level.broadcastEntityEvent(boss, ForgingGazeEntity.SHOCK);
+        }
+        if (t == 31 || t == 37) {
+            Vec3 anchor = boss.tip(t == 31 ? Arm.WEST_HOOK : Arm.REAR_HOOK).add(0, boss.riseOffset(0), 0);
+            level.playSound(null, anchor.x, anchor.y, anchor.z, SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 4, .55F);
+            level.sendParticles(HOT, anchor.x, anchor.y, anchor.z, 32, .8, .25, .8, .08);
+        }
+        if (t % 2 != 0) return;
+        double r = 3 + Math.min(t, 75) * .075;
+        var debris = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                level.getBlockState(boss.blockPosition().below()));
+        for (int i = 0; i < 8; i++) {
+            double angle = (i + boss.getRandom().nextDouble()) * Math.PI / 4;
+            Vec3 p = origin.add(r * Math.sin(angle), .25, r * Math.cos(angle));
+            level.sendParticles(debris, p.x, p.y, p.z, 12, .65, .32, .65, .35);
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, 1, .4, .1, .4, .04);
+        }
+        if (t >= 84) circle(level, origin.add(0, .2, 0), r + (t - 84) * .7, HOT);
     }
 
     private void pollute(ServerPlayer player) {
@@ -218,6 +252,7 @@ final class GazeCombat {
                 if (next == Action.TRIPLE) triple = 360;
                 else hammer = 240;
                 impact = ground(level, target);
+                boss.aim(impact, impact);
                 start(next);
             }
             case HOOK -> {
@@ -247,6 +282,8 @@ final class GazeCombat {
     private void cut(ServerPlayer target) {
         combo = null;
         shears = 320;
+        Vec3 point = target.position().add(0, 1, 0);
+        boss.aim(point, point);
         facing = target.position().subtract(boss.orb()).multiply(1, 0, 1).normalize();
         if (facing.lengthSqr() < .01) facing = new Vec3(0, 0, 1);
         start(Action.SHEARS);
@@ -275,7 +312,9 @@ final class GazeCombat {
             case HAMMER, TRIPLE -> {
                 int last = boss.action() == Action.TRIPLE ? 76 : 32;
                 if (last == 76 && (t == 33 || t == 55)) {
+                    Vec3 previous = impact;
                     impact = ground(level, players.getFirst());
+                    boss.aim(impact, previous);
                     boss.playSound(SoundEvents.ANVIL_PLACE, 4, .85F);
                 }
                 if (t <= last && t % 3 == 0) {
@@ -283,13 +322,19 @@ final class GazeCombat {
                     circle(level, impact, Math.max(.5, (t <= 32 ? 32 - t : t <= 54 ? 54 - t : 76 - t) * .28), HOT);
                 }
                 if (t == 32 || last == 76 && (t == 54 || t == 76)) {
-                    line(level, boss.tip(t == 54 ? Arm.EAST_HAMMER : Arm.HIGH_HAMMER), impact, INK);
-                    if (last == 32) line(level, boss.tip(Arm.EAST_HAMMER), impact, INK);
+                    level.sendParticles(INK, impact.x, impact.y, impact.z, 60, 1.5, .45, 1.5, .12);
                     slam(level, players);
                 }
                 if (t >= last + 9) finish(8);
             }
             case HOOK -> {
+                if (t <= 20) {
+                    var first = level.getPlayerByUUID(locks.getFirst());
+                    var last = level.getPlayerByUUID(locks.getLast());
+                    Vec3 a = first != null && players.contains(first) ? first.position().add(0, 1, 0)
+                            : boss.position().add(boss.aim(false));
+                    boss.aim(a, last != null && players.contains(last) ? last.position().add(0, 1, 0) : a);
+                }
                 for (var player : players) {
                     if (!locks.contains(player.getUUID())) continue;
                     if (t <= 20 && t % 2 == 0) {
@@ -356,6 +401,7 @@ final class GazeCombat {
         for (var player : players) {
             if (!player.onGround() || Math.abs(player.getY() - impact.y) > 2
                     || horizontal(player.position(), impact) > 10) continue;
+            shock(player);
             if (damage(player, 14 + boss.getRandom().nextInt(5))) {
                 player.push(0, .85, 0);
                 player.hurtMarked = true;
@@ -393,6 +439,11 @@ final class GazeCombat {
             }
         }
         damage(player, 12);
+    }
+
+    private void shock(ServerPlayer player) {
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(
+                boss, ForgingGazeEntity.SHOCK));
     }
 
     private boolean damage(ServerPlayer player, float amount) {
@@ -439,6 +490,7 @@ final class GazeCombat {
             for (var player : players) {
                 if (Math.abs(horizontal(player.position(), wave.point) - radius) <= 1
                         && Math.abs(player.getY() - wave.point.y) < 3 && wave.hit.add(player.getUUID())) {
+                    shock(player);
                     damage(player, 18);
                     GazeResentment.add(boss, player, 1);
                 }

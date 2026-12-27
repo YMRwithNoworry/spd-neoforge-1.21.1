@@ -31,13 +31,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class ForgingGazeEntity extends Monster implements GeoEntity {
     public enum Phase { FORGING, PRESSURE, DESPAIR }
     public enum Action {
-        IDLE(0), HAMMER(32), HOOK(20), SHEARS(24), PRESS(60), TRIPLE(32), BEAM(20), STUN(80);
+        IDLE(0), HAMMER(32), HOOK(20), SHEARS(24), PRESS(60), TRIPLE(32), BEAM(20), STUN(80), RISE(100);
         public final int windup;
         Action(int ticks) { windup = ticks; }
     }
     private static final Action[] ACTIONS = Action.values();
     private static final EntityDataAccessor<Integer> ACTION = integer();
     private static final EntityDataAccessor<Integer> FLAGS = integer();
+    private static final EntityDataAccessor<org.joml.Vector3f> AIM =
+            SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> SECOND =
+            SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.VECTOR3);
+    public static final byte SHOCK = 71;
+    public int lastShock = -100;
     private static final EntityDataAccessor<Long> START =
             SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Float> ANGLE =
@@ -89,6 +95,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ACTION, 0).define(FLAGS, 0).define(START, 0L).define(ANGLE, 0F);
+        builder.define(AIM, new org.joml.Vector3f()).define(SECOND, new org.joml.Vector3f());
     }
 
     @Override public boolean isMultipartEntity() { return true; }
@@ -99,7 +106,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     @Override public boolean startRiding(Entity other, boolean force) { return false; }
     @Override public void move(MoverType type, Vec3 delta) {}
     @Override public void travel(Vec3 input) { setDeltaMovement(Vec3.ZERO); }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(14, 6, 14); }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(action() == Action.IDLE ? 14 : 52, 30, action() == Action.IDLE ? 14 : 52); }
 
     @Override
     public void setId(int id) {
@@ -117,10 +124,43 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         for (var part : parts) part.update();
     }
 
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == SHOCK) lastShock = tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public void emerge() {
+        begin(Action.RISE);
+        updateParts();
+    }
+
+    public double riseOffset(float partial) {
+        if (action() != Action.RISE) return 0;
+        float t = elapsed() + partial;
+        // 先探出工具臂，再撑起躯干，最后沉回地面。
+        return -27 + 8 * smooth((t - 8) / 26) + 19.6 * smooth((t - 31) / 54) - .6 * smooth((t - 85) / 15);
+    }
+
+    static float smooth(float x) {
+        x = Mth.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    void aim(Vec3 first, Vec3 second) {
+        // 传相对坐标，避免世界边缘的单精度误差。
+        entityData.set(AIM, first.subtract(position()).toVector3f());
+        entityData.set(SECOND, second.subtract(position()).toVector3f());
+    }
+
+    Vec3 aim(boolean second) {
+        return new Vec3(entityData.get(second ? SECOND : AIM));
+    }
+
     public Vec3 eye() { return parts[0].getBoundingBox().getCenter(); }
     public Vec3 orb() { return parts[1].getBoundingBox().getCenter(); }
     Vec3 tip(GazePart.Arm arm) {
-        return parts[2 + 4 * arm.ordinal()].getBoundingBox().getCenter();
+        return position().add(arm.pose(this, 0).end());
     }
     public Phase phase() {
         float hp = getHealth() / getMaxHealth();
@@ -166,6 +206,8 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         if (disabled(arm.kind) || action() == Action.STUN) return -side * .32F;
         float time = elapsed() + partial;
         float sway = .035F * Mth.sin((level().getGameTime() % 120 + partial) * Mth.TWO_PI / 120 + arm.ordinal());
+        if (action() == Action.RISE) return sway + side * (.54F * smooth(time / 28)
+                - .95F * smooth((time - 30) / 27) + .41F * smooth((time - 68) / 32));
         boolean swinging = switch (action()) {
             case HAMMER -> arm.kind == GazePart.Kind.HAMMER;
             case TRIPLE -> arm.kind == GazePart.Kind.HAMMER
@@ -203,6 +245,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (action() == Action.RISE && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         return super.hurt(source, source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount : soften(amount));
     }
 
@@ -277,6 +320,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         tag.putInt("ExposedTicks", exposed);
         tag.putInt("OverloadTicks", overload);
         combat.save(tag);
+        if (action() == Action.RISE) tag.putInt("RiseLeft", Math.max(0, 100 - elapsed()));
     }
 
     @Override
@@ -292,6 +336,10 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         exposed = tag.getInt("ExposedTicks");
         overload = tag.getInt("OverloadTicks");
         combat.load(tag);
+        if (tag.getInt("RiseLeft") > 0) {
+            begin(Action.RISE);
+            entityData.set(START, level().getGameTime() - 100 + tag.getInt("RiseLeft"));
+        }
         syncFlags();
         updateParts();
     }

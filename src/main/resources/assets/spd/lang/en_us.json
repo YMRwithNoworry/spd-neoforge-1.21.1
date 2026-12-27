@@ -178,6 +178,7 @@
   "effect.spd.furnace_resentment": "Resentment",
   "effect.spd.forge_fracture": "Armor Fracture",
   "spd.gaze.bar": "%s  Rage %s/5  Crystals %s/4  %s",
+  "spd.gaze.rise": "Emerging",
   "spd.gaze.idle": "Watching",
   "spd.gaze.scan": "Eye scan",
   "spd.gaze.hammer": "Slam",

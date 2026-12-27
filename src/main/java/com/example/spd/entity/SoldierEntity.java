@@ -79,6 +79,12 @@ public final class SoldierEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(0, new FloatGoal(this));
     }
 
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        super.die(source);
+        if (dead && level() instanceof ServerLevel level) SoldierPatrols.killed(level, getUUID());
+    }
+
     void joinPatrol(SoldierEntity leader, int index, Vec3 heading) {
         captain = leader.getUUID();
         slot = index;

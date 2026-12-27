@@ -3,6 +3,12 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.worldgen.SpdBiomes;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,15 +34,67 @@ public final class SoldierPatrols extends SavedData {
     private static final ResourceLocation ARENA = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "ruined_arena");
     private final Set<Long> visited = new HashSet<>();
 
+    private final Map<UUID, Long> guards = new HashMap<>();
+    private final Set<Long> pending = new HashSet<>();
+
+    private static SoldierPatrols get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(
+                new Factory<>(SoldierPatrols::new, SoldierPatrols::load), "spd_arena_patrols");
+    }
+
+    static void killed(ServerLevel level, UUID id) {
+        if (level.dimension() != Level.OVERWORLD) return;
+        var data = get(level);
+        Long key = data.guards.remove(id);
+        if (key == null) return;
+        data.setDirty();
+        if (!data.guards.containsValue(key)) data.pending.add(key);
+    }
+
+    // 死亡回调只排队。等中央区块加载后再生成，避免实体列表迭代期间修改或强加载远处区块。
+    @SubscribeEvent
+    public static void awaken(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD
+                || level.getGameTime() % 10 != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        var data = get(level);
+        var it = data.pending.iterator();
+        while (it.hasNext()) {
+            BlockPos center = BlockPos.of(it.next());
+            if (!level.isPositionEntityTicking(center)) continue;
+            var boss = Spd.FORGING_GAZE.get().create(level);
+            if (boss == null) continue;
+            boss.moveTo(Vec3.atBottomCenterOf(center));
+            boss.emerge();
+            if (level.addFreshEntity(boss)) {
+                it.remove();
+                data.setDirty();
+            }
+        }
+    }
+
     private static SoldierPatrols load(CompoundTag tag, HolderLookup.Provider provider) {
         SoldierPatrols data = new SoldierPatrols();
         for (long key : tag.getLongArray("Visited")) data.visited.add(key);
+        for (long key : tag.getLongArray("Pending")) data.pending.add(key);
+        for (Tag entry : tag.getList("Guards", Tag.TAG_COMPOUND)) {
+            CompoundTag guard = (CompoundTag) entry;
+            data.guards.put(guard.getUUID("Id"), guard.getLong("Center"));
+        }
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putLongArray("Visited", visited.stream().mapToLong(Long::longValue).toArray());
+        tag.putLongArray("Pending", pending.stream().mapToLong(Long::longValue).toArray());
+        ListTag list = new ListTag();
+        guards.forEach((id, key) -> {
+            CompoundTag guard = new CompoundTag();
+            guard.putUUID("Id", id);
+            guard.putLong("Center", key);
+            list.add(guard);
+        });
+        tag.put("Guards", list);
         return tag;
     }
 
@@ -51,8 +109,7 @@ public final class SoldierPatrols extends SavedData {
         if (arena != null) {
             var start = level.structureManager().getStructureWithPieceAt(pos, arena);
             if (start.isValid()) {
-                var data = level.getDataStorage().computeIfAbsent(
-                        new Factory<>(SoldierPatrols::new, SoldierPatrols::load), "spd_arena_patrols");
+                var data = get(level);
                 var box = start.getBoundingBox();
                 BlockPos center = box.getCenter().atY(box.minY() + 4);
                 data.encounter(level, center);
@@ -114,7 +171,19 @@ public final class SoldierPatrols extends SavedData {
         List<SoldierEntity> west = prepare(level, center.offset(-29, 0, 4), new Vec3(0, 0, 1), false);
         List<SoldierEntity> east = prepare(level, center.offset(29, 0, -4), new Vec3(0, 0, -1), false);
         if (west.isEmpty() || east.isEmpty()) return;
+        List<SoldierEntity> added = new ArrayList<>(16);
+        for (var team : List.of(west, east)) {
+            for (var soldier : team) {
+                soldier.setPersistenceRequired();
+                if (!level.addFreshEntity(soldier)) {
+                    added.forEach(SoldierEntity::discard);
+                    return;
+                }
+                added.add(soldier);
+            }
+        }
         visited.add(center.asLong());
+        for (var soldier : added) guards.put(soldier.getUUID(), center.asLong());
         setDirty();
         ambush(level, west, 1);
         ambush(level, east, -1);
@@ -123,7 +192,6 @@ public final class SoldierPatrols extends SavedData {
     private static void ambush(ServerLevel level, List<SoldierEntity> team, int side) {
         for (int index = 0; index < team.size(); index++) {
             SoldierEntity soldier = team.get(index);
-            level.addFreshEntity(soldier);
             SpiritEntity spirit = Spd.SPIRIT.get().create(level);
             if (spirit == null) continue;
             spirit.moveTo(soldier.getX() + side * (7 + index % 3 * 2), soldier.getY() + 1.5 + index % 3,
