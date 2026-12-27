@@ -168,6 +168,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     }
 
     public Action action() { return ACTIONS[entityData.get(ACTION)]; }
+    public Vec3 hammerImpact() { return position().add(aim(false)); }
     public int elapsed() { return (int) (level().getGameTime() - entityData.get(START)); }
     void begin(Action action) {
         entityData.set(ACTION, action.ordinal());

@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,6 +28,7 @@ public final class GazeAtmosphere {
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (world != mc.level) {
+            GazePhotonFx.clear();
             world = mc.level;
             despair = shock = 0;
             if (ripple != null) ripple.close();
@@ -41,27 +41,12 @@ public final class GazeAtmosphere {
         for (var boss : mc.level.getEntitiesOfClass(ForgingGazeEntity.class, mc.player.getBoundingBox().inflate(64))) {
             if (!boss.isAlive()) continue;
             float strength = Mth.clamp((64 - boss.distanceTo(mc.player)) / 16, 0, 1);
+            GazePhotonFx.update(boss, strength);
             if (boss.phase() == ForgingGazeEntity.Phase.DESPAIR) darkness = Math.max(darkness, strength);
             shock = Math.max(shock, strength * (1 - (boss.tickCount - boss.lastShock) / 12F));
         }
+        GazePhotonFx.finishTick();
         despair = Mth.approach(despair, darkness, .025F);
-    }
-
-    @SubscribeEvent
-    public static void fog(ViewportEvent.RenderFog event) {
-        if (despair <= 0 || event.getType() != FogType.NONE) return;
-        float far = event.getFarPlaneDistance();
-        event.setFarPlaneDistance(Mth.lerp(despair, far, Math.min(far, 58)));
-        event.setNearPlaneDistance(Mth.lerp(despair, event.getNearPlaneDistance(), 3));
-        event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void tint(ViewportEvent.ComputeFogColor event) {
-        if (despair <= 0 || event.getCamera().getFluidInCamera() != FogType.NONE) return;
-        event.setRed(Mth.lerp(despair, event.getRed(), .22F));
-        event.setGreen(Mth.lerp(despair, event.getGreen(), .045F));
-        event.setBlue(Mth.lerp(despair, event.getBlue(), .08F));
     }
 
     private static float strength() {

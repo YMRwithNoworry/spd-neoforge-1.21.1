@@ -335,10 +335,6 @@ final class GazeCombat {
                     boss.aim(impact, previous);
                     boss.playSound(SoundEvents.ANVIL_PLACE, 4, .85F);
                 }
-                if (t <= last && t % 3 == 0) {
-                    circle(level, impact, 10, RED);
-                    circle(level, impact, Math.max(.5, (t <= 32 ? 32 - t : t <= 54 ? 54 - t : 76 - t) * .28), HOT);
-                }
                 if (t == 32 || last == 76 && (t == 54 || t == 76)) {
                     level.sendParticles(INK, impact.x, impact.y, impact.z, 60, 1.5, .45, 1.5, .12);
                     slam(level, players);
