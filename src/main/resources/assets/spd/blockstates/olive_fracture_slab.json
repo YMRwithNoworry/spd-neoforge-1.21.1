@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "spd:block/olive_fracture_slab"
+    },
+    "type=double": {
+      "model": "spd:block/olive_fracture"
+    },
+    "type=top": {
+      "model": "spd:block/olive_fracture_slab_top"
+    }
+  }
+}

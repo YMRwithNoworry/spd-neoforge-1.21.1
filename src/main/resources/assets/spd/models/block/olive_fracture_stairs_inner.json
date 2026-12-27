@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "spd:block/olive_fracture_down",
+    "side": "spd:block/olive_fracture_south",
+    "top": "spd:block/olive_fracture_up"
+  }
+}

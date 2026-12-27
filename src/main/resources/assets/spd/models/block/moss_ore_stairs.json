@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "spd:block/moss_ore_down",
+    "side": "spd:block/moss_ore_south",
+    "top": "spd:block/moss_ore_up"
+  }
+}

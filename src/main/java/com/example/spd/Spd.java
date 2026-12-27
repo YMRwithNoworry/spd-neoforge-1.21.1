@@ -456,6 +456,42 @@ public final class Spd {
             "verdant_fracture", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)));
     public static final DeferredItem<BlockItem> VERDANT_FRACTURE_ITEM =
             ITEMS.registerSimpleBlockItem("verdant_fracture", VERDANT_FRACTURE);
+    public static final DeferredBlock<StairBlock> MOSS_ORE_STAIRS = BLOCKS.register(
+            "moss_ore_stairs", () -> new StairBlock(MOSS_ORE.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(MOSS_ORE.get())));
+    public static final DeferredItem<BlockItem> MOSS_ORE_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("moss_ore_stairs", MOSS_ORE_STAIRS);
+    public static final DeferredBlock<SlabBlock> MOSS_ORE_SLAB = BLOCKS.register(
+            "moss_ore_slab", () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(MOSS_ORE.get())));
+    public static final DeferredItem<BlockItem> MOSS_ORE_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("moss_ore_slab", MOSS_ORE_SLAB);
+    public static final DeferredBlock<StairBlock> JADE_FRACTURE_STAIRS = BLOCKS.register(
+            "jade_fracture_stairs", () -> new StairBlock(JADE_FRACTURE.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(JADE_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> JADE_FRACTURE_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("jade_fracture_stairs", JADE_FRACTURE_STAIRS);
+    public static final DeferredBlock<SlabBlock> JADE_FRACTURE_SLAB = BLOCKS.register(
+            "jade_fracture_slab", () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(JADE_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> JADE_FRACTURE_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("jade_fracture_slab", JADE_FRACTURE_SLAB);
+    public static final DeferredBlock<StairBlock> OLIVE_FRACTURE_STAIRS = BLOCKS.register(
+            "olive_fracture_stairs", () -> new StairBlock(OLIVE_FRACTURE.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(OLIVE_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> OLIVE_FRACTURE_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("olive_fracture_stairs", OLIVE_FRACTURE_STAIRS);
+    public static final DeferredBlock<SlabBlock> OLIVE_FRACTURE_SLAB = BLOCKS.register(
+            "olive_fracture_slab", () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(OLIVE_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> OLIVE_FRACTURE_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("olive_fracture_slab", OLIVE_FRACTURE_SLAB);
+    public static final DeferredBlock<StairBlock> VERDANT_FRACTURE_STAIRS = BLOCKS.register(
+            "verdant_fracture_stairs", () -> new StairBlock(VERDANT_FRACTURE.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(VERDANT_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> VERDANT_FRACTURE_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem("verdant_fracture_stairs", VERDANT_FRACTURE_STAIRS);
+    public static final DeferredBlock<SlabBlock> VERDANT_FRACTURE_SLAB = BLOCKS.register(
+            "verdant_fracture_slab", () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(VERDANT_FRACTURE.get())));
+    public static final DeferredItem<BlockItem> VERDANT_FRACTURE_SLAB_ITEM =
+            ITEMS.registerSimpleBlockItem("verdant_fracture_slab", VERDANT_FRACTURE_SLAB);
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SALT_CRYSTAL_ARMOR_MATERIAL =
             ARMOR_MATERIALS.register(
                     "salt_crystal",
@@ -1073,6 +1109,14 @@ public final class Spd {
                         output.accept(JADE_FRACTURE_ITEM);
                         output.accept(OLIVE_FRACTURE_ITEM);
                         output.accept(VERDANT_FRACTURE_ITEM);
+                        output.accept(MOSS_ORE_STAIRS_ITEM);
+                        output.accept(MOSS_ORE_SLAB_ITEM);
+                        output.accept(JADE_FRACTURE_STAIRS_ITEM);
+                        output.accept(JADE_FRACTURE_SLAB_ITEM);
+                        output.accept(OLIVE_FRACTURE_STAIRS_ITEM);
+                        output.accept(OLIVE_FRACTURE_SLAB_ITEM);
+                        output.accept(VERDANT_FRACTURE_STAIRS_ITEM);
+                        output.accept(VERDANT_FRACTURE_SLAB_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);

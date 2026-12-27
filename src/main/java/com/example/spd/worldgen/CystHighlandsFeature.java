@@ -37,8 +37,11 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
         int x0 = context.origin().getX();
         int z0 = context.origin().getZ();
         BlockPos center = basinCenter(level.getSeed(), x0, z0);
-        boolean basin = Math.abs(x0 + 8 - center.getX()) < 164 && Math.abs(z0 + 8 - center.getZ()) < 164
+        boolean basin = Math.abs(x0 + 8 - center.getX()) < 184 && Math.abs(z0 + 8 - center.getZ()) < 184
                 && hasRoom(context, center);
+        boolean withinArena = basin && Math.abs(x0 + 8 - center.getX()) <= 67
+                && Math.abs(z0 + 8 - center.getZ()) <= 67;
+        RuinedArena arena = withinArena ? new RuinedArena(level, center) : null;
         RandomSource random = RandomSource.create(level.getSeed() ^ 0x43A791DEL);
         SimplexNoise ridge = new SimplexNoise(random);
         SimplexNoise fault = new SimplexNoise(random);
@@ -86,6 +89,7 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
                         changed = true;
                     }
                 }
+                if (arena != null) arena.build(x, z);
             }
         }
         return changed;
@@ -95,8 +99,8 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
     private static boolean hasRoom(FeaturePlaceContext<NoneFeatureConfiguration> context, BlockPos center) {
         var source = context.chunkGenerator().getBiomeSource();
         var sampler = context.level().getLevel().getChunkSource().randomState().sampler();
-        for (int dx = -96; dx <= 96; dx += 48) {
-            for (int dz = -96; dz <= 96; dz += 48) {
+        for (int dx = -144; dx <= 144; dx += 48) {
+            for (int dz = -144; dz <= 144; dz += 48) {
                 if (!source.getNoiseBiome((center.getX() + dx) >> 2, 24, (center.getZ() + dz) >> 2, sampler)
                         .is(SpdBiomes.CYST_HIGHLANDS)) return false;
             }
@@ -113,15 +117,16 @@ public final class CystHighlandsFeature extends Feature<NoneFeatureConfiguration
         double mountains = 102 + 94 * spine * spine + 55 * cliff + 9 * rough;
         if (!basin) return mountains;
 
-        // 八次范数使平地接近圆角方形。中心约 120×120 格，起伏不超过两格。
+        // 圆角方形平地。中心约 220×220 格，起伏不超过两格。
         double dx = x - center.getX();
         double dz = z - center.getZ();
-        double radius = Math.pow(Math.pow(dx, 8) + Math.pow(dz, 8), 0.125);
-        if (radius >= 155) return mountains;
+        // 扩大后保留约 220 格的直边，让四角也有完整的平地。
+        double radius = Math.pow(Math.pow(dx, 16) + Math.pow(dz, 16), 1.0 / 16);
+        if (radius >= 175) return mountains;
         double floor = center.getY() + detail.getValue(x / 150.0, z / 150.0);
         double rim = center.getY() + 55 + 40 * spine + 21 * fracture + 9 * rough;
-        double peaks = Mth.lerp(ramp(radius, 101, 155), Math.max(rim, mountains), mountains);
-        return Mth.lerp(ramp(radius, 65, 93 + 13 * fracture + 6 * rough), floor, peaks);
+        double peaks = Mth.lerp(ramp(radius, 151, 175), Math.max(rim, mountains), mountains);
+        return Mth.lerp(ramp(radius, 115, 143 + 13 * fracture + 6 * rough), floor, peaks);
     }
 
     private static double ramp(double value, double start, double end) {

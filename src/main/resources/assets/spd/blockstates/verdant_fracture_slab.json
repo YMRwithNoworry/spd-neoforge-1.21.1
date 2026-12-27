@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "spd:block/verdant_fracture_slab"
+    },
+    "type=double": {
+      "model": "spd:block/verdant_fracture"
+    },
+    "type=top": {
+      "model": "spd:block/verdant_fracture_slab_top"
+    }
+  }
+}

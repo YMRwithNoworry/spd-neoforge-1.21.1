@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "spd:block/verdant_fracture_down",
+    "side": "spd:block/verdant_fracture_south",
+    "top": "spd:block/verdant_fracture_up"
+  }
+}

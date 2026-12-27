@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "spd:block/jade_fracture_down",
+    "side": "spd:block/jade_fracture_south",
+    "top": "spd:block/jade_fracture_up"
+  }
+}

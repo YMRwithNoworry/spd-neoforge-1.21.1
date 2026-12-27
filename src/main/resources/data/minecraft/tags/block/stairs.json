@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "spd:moss_ore_stairs",
+    "spd:jade_fracture_stairs",
+    "spd:olive_fracture_stairs",
+    "spd:verdant_fracture_stairs",
     "spd:grudge_eroded_rock_stairs",
     "spd:grudge_marrow_planks_stairs"
   ]

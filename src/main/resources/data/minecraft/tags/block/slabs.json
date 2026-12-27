@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "spd:moss_ore_slab",
+    "spd:jade_fracture_slab",
+    "spd:olive_fracture_slab",
+    "spd:verdant_fracture_slab",
     "spd:grudge_eroded_rock_slab",
     "spd:grudge_marrow_planks_slab"
   ]
