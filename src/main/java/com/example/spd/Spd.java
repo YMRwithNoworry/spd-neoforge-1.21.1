@@ -417,8 +417,12 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
                     .mapColor(MapColor.SNOW)
                     .strength(1.5F, 6.0F)));
+    public static final DeferredBlock<RubyClusterBlock> PURE_CLUSTER_BLOCK = BLOCKS.register(
+            "pure_cluster", () -> new RubyClusterBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_WHITE).strength(1.5F).sound(SoundType.AMETHYST_CLUSTER)
+                    .noOcclusion(), SALT_CRYSTAL_BLOCK));
     public static final DeferredItem<PureClusterItem> PURE_CLUSTER =
-            ITEMS.registerItem("pure_cluster", PureClusterItem::new);
+            ITEMS.registerItem("pure_cluster", properties -> new PureClusterItem(PURE_CLUSTER_BLOCK.get(), properties));
     public static final DeferredItem<Item> SALT_CRYSTAL =
             ITEMS.registerSimpleItem("salt_crystal", new Item.Properties());
     public static final DeferredItem<LightningSaltCrystalItem> LIGHTNING_SALT_CRYSTAL =
@@ -964,7 +968,7 @@ public final class Spd {
             FEATURES.register("salt_cave_rock", () -> new SaltCaveRockFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubyClusterBlockEntity>> RUBY_CLUSTER_BE =
             BLOCK_ENTITY_TYPES.register("ruby_cluster",
-                    () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get()).build(null));
+                    () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get(), PURE_CLUSTER_BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
             DARK_EROSION_REACTION_VESSEL_BE = BLOCK_ENTITY_TYPES.register(
                     "dark_erosion_reaction_vessel",

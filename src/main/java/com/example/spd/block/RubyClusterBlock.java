@@ -1,6 +1,8 @@
 package com.example.spd.block;
 
 import com.example.spd.block.entity.RubyClusterBlockEntity;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -19,8 +21,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class RubyClusterBlock extends Block implements EntityBlock {
     private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 7, 15), box(3, 7, 3, 13, 16, 13));
 
+    @Nullable
+    private final Supplier<? extends Block> requiredBase;
+
     public RubyClusterBlock(Properties properties) {
+        this(properties, null);
+    }
+
+    public RubyClusterBlock(Properties properties, @Nullable Supplier<? extends Block> requiredBase) {
         super(properties);
+        this.requiredBase = requiredBase;
     }
 
     @Override
@@ -30,7 +40,9 @@ public final class RubyClusterBlock extends Block implements EntityBlock {
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+        BlockPos below = pos.below();
+        BlockState base = level.getBlockState(below);
+        return requiredBase == null ? base.isFaceSturdy(level, below, Direction.UP) : base.is(requiredBase.get());
     }
 
     @Override

@@ -25,14 +25,20 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 public final class RubyClusterRenderer extends GeoBlockRenderer<RubyClusterBlockEntity> {
     private static final Map<RubyClusterBlockEntity, DynamicLight> LIGHTS = new IdentityHashMap<>();
 
+    private final GeoBlockRenderer<RubyClusterBlockEntity> pureRenderer = new GeoBlockRenderer<>(new Model(true));
+
     public RubyClusterRenderer(BlockEntityRendererProvider.Context context) {
-        super(new Model());
+        super(new Model(false));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override
     public void render(RubyClusterBlockEntity cluster, float partialTick, PoseStack pose, MultiBufferSource buffers,
             int light, int overlay) {
+        if (cluster.getBlockState().is(Spd.PURE_CLUSTER_BLOCK.get())) {
+            pureRenderer.render(cluster, partialTick, pose, buffers, light, overlay);
+            return;
+        }
         var pos = cluster.getBlockPos();
         if (LIGHTS.size() < 16 && PhotonLights.isEnabled() && cluster.getLevel() != null
                 && pos.closerToCenterThan(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), 20)) {
@@ -80,6 +86,12 @@ public final class RubyClusterRenderer extends GeoBlockRenderer<RubyClusterBlock
         private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/block/ruby_cluster.png");
         private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "animations/ruby_cluster.animation.json");
 
+        private final boolean pure;
+
+        private Model(boolean pure) {
+            this.pure = pure;
+        }
+
         @Override
         public ResourceLocation getModelResource(RubyClusterBlockEntity cluster) {
             return GEO;
@@ -87,7 +99,7 @@ public final class RubyClusterRenderer extends GeoBlockRenderer<RubyClusterBlock
 
         @Override
         public ResourceLocation getTextureResource(RubyClusterBlockEntity cluster) {
-            return TEXTURE;
+            return pure ? PureClusterRenderer.TEXTURE : TEXTURE;
         }
 
         @Override

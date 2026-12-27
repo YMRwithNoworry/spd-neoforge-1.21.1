@@ -7,6 +7,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public final class PureClusterRenderer extends GeoItemRenderer<PureClusterItem> {
+    static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/item/pure_cluster.png");
     public static final PureClusterRenderer INSTANCE = new PureClusterRenderer();
 
     private PureClusterRenderer() {
@@ -15,7 +16,6 @@ public final class PureClusterRenderer extends GeoItemRenderer<PureClusterItem> 
 
     private static final class Model extends GeoModel<PureClusterItem> {
         private static final ResourceLocation GEO = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "geo/ruby_cluster.geo.json");
-        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "textures/item/pure_cluster.png");
 
         @Override
         public ResourceLocation getModelResource(PureClusterItem item) {
