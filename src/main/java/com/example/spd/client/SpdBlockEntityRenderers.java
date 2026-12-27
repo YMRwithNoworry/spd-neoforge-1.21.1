@@ -24,6 +24,7 @@ import com.example.spd.client.renderer.NewbornCageRenderer;
 import com.example.spd.client.renderer.NewbornRenderer;
 import com.example.spd.client.renderer.BranchRenderer;
 import com.example.spd.client.renderer.RubyClusterRenderer;
+import com.example.spd.client.renderer.PureClusterRenderer;
 import com.example.spd.client.renderer.OriginRenderer;
 import com.example.spd.client.renderer.SaltCrystalArmorRenderer;
 import net.minecraft.client.model.HumanoidModel;
@@ -61,6 +62,12 @@ public final class SpdBlockEntityRenderers {
                 return GrudgeRemainsSpearRenderer.itemRenderer();
             }
         }, Spd.GRUDGE_REMAINS_SPEAR.get());
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return PureClusterRenderer.INSTANCE;
+            }
+        }, Spd.PURE_CLUSTER.get());
         event.registerItem(new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {

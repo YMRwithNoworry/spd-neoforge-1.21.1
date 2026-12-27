@@ -71,6 +71,7 @@ import com.example.spd.item.DawnOrbItem;
 import com.example.spd.item.ShadowlessOrbItem;
 import com.example.spd.item.GrudgeForgedSwordItem;
 import com.example.spd.item.GrudgeRemainsSpearItem;
+import com.example.spd.item.PureClusterItem;
 import com.example.spd.item.BloodthirstSickleItem;
 import com.example.spd.item.SaltCrystalArmorItem;
 import com.example.spd.item.GrudgeToolTier;
@@ -416,6 +417,8 @@ public final class Spd {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
                     .mapColor(MapColor.SNOW)
                     .strength(1.5F, 6.0F)));
+    public static final DeferredItem<PureClusterItem> PURE_CLUSTER =
+            ITEMS.registerItem("pure_cluster", PureClusterItem::new);
     public static final DeferredItem<Item> SALT_CRYSTAL =
             ITEMS.registerSimpleItem("salt_crystal", new Item.Properties());
     public static final DeferredItem<LightningSaltCrystalItem> LIGHTNING_SALT_CRYSTAL =
@@ -1029,6 +1032,7 @@ public final class Spd {
                         output.accept(SALT_CRYSTAL);
                         output.accept(LIGHTNING_SALT_CRYSTAL);
                         output.accept(RUBY_CLUSTER_ITEM);
+                        output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);

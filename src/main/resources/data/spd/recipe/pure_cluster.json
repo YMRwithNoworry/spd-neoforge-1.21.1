@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SSS", "SSS"],
+  "key": { "S": { "item": "spd:salt_crystal" } },
+  "result": { "id": "spd:pure_cluster", "count": 1 }
+}

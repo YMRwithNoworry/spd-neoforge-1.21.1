@@ -1,0 +1,11 @@
+{
+  "parent": "builtin/entity",
+  "textures": { "particle": "spd:item/pure_cluster" },
+  "display": {
+    "gui": { "rotation": [20, 35, 0], "translation": [0, -6.5, 0], "scale": [0.78, 0.78, 0.78] },
+    "ground": { "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5] },
+    "fixed": { "translation": [0, -6, 0], "scale": [0.75, 0.75, 0.75] },
+    "thirdperson_righthand": { "translation": [0, 1, 0], "scale": [0.45, 0.45, 0.45] },
+    "firstperson_righthand": { "rotation": [0, 30, 0], "translation": [0, -1, 0], "scale": [0.55, 0.55, 0.55] }
+  }
+}

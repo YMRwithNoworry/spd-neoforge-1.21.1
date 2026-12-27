@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_salt": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "spd:salt_crystal" }] }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "spd:pure_cluster" }
+    }
+  },
+  "requirements": [["has_salt", "has_recipe"]],
+  "rewards": { "recipes": ["spd:pure_cluster"] }
+}
