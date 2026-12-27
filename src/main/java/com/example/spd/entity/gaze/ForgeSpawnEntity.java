@@ -1,10 +1,7 @@
 package com.example.spd.entity.gaze;
 
-import com.example.spd.Spd;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -50,22 +47,6 @@ public final class ForgeSpawnEntity extends Monster implements GeoEntity {
             Player player = level().getPlayerByUUID(quarry);
             if (player != null && canAttack(player) && distanceToSqr(player) < 64 * 64) setTarget(player);
             else quarry = null;
-        }
-    }
-
-    static void summon(ForgingGazeEntity boss, ServerPlayer player, int count) {
-        var level = player.serverLevel();
-        var origin = boss.orb().add(0, -1.6, 1.7);
-        level.sendParticles(ParticleTypes.SQUID_INK, origin.x, origin.y, origin.z, 32, 1, .4, 1, .08);
-        for (int i = 0; i < count; i++) {
-            var spawn = Spd.FORGE_SPAWN.get().create(level);
-            if (spawn == null) continue;
-            double side = i - (count - 1) * .5;
-            spawn.moveTo(origin.add(side * 1.6, 0, 0));
-            spawn.setDeltaMovement(side * .24, .08, .38);
-            spawn.quarry = player.getUUID();
-            spawn.setTarget(player);
-            level.addFreshEntity(spawn);
         }
     }
 

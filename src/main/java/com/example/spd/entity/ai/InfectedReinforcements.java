@@ -4,11 +4,13 @@ import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.Spd;
 import com.example.spd.entity.OriginEntity;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -28,6 +30,12 @@ public final class InfectedReinforcements {
     private static final String AID_UNTIL = "SpdDreamAidUntil";
     private static final Map<Mob, Boolean> INSTALLED_GOALS = new WeakHashMap<>();
     private InfectedReinforcements() {}
+
+    public static Mob randomMob(ServerLevel level) {
+        List<EntityType<? extends Mob>> pool = List.of(Spd.MOLD_ZOMBIE.get(), Spd.MOLD_HUSK.get(),
+                Spd.ABYSSAL_DROWNED.get(), Spd.GRUDGE_GUARDIAN.get(), Spd.GRIEVEWRAITH.get(), Spd.CRIMSON_RIPPER.get());
+        return pool.get(level.random.nextInt(pool.size())).create(level);
+    }
 
     public static int recruit(ServerLevel level, GrievewraithEntity dreamer, Player target) {
         if (!DreamerCombat.isAttackable(target, level)) return 0;

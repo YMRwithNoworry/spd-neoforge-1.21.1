@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.GazePart;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -39,7 +41,7 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
     private final Set<UUID> hitTargets = new HashSet<>();
     private Vec3 launchOrigin;
-    private UUID nextTargetUuid;
+    private Entity chainTarget;
     private int bounceCount;
     private boolean returning;
     private int returnSlot = -2;
@@ -97,11 +99,14 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
         }
     }
 
+    private static Entity victim(Entity entity) {
+        return entity instanceof GazePart part ? part.getParent() : entity;
+    }
+
     @Override
     protected boolean canHitEntity(Entity entity) {
-        if (level().isClientSide || returning || entity == getOwner() || !(entity instanceof LivingEntity living)) {
-            return false;
-        }
+        if (level().isClientSide || returning || entity == getOwner() || entity instanceof ForgingGazeEntity
+                || !(victim(entity) instanceof LivingEntity living)) return false;
         return living.isAlive() && !hitTargets.contains(living.getUUID()) && super.canHitEntity(entity);
     }
 
@@ -128,15 +133,13 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
                 finishAndRecover(owner, serverLevel);
                 return;
             }
-        } else if (nextTargetUuid != null) {
-            Entity nextTarget = serverLevel.getEntity(nextTargetUuid);
-            if (nextTarget instanceof LivingEntity living && living.isAlive()
-                    && !hitTargets.contains(living.getUUID())) {
-                if (living.getBoundingBox().inflate(getBbWidth() * 0.5D).intersects(getBoundingBox())) {
-                    // ProjectileUtil can miss a target when a redirected projectile starts inside its AABB.
-                    onLivingHit(serverLevel, owner, living);
+        } else if (chainTarget != null) {
+            // 部位没有单独注册到 UUID 索引，弹射期间直接跟踪目标部位。
+            if (chainTarget.level() == serverLevel && canHitEntity(chainTarget)) {
+                if (chainTarget.getBoundingBox().inflate(getBbWidth() * 0.5D).intersects(getBoundingBox())) {
+                    hitTarget(serverLevel, owner, chainTarget);
                 } else {
-                    steerToward(living.getBoundingBox().getCenter(), FLIGHT_SPEED);
+                    steerToward(chainTarget.getBoundingBox().getCenter(), FLIGHT_SPEED);
                 }
             } else {
                 beginReturning(owner);
@@ -146,10 +149,10 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             beginReturning(owner);
         }
 
-        if (!returning && nextTargetUuid == null) {
-            LivingEntity overlappingTarget = findOverlappingTarget(serverLevel);
+        if (!returning && chainTarget == null) {
+            Entity overlappingTarget = findOverlappingTarget(serverLevel);
             if (overlappingTarget != null) {
-                onLivingHit(serverLevel, owner, overlappingTarget);
+                hitTarget(serverLevel, owner, overlappingTarget);
             }
         }
 
@@ -164,8 +167,8 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
         if (!(level() instanceof ServerLevel serverLevel) || !(getOwner() instanceof Player owner)) {
             return;
         }
-        if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
-            onLivingHit(serverLevel, owner, target);
+        if (hit instanceof EntityHitResult entityHit && canHitEntity(entityHit.getEntity())) {
+            hitTarget(serverLevel, owner, entityHit.getEntity());
         } else if (hit instanceof BlockHitResult) {
             if (returning) {
                 finishAndRecover(owner, (ServerLevel) level());
@@ -175,9 +178,9 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
         }
     }
 
-    private void onLivingHit(ServerLevel level, Player owner, LivingEntity target) {
+    private void hitTarget(ServerLevel level, Player owner, Entity target) {
         int extraBounceDamage = hitTargets.isEmpty() ? 0 : 3 * ++bounceCount;
-        hitTargets.add(target.getUUID());
+        hitTargets.add(victim(target).getUUID());
 
         double distance = owner.distanceTo(target);
         int distanceBonus = (int) Math.floor(Math.max(0.0D, 20.0D - distance));
@@ -187,28 +190,28 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_DURATION_TICKS, 1));
         }
 
-        LivingEntity nextTarget = findNextTarget(level, target.getBoundingBox().getCenter(), owner);
-        if (nextTarget == null) {
+        chainTarget = findNextTarget(level, target.getBoundingBox().getCenter(), owner);
+        if (chainTarget == null) {
             beginReturning(owner);
         } else {
-            nextTargetUuid = nextTarget.getUUID();
-            steerToward(nextTarget.getBoundingBox().getCenter(), FLIGHT_SPEED);
+            steerToward(chainTarget.getBoundingBox().getCenter(), FLIGHT_SPEED);
         }
     }
 
-    private LivingEntity findNextTarget(ServerLevel level, Vec3 center, Player owner) {
+    private Entity findNextTarget(ServerLevel level, Vec3 center, Player owner) {
         AABB searchArea = new AABB(
                 center.x - CHAIN_RADIUS, center.y - CHAIN_RADIUS, center.z - CHAIN_RADIUS,
                 center.x + CHAIN_RADIUS, center.y + CHAIN_RADIUS, center.z + CHAIN_RADIUS);
-        LivingEntity closest = null;
+        Entity closest = null;
         double closestDistance = CHAIN_RADIUS * CHAIN_RADIUS;
 
-        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, searchArea)) {
-            if (!(candidate instanceof Enemy) || candidate == owner || !candidate.isAlive()
-                    || hitTargets.contains(candidate.getUUID()) || candidate.isAlliedTo(owner)) {
+        for (Entity candidate : level.getEntities(this, searchArea)) {
+            if (!(victim(candidate) instanceof Enemy) || !canHitEntity(candidate)
+                    || victim(candidate).isAlliedTo(owner)) {
                 continue;
             }
-            double distance = candidate.position().distanceToSqr(center);
+            double distance = candidate instanceof GazePart ? candidate.getBoundingBox().distanceToSqr(center)
+                    : candidate.position().distanceToSqr(center);
             if (distance <= closestDistance) {
                 closest = candidate;
                 closestDistance = distance;
@@ -217,13 +220,13 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
         return closest;
     }
 
-    private LivingEntity findOverlappingTarget(ServerLevel level) {
+    private Entity findOverlappingTarget(ServerLevel level) {
         AABB projectileBounds = getBoundingBox();
         AABB searchArea = projectileBounds.inflate(ENTITY_HITBOX_INFLATION);
-        LivingEntity closest = null;
+        Entity closest = null;
         double closestDistance = Double.MAX_VALUE;
 
-        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, searchArea)) {
+        for (Entity candidate : level.getEntities(this, searchArea)) {
             if (!canHitEntity(candidate)
                     || !candidate.getBoundingBox().inflate(ENTITY_HITBOX_INFLATION).intersects(projectileBounds)) {
                 continue;
@@ -239,7 +242,7 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
     private void beginReturning(Player owner) {
         returning = true;
-        nextTargetUuid = null;
+        chainTarget = null;
         steerToward(owner.getEyePosition(), RETURN_SPEED);
     }
 

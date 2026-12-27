@@ -43,6 +43,6 @@ public final class GazeResentment extends MobEffect {
                 e -> e != target && e.distanceToSqr(target) <= 36 && !e.isSpectator())) {
             add(boss, other, 2);
         }
-        ForgeSpawnEntity.summon(boss, player, 2);
+        GazeCombat.summon(boss, player, 2);
     }
 }

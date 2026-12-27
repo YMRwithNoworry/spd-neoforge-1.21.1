@@ -1,6 +1,10 @@
 package com.example.spd.entity.gaze;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
 import com.example.spd.entity.gaze.ForgingGazeEntity.Action;
 import static com.example.spd.entity.gaze.ForgingGazeEntity.smooth;
 import net.minecraft.nbt.CompoundTag;
@@ -134,6 +138,25 @@ public final class GazePart extends PartEntity<ForgingGazeEntity> {
         refreshDimensions();
     }
 
+    // 范围技能按母体去重，优先结算最靠近技能中心的实际部位。
+    public static Collection<GazePart> closestParts(ServerLevel level, AABB bounds, Vec3 center,
+                                                     double radius, boolean horizontal) {
+        var hits = new HashMap<ForgingGazeEntity, GazePart>();
+        for (GazePart part : level.getEntitiesOfClass(GazePart.class, bounds, GazePart::isPickable)) {
+            double distance = part.rangeSqr(center, horizontal);
+            if (distance > radius * radius) continue;
+            GazePart previous = hits.get(part.getParent());
+            if (previous == null || distance < previous.rangeSqr(center, horizontal)) {
+                hits.put(part.getParent(), part);
+            }
+        }
+        return hits.values();
+    }
+
+    private double rangeSqr(Vec3 center, boolean horizontal) {
+        return getBoundingBox().distanceToSqr(horizontal ? new Vec3(center.x, getY(), center.z) : center);
+    }
+
     void update() {
         var boss = getParent();
         Vec3 local = point;
@@ -153,7 +176,7 @@ public final class GazePart extends PartEntity<ForgingGazeEntity> {
     }
 
     @Override public boolean isPickable() {
-        return getParent().action() != Action.RISE && getParent().isAlive() && (crystal < 0 || getParent().crystalAlive(crystal));
+        return !getParent().isRemoved() && getParent().action() != Action.RISE && getParent().isAlive() && (crystal < 0 || getParent().crystalAlive(crystal));
     }
     @Override public boolean hurt(DamageSource source, float amount) {
         return isPickable() && !isInvulnerableTo(source) && getParent().hit(this, source, amount);

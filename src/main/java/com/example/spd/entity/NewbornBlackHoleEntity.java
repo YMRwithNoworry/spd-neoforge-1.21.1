@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.GazePart;
 import com.example.spd.item.DawnOrbItem;
 import java.util.HashSet;
 import java.util.Set;
@@ -95,9 +97,16 @@ public final class NewbornBlackHoleEntity extends Entity {
         double core = fromSpear ? SPEAR_CORE_RADIUS : CORE_RADIUS;
         Vec3 center = position();
         var damage = level.damageSources().source(fromSpear ? SPEAR_DAMAGE : DAMAGE, this, owner);
+        if (fromSpear) {
+            var bounds = AABB.ofSize(center, 2 * core, 2 * core, 2 * core);
+            for (var part : GazePart.closestParts(level, bounds, center, core, false)) {
+                if (canSpearDamage(owner, spearOwner, part.getParent())) part.hurt(damage, 3.0F);
+            }
+        }
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 AABB.ofSize(center, 2 * radius, 2 * radius, 2 * radius),
-                target -> canPull(target) && (!fromSpear || canSpearDamage(owner, spearOwner, target)))) {
+                target -> canPull(target) && (!fromSpear || !(target instanceof ForgingGazeEntity)
+                        && canSpearDamage(owner, spearOwner, target)))) {
             Vec3 offset = center.subtract(target.getBoundingBox().getCenter());
             double distanceSqr = offset.lengthSqr();
             double coreDistanceSqr = fromSpear

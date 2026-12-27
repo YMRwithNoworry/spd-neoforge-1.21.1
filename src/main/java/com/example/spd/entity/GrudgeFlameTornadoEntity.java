@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.GazePart;
 import com.example.spd.fx.GrudgeTornadoFxDispatcher;
 import com.example.spd.item.SocketCrystal;
 import com.example.spd.item.WeaponSocket;
@@ -31,6 +33,9 @@ import net.minecraft.world.phys.Vec3;
 public final class GrudgeFlameTornadoEntity extends Entity {
     static final ResourceKey<DamageType> TORNADO_DAMAGE = ResourceKey.create(
             Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "fire_tornado"));
+    // 母炉和所有部位免疫火焰，仅在命中其部位时结算风压伤害。
+    private static final ResourceKey<DamageType> TORNADO_IMPACT = ResourceKey.create(
+            Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "tornado_impact"));
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_AGE = "Age";
     private static final String NBT_HIT_AGE = "FirstHitAge";
@@ -115,7 +120,7 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     }
 
     public SocketCrystal socketCrystal(DamageSource source) {
-        return source.is(TORNADO_DAMAGE) ? socketCrystal : null;
+        return source.is(TORNADO_DAMAGE) || source.is(TORNADO_IMPACT) ? socketCrystal : null;
     }
 
     @Override
@@ -212,10 +217,14 @@ public final class GrudgeFlameTornadoEntity extends Entity {
     private void pullTargets(ServerLevel serverLevel, Player owner, double travelX, double travelZ) {
         double radiusSqr = SUCTION_RADIUS * SUCTION_RADIUS;
         boolean dealDamage = ageTicks % DAMAGE_INTERVAL_TICKS == 0;
-        for (LivingEntity target : level().getEntitiesOfClass(
-                LivingEntity.class,
-                getBoundingBox().inflate(SUCTION_RADIUS, 1.2D, SUCTION_RADIUS))) {
-            if (!isEnemy(target, owner)) {
+        AABB bounds = getBoundingBox().inflate(SUCTION_RADIUS, 1.2D, SUCTION_RADIUS);
+        if (dealDamage) {
+            for (var part : GazePart.closestParts(serverLevel, bounds, position(), SUCTION_RADIUS, true)) {
+                if (isEnemy(part.getParent(), owner)) damageTarget(serverLevel, owner, part, part.getParent().getUUID());
+            }
+        }
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, bounds)) {
+            if (target instanceof ForgingGazeEntity || !isEnemy(target, owner)) {
                 continue;
             }
             double offsetX = getX() - target.getX();
@@ -233,18 +242,19 @@ public final class GrudgeFlameTornadoEntity extends Entity {
                     (lift - velocity.y) * 0.45D,
                     (travelZ + offsetZ * pullScale - velocity.z) * 0.55D);
 
-            int previousHit = lastDamageTick.getOrDefault(target.getUUID(), Integer.MIN_VALUE / 2);
-            if (dealDamage && ageTicks - previousHit >= DAMAGE_INTERVAL_TICKS) {
-                DamageSource source = serverLevel.damageSources().source(TORNADO_DAMAGE, this, owner);
-                if (target.hurt(source, DAMAGE)) {
-                    lastDamageTick.put(target.getUUID(), ageTicks);
-                    if (firstHitAge < 0) {
-                        firstHitAge = ageTicks;
-                    }
-                }
-            }
+            if (dealDamage) damageTarget(serverLevel, owner, target, target.getUUID());
         }
         lastDamageTick.entrySet().removeIf(entry -> ageTicks - entry.getValue() > 40);
+    }
+
+    private void damageTarget(ServerLevel level, Player owner, Entity target, UUID id) {
+        if (ageTicks - lastDamageTick.getOrDefault(id, Integer.MIN_VALUE / 2) < DAMAGE_INTERVAL_TICKS) return;
+        var type = target instanceof GazePart ? TORNADO_IMPACT : TORNADO_DAMAGE;
+        DamageSource source = level.damageSources().source(type, this, owner);
+        if (target.hurt(source, DAMAGE)) {
+            lastDamageTick.put(id, ageTicks);
+            if (firstHitAge < 0) firstHitAge = ageTicks;
+        }
     }
 
     private static boolean isEnemy(LivingEntity target, Player owner) {

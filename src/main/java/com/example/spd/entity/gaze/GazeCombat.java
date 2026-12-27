@@ -1,6 +1,7 @@
 package com.example.spd.entity.gaze;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.ai.InfectedReinforcements;
 import com.example.spd.entity.gaze.ForgingGazeEntity.Action;
 import com.example.spd.entity.gaze.ForgingGazeEntity.Phase;
 import com.example.spd.entity.gaze.GazePart.Kind;
@@ -154,7 +155,7 @@ final class GazeCombat {
             }
             if (boss.phase() == Phase.FORGING && --drip <= 0) {
                 drip = 600;
-                ForgeSpawnEntity.summon(boss, target, 2 + boss.getRandom().nextInt(2));
+                summon(boss, target, 2 + boss.getRandom().nextInt(2));
             }
             if (boss.action() == Action.IDLE) {
                 if (recovery > 0) recovery--;
@@ -193,6 +194,23 @@ final class GazeCombat {
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, 1, .4, .1, .4, .04);
         }
         if (t >= 84) circle(level, origin.add(0, .2, 0), r + (t - 84) * .7, HOT);
+    }
+
+    static void summon(ForgingGazeEntity boss, ServerPlayer player, int count) {
+        var level = player.serverLevel();
+        var origin = boss.orb().add(0, -1.6, 1.7);
+        level.sendParticles(ParticleTypes.SQUID_INK, origin.x, origin.y, origin.z, 32, 1, .4, 1, .08);
+        for (int i = 0; i < count; i++) {
+            var spawn = InfectedReinforcements.randomMob(level);
+            if (spawn == null) continue;
+            double side = i - (count - 1) * .5;
+            spawn.moveTo(origin.add(side * 1.6, 0, 0));
+            spawn.setDeltaMovement(side * .24, .08, .38);
+            if (level.addFreshEntity(spawn)) {
+                spawn.setTarget(player);
+                spawn.getNavigation().moveTo(player, 1.1);
+            }
+        }
     }
 
     private void pollute(ServerPlayer player) {

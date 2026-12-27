@@ -2,9 +2,9 @@ package com.example.spd.entity;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
+import com.example.spd.entity.ai.InfectedReinforcements;
 import com.example.spd.entity.ai.SpdPrey;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,14 +46,8 @@ final class BranchSkills {
         }
     }
 
-    private static Mob randomMob(ServerLevel level) {
-        List<EntityType<? extends Mob>> pool = List.of(Spd.MOLD_ZOMBIE.get(), Spd.MOLD_HUSK.get(),
-                Spd.ABYSSAL_DROWNED.get(), Spd.GRUDGE_GUARDIAN.get(), Spd.GRIEVEWRAITH.get(), Spd.CRIMSON_RIPPER.get());
-        return pool.get(level.random.nextInt(pool.size())).create(level);
-    }
-
     static void convert(ServerLevel level, LivingEntity target) {
-        Mob mob = randomMob(level);
+        Mob mob = InfectedReinforcements.randomMob(level);
         if (mob == null) return;
         mob.moveTo(target.getX(), target.getY(), target.getZ(), target.getYRot(), 0);
         if (level.addFreshEntity(mob)) {
