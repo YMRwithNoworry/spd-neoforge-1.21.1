@@ -1,6 +1,16 @@
 # SPD 模组 Wiki
 
-> 本文档对应当前仓库中的 `SPD 1.0.0` 实现。数值、配方、掉落和生成规则均以源码及数据包为准，而不是以早期设计描述为准。
+> 适用版本为 Minecraft 1.21.1、NeoForge 21.1.244、SPD 1.2.0。正文按默认配置说明，每秒按 20 个游戏刻计算，2 点生命等于 1 颗心。数值表列出基础值，实际伤害还受护甲、难度和状态影响。
+>
+> 现有构建包有 44 项可见进度。工作区另有 5 项进度，以及新生牢笼预警区的伤害与减速调整。下文分别标注。
+
+## 阅读导航
+
+- **初次游玩**　[安装与命令](#基本信息) · [生存流程](#生存流程概览) · [血雨](#血雨天气) · [进度树](#成就)
+- **世界探索**　[感染调查](#感染调查与逆相灾变) · [怨林](#怨林群系) · [怨渊海](#怨渊海群系) · [荒原、沼泽与裂谷](#新增感染群系) · [盐晶之地](#盐晶之地与分支) · [孕怨之地](#孕怨之地与残冠竞技场)
+- **战斗**　[彼岸与新生](#彼岸与新生) · [分支](#分支的空战) · [士兵与灵](#士兵与灵) · [裁决母炉](#裁决母炉) · [技能时间轴](#技能时间轴) · [生物](#生物) · [状态效果](#状态效果)
+- **制作**　[方块](#方块) · [反应釜](#黯蚀反应釜) · [材料](#材料与物品) · [怨铸工具](#怨铸工具组) · [晶石镶嵌](#武器晶石镶嵌)
+- **查表**　[全部配方](#全部配方) · [进度条件](#进度条件一览) · [注册 ID](#注册-id-速查) · [基础属性](#实体与基础属性) · [标签与生成](#标签与世界生成索引)
 
 ## 基本信息
 
@@ -8,14 +18,16 @@
 | --- | --- |
 | 模组名称 | SPD |
 | Mod ID | `spd` |
-| 模组版本 | `1.0.0` |
+| 模组版本 | `1.2.0` |
 | Minecraft | `1.21.1` |
 | 模组加载器 | NeoForge `21.1.244` 或更高的兼容版本 |
 | Java | Java 21 |
 | 必需依赖 | LDLib2 `2.2.43+`、GeckoLib `4.9.2+`、TerraBlender `4.1.0.8+` |
+| 客户端必需 | Photon2 `2.2.9+`，专服无需安装 |
+| 可选兼容 | 客户端 EMI 可查看反应釜配方，Spore 提供母皇联动目标 |
 | 许可证 | All Rights Reserved |
 
-模组提供独立的 **SPD** 创造模式标签页，图标为“抱有恨意的草方块”，位置在原版“自然方块”标签页之前。当前注册的全部方块、材料、工具和刷怪蛋均可在该标签页中取得。
+模组提供独立的 **SPD** 创造模式标签页，图标为“抱有恨意的草方块”，位置在原版“自然方块”标签页之前。方块、材料、工具和刷怪蛋可在此查找。内部实体和没有物品形态的方块见文末索引。
 
 常用命令格式：
 
@@ -37,7 +49,7 @@
 这是**本模组**的难度，和原版的和平 / 简单 / 普通 / 困难**没有关系**：原版难度管的是怪物生成与饥饿，这里管的是「感染有多凶」。
 难度按世界保存在原版游戏规则 `spdDifficulty`（`level.dat`）中，换存档就换难度。旧版本的私有难度数据会在首次加载时迁移。
 
-**新建世界时**：打开「创建世界 → 游戏」页签即可切换 SPD 难度；悬停选项可查看怪物生命、攻击、自然生成、怨骸转化、爬噬者融合和怨骸末影的效果说明。选择值会保存到新存档的 `spdDifficulty` 游戏规则。
+新存档使用游戏规则 `spdDifficulty` 管理难度。
 
 **进入世界后**：有权限的玩家可用 `/gamerule spdDifficulty <0-4>` 即时改档；兼容命令 `/spd difficulty set <id 或中文名>` 仍可用。`/spd difficulty` 与 `/spd difficulty list` 可查看档位和效果。
 
@@ -50,7 +62,7 @@
 | 这他妈是给人玩的吗 | `inhuman` | ×2.5 | ×2.5 | ×2 | 64 | 80% / 1 次 | 10 秒 |
 
 - 默认值 `2` 为普通档；包含旧版 `data/spd_difficulty.dat` 的世界会在升级时迁移原档位，其他旧存档继续使用普通档。
-- 「怪物生命 / 攻击」作用于全部 `spd` 命名空间下的怪物，**包含觉醒态**；改档时场上已有的怪会一起换算。
+- 怪物生命、攻击倍率包含觉醒怨骸末影。裁决母炉和液态金属畸变体不参与这项难度缩放。
 - 「自然生成率」只作用于**自然生成**：刷怪蛋、刷怪笼、`/summon`、繁殖都不受影响，摆场景不会被难度干扰。
 - 「转化上限」是「模组怪击杀模组外生物、尸体里额外长出一只感染生物」这一条的封顶数量（尸体周围 32 格内已经有几只**转化产物**），**超简单档为「关」**，即整条转化链停摆。只数转化产物（打了 `spd_converted` 标签的那些），自然刷出来的怪不算 —— 详见《感染与生态机制 · 击杀转化：感染怎么扩散》。
 - 「融合概率 / 进化所需次数」见《怨骸爬噬者 · 群体融合》：`inhuman` 档融一次就进化。
@@ -68,6 +80,10 @@
   或者你人是不是站在怨林 / 怨渊海里。
 - 血雨**听得见，但看不见雨**：世界里的视觉（雨丝、地面溅射、压暗的天色与雾、屏幕四周的压边）已按需求**整体移除**，天空与雾完全交还原版。剩下的只有声音 —— 压低音调的循环雨声与偶尔滚过的一声闷雷（音量跟随天气音量滑条）。开始时不再广播聊天提示；结束时仍会提示一句，进服 / 换维度时只补发当前状态。
 
+### 血雨中的战斗
+
+血雨期间，SPD 生物获得「膜拜」，清除目标并停止导航。玩家攻击 SPD 生物会受到 30% 反伤。露天移动时每秒有 10% 概率引来血手，触发后冷却 4 秒。血手从地下伸出、停留再缩回，抓取可造成 5 点魔法伤害，并使生命上限减少 0.5 点。同一减益不会反复叠加。先躲进有顶的掩体再处理物资。
+
 ## 生存流程概览
 
 1. 挖掘“遗恨”获得“留痕”，两个留痕可制作一个“怨骨柄”。
@@ -76,25 +92,162 @@
 4. 在反应釜中将怨凝粒加工成怨铸粉末，四个粉末合成一个怨铸锭。
 5. 用怨骨柄代替木棍、怨铸锭代替原版材料，制作怨铸工具组。
 
-注意：感染植被与特殊感染方块按群系分布在怨林、怨渊海及三座新增感染群系中，矿石则在五座感染群系的地下共用生成配置，见下文各群系章节。除感染群系与生物生成外，没有来源的内容仍需先从创造模式标签页或命令取得。
+拿到第一套武器后，可以沿三条路线继续探索。用探针调查节点推进世界感染阶段，去盐晶之地制甲并挑战分支，或进入孕怨之地清理竞技场。彼岸的新生有专门的武器判定，前往之前先准备怨铸武器。
 
 深海线：怨渊海（见下文《怨渊海群系》）提供赤怨矿脉、黯蚀液金块与沉没怨祠。进入怨渊海水下前应准备“净水药水”（任意药水 + 怨绒），否则会积累溺怨并触发幻觉与挖掘/攻击减速。黯蚀反应釜本身可在工作台用“顶层 3 玻璃 + 中层铁块 + 底层 3 铁锭”合成，也可在沉没怨祠的中央祭坛直接找到。
 
+## 感染调查与逆相灾变
+
+在聊天栏输入 `/spd infection status` 查看世界进度。多人共用同一条调查线。区域按维度分别计算，每片覆盖 4×4 个区块，即 64×64 格。想稳定拿到第二份调查记录，可以沿一个坐标轴前进 64 格再测一次。
+
+用**共鸣探针**右击共鸣节点、`#spd:infected_terrain` 内的地形或黯蚀液金块。在怨林和怨渊海可以直接检测当地的方块。首次调查有遗恨奖励，探针也能记录回声。按下表从上往下做，已经达到的阶段不会倒退。
+
+| 目标阶段 | 需要完成的行动 |
+| --- | --- |
+| 静默沉积 | 初始阶段。先准备探针，记录第一片感染区。 |
+| 铁锈耳语 | 调查两个不同区域，见证一次感染生物击杀猎物并引发转化。 |
+| 怨潮共振 | 主动攻击感染生物，并取得回声记录。 |
+| 液态迁徙 | 激活两个节点并记录迁徙。把节点放在同一维度的不同区域，区域坐标在 X、Z 方向各相差不超过 2。用探针复查或等约 60 秒的脉冲。 |
+| 黑潮铸巢 | 调查至少两种群系，保留连通记录和三个活跃节点的证据。 |
+| 逆相灾变 | 先完成封控。潜行空手操作节点或使用净水药水。随后主手持探针、副手持恨火核心操作节点，附近留出两格高的空气。成功后消耗核心，召来名为「逆相灾变」的觉醒怨骸末影。 |
+
+击杀灾变个体与用净水药水封控活跃节点分别留下结局记录。个人的感染暴露值上限为 100，受到 SPD 攻击时按伤害向上取整，最少累积 1 点，净水可阻止累积。感染记忆有四个槽位，保存 10 分钟。
+
+### 死亡现场与阵营
+
+- 有尸块表现的 SPD 生物死亡时，模型的组成块会向外炸开，受重力落地。**从落地起计时 60 秒**。用空手或任意工具逐块右击处理。每块有 80% 概率尝试从死者的掉落物中抽一件，候选为空时拿不到物品。正常死亡掉落独立结算。
+- 超时的尸块会把周围至多 9 个有效方块变成孕怨蚀岩。空气、液体、带方块实体的方块及不可破坏方块等会被跳过。这里的 9 是方块数量。旧版「血肉碎块」是另一种实体。
+- 友方新生转化的感染生物会继承友方关系，避开主人。安装 Spore 时，支持母皇战斗的 SPD 生物先拆触须，弱点露出时转火弱点，弱点收回后重新寻找触须。
+
+## 彼岸与新生
+
+执行 `/spd afterlife` 会保存返回位置并进入彼岸 `spd:afterlife`，落点在屏障平面上方 `(0.5, -63, 0.5)`。用 `/spd return` 返回。首名存活的非旁观玩家进入后约 10 秒触发新生遭遇。没有可用空间时每秒重试，场地无人时清理遭遇。
+
+**战前装备**建议带怨铸剑、怨铸斧或怨骸长矛。有效武器由 `#spd:newborn_weapons` 定义，剑的龙卷与长矛的黑洞也有专门判定。其他普通伤害来源只按 5% 计算，并可能触发闪避。新生基础生命 180、护甲 6、攻击 9。敌对新生在彼岸获得 90% 额外生命和 30 点额外护甲，承伤再减半。
+
+| 战斗信号 | 判定与应对 |
+| --- | --- |
+| 突袭 | 24 格内注意直线突进，间隔 5～10 秒，命中造成 8 点伤害。看见起手就横移。 |
+| 牢笼 | 约每 5 秒施放，法阵预警 3 秒，半径 1.65 格。提前离开圆圈。被关住后每秒受 4 点伤害，按攻击键 10 次脱身。 |
+| 援军 | 没有存活援军时，持有目标累计 30 秒召来 5～6 只随机 SPD 生物，带力量 II、速度 I，可分担 80% 伤害。5 分钟后回收存活援军，新生回复其剩余生命总和的 90%。 |
+| 死亡黑洞 | 16 格内会被吸向中心，核心半径 1.5 格，造成 30 点伤害。玩家可能被送回主世界，最后一击前先留好退路。 |
+
+工作区改动还会让预警区造成 2 点伤害并短暂施加缓慢 V，当前构建包未包含这项调整。
+
+玩家取得敌对新生的击杀归属后可获得**启明宝珠**。右击召出伙伴，再次使用可跨维度召回。伙伴死亡后等待 30 秒再召唤。与伙伴同行时留意抗性提升 II、速度 I 和夜视增益。
+
+**无影宝珠**能召唤带永久抗性提升 III 的敌对新生。配方要求启明宝珠和一件 `#spd:mob_drops` 内的物品。**已知问题**：1.2.0 专服加载该标签时，唱片标签条目解析失败，原包环境中这条配方可能无法匹配。下方配方表记录的是数据文件中的设计。
+
+## 盐晶之地与分支
+
+用 `/locate biome spd:salt_crystal_land` 查找盐晶之地。地下有连通的大型洞室、陡峭落差和裸露矿脉。洞壁以盐晶块为主，矿物保留。暗红色光点来自带自发光层的红晶簇。沿洞口下探前备好水桶和垫脚方块。
+
+| 材料 | 去向 |
+| --- | --- |
+| 1 个盐晶块 | 工作台无序拆成 4 个盐晶。当前数据包未提供盐晶块自身的方块战利品表，不能保证挖掘会掉块。 |
+| 4 个盐晶 | 黯蚀反应釜加工 200 刻，得到 1 个雷击盐晶。安装 EMI 后可在反应釜分类查看。 |
+| 9 个盐晶 | 填满工作台，得到纯净晶簇。放置时下方需要盐晶块。 |
+| 盐晶块 | 按原版盔甲形状合成，也用于修理。头盔、胸甲、护腿、靴子分别提供 3、8、6、3 点护甲，每件另有 2 点韧性和 0.1 击退抗性。 |
+
+### 分支的空战
+
+分支基础生命 160，在感染群系自然生成时还有约 0.000003% 的额外概率判定。非和平模式使用雷击盐晶可主动召唤。它会在玩家上方约 6.5 格、水平相距约 9.5 格的位置盘旋。两招各自冷却，排队施放。满血为 10 秒，随血量下降缩短，到 10% 生命时为 3 秒。
+
+- **怒吼**在第 24 刻影响 80 格内的非 SPD 生物，施加 5 秒迷茫。玩家无法使用工具和武器，其他生物无法移动、普攻或释放技能。效果结束时，生命不超过 10 的非玩家目标会转化为随机 SPD 生物。分支还会尝试在玩家身后约 8～12 格补充追兵。目标数量为 5～6 只，会扣除 16 格内已有的追兵。障碍物、落脚点和寻路条件会影响实际数量。
+- **谴责**在第 28 刻锁定脚下位置，十字法阵收缩 3 秒。离开原地即可避开中心雷击，80 格内另有 5 处随机落雷。玩家受到 15 点伤害，其他生物受到 30 点。麻痹持续 5 秒，玩家移动方向被打乱，其他生物僵直并伴有球状闪电。
+
+## 孕怨之地与残冠竞技场
+
+用 `/locate biome spd:cyst_highlands` 查找孕怨之地，或用 `/locate structure spd:ruined_arena` 直接寻找竞技场。孕怨蚀岩构成高峰、峭壁和环山盆地。竞技场中央留有开阔战场，外围有河道、破损的看台和可当掩体的石柱。进入前先记下撤退路线，保留几根柱子挡住母炉的视线。
+
+### 建筑与储液
+
+苔藓碎矿、苔藓玉砖、被侵蚀的结构、脆弱的结构各有整块、楼梯和台阶，使用原版方块模型。实验室方块的硬度与铁块相同，具有高爆炸抗性。固化怨骸无法正常挖掘，爆炸也无法摧毁。储液槽可容纳最多 3 桶同种液体，支持水、熔岩和奶。输液管可容纳 0～3 桶水。打开储液槽，把装满的桶放进输入槽。对输液管使用水桶加水，用空桶取水。
+
+### 士兵与灵
+
+野外巡逻队共 8 名士兵，含一名队长。其余七人分成两列三排，末尾一人殿后。每名士兵有 40 点生命和 20 点护盾，玩家与其他非士兵生物都可能成为攻击目标。
+
+| 成员 | 作战方式 |
+| --- | --- |
+| 6 名远程兵 | 间隔 1～3 秒射箭，每箭基础伤害 5 点。受到威胁时尝试走位闪避。 |
+| 2 名盾牌兵 | 靠近敌人并举盾，强制可索敌的敌方生物转火自己。被锁定时获得 40% 减伤，向目标施加持续缓慢 I。 |
+| 灵 | 平时在头部高度悬浮，黑色粒子在身后飘动。发现玩家后双眼发绿光，观察约 25 刻后跟随。8 格内可替玩家抵消一次伤害，并用约 5 刻冲向玩家。竞技场中会扑向士兵，命中造成 20 点伤害。 |
+
+首次到场会遇到两支巡逻队和十几只灵。**需要清掉登记的 16 名士兵**。若中央还没有动静，先回到边缘寻找脱队的远程兵，再确认中央区块处于加载状态。
+
+
+## 裁决母炉
+
+**司炉之瞳 · The Forging Gaze** 高约 26 格，护甲 16、韧性 10，免疫击退。先打工具臂减轻压力，留一簇红晶在奇点压榨蓄力时击碎，趁破防集中攻击巨眼。
+
+在 1.21.1 NeoForge 中用 `/locate structure spd:ruined_arena` 找到残冠竞技场。站到双环中心的实心地面上执行 `/summon spd:forging_gaze ~ ~ ~`，随后向南退出底座。也可在创造物品栏取得刷怪蛋。母炉固定朝南，眼睛随玩家转动。场地需要约 30 格的净高和 32 格的横向净空。指令和刷怪蛋直接进入战斗，不消耗竞技场事件。
+
+### 竞技场唤醒
+
+首次进入残冠竞技场时，两队共 16 名巡逻兵按 UUID 登记。最后一人死亡后，中央区块可运行实体时生成一只母炉。野外巡逻队不计入，区块卸载不会扣人数。死亡进度、待生成状态与已访问标记保存在各世界的 spd_arena_patrols 中。旧版已经触发过的竞技场只有访问标记，无法还原成员，保留原状。和平模式、关闭生物生成时不会启动新巡逻队。
+
+|破土时间|动作|
+|---|---|
+|0–1.5 秒|地面震动、碎石扬起、上方工具臂出土|
+|1.55、1.85 秒|两侧铁钩先后扣地，拉起躯干|
+|3.4–4.85 秒|铁钩错开松动收回，母炉落稳|
+|5 秒|解除无敌，进入正常战斗|
+
+锤子锁定预警落点，三连锤逐次重新瞄准。铁钩持续追踪到出手，剪刀按锁定方向呈扇形伸出。每条触手在原接头与工具之间增加十二段可弯曲的金属，武器头和碰撞箱共用轨迹。
+
+破土、地面锤击及扩张波触发约 0.6 秒的镜头震动和径向扭曲，后两者只发给判定范围内的玩家。第三阶段在 48 格内呈现暗红雾与压暗的天空，至 64 格逐渐消失，转场约 2 秒。特效仅影响本地画面，不改变世界时间和天气。可在辅助功能中调低屏幕效果与黑暗效果强度。
+
+### 实体和同步
+
+- `ForgingGazeEntity` 负责部位 ID、同步字段、固定位置、受击和存档。以 48 格内存活的生存与冒险玩家计数，玩家进出时按比例保留血量。无人时保留上次血量，暂停主动攻击。900 基础生命，每多一人加 250。只对本实体读取未被原版 1024 上限截断的生命基础值。
+- `GazePart` 使用 NeoForge 的 PartEntity。母体保留连续的 38 个后继 ID，服务端与客户端按相同顺序建立眼、黑球、八条工具臂各四段和四簇红晶。部位无需单独生成或存档。伤害由服务端接收，先乘部位倍率，再将超过 45 的部分按 20% 折算，最后走原版护甲和效果结算。
+- `GazeCombat` 在服务端选择技能和受击者，记录冷却、落点、每道波的受击集合及按玩家区分的黑球攻击记录。`GazeBars` 为每人显示自己的怨念层数、红晶余量和技能倒计时。阶段分别为黄色、紫色、红色。
+- `GazeResentment` 管理叠层与传染。母炉的定时滴落和满层爆发均从分支的转化池中逐只独立抽取怨骸僵尸、怨烬尸壳、怨渊溺尸、怨骸守卫者、怨骸末影或赤臂裂口者，生成时锁定对应玩家。原液态金属畸变体保留实体和刷怪蛋，兼容旧存档。
+- `ForgingGazeRenderer` 读取动作、起始游戏刻、眼睛转角和状态位。手臂摆动与碰撞箱使用同一角度函数。模型由 ink_colossus.bbmodel 的 703 个方块和内嵌贴图转换，保留原始比例并缩放至 26 格。三把剪刀各增加两个刀刃骨骼，连同独立武器头与延伸段共 141 根骨骼。头、工具、球和双臂由代码驱动，烟尘有循环动画。裁剪框在待机时水平各扩 14 格，动作期间各扩 52 格，垂直各扩 30 格。
+- 保存生命、红晶、各工具组累积值及瘫痪、硬直、破防、过载和冷却。重载时清除瞬时攻击和地面危险，避免玩家遭遇未看到前摇的攻击。
+
+### 技能时间轴
+
+下表以每秒 20 个游戏刻计算。主动技能串行释放，钩剪联动优先，其余符合施放条件的技能按等待时间从长到短选择。冷却从施法开始计时，硬直暂停主动冷却。扫描、已释放冲击波及洼地可以和主动技能重叠。
+
+|阶段|技能|前摇和命中|冷却或间隔|
+|---|---|---|---|
+|全阶段|重锤叩击|第 32 刻击中，半径 10 格，14–18 伤害并击飞。离地可躲。半径 3 格的洼地持续 8 秒|12 秒|
+|全阶段|铁钩拖拽|红线 20 刻，锁定 14 格外至多两人，8 伤害并拉至球前。遮挡可断钩|14 秒，正面格挡后钩子进入 5 秒冷却|
+|全阶段|剪刀裁断|第 24 刻裁切 12 格、120° 扇区。12 伤害，随机一种有限时长增益减半。举盾时改为禁盾 3 秒和破甲 2 秒|16 秒|
+|全阶段|巨眼扫描|最后 1 秒预警，受实体方块遮挡|18 秒|
+|FORGING，生命高于 65%|滴落|从黑球下方产生 2–3 只随机 SPD 生物|30 秒|
+|PRESSURE，生命不高于 65%|奇点压榨|蓄力 60 刻，释放 2–3 道间隔 24 刻的扩张波，每波 18 伤害和 1 层怨念。成功释放后黑球过载 6 秒|24 秒|
+|PRESSURE 起|钩剪联动|命中后优先裁切被拖拽的玩家，遵守剪刀冷却和瘫痪|沿用两种工具的冷却|
+|DESPAIR，生命不高于 30%|绝望锻打|第 32、54、76 刻交替砸地，每次重新锁定落点|18 秒|
+|DESPAIR|追踪熔束|同一玩家连续至少 8 秒只打黑球，至少 4 次且间隔不超过 4 秒。预警 1 秒，随后每秒造成 10 伤害，共 4 秒。掩体可阻挡|12 秒|
+
+### 弱点与怨念
+
+嗜血钩镰投掷命中眼、黑球、工具或红晶时，按母体记录已命中目标，同一投掷不会在不同部位间反复弹射。怨铸剑龙卷风与长矛黑洞每次伤害判定只对每只母炉最近的有效部位结算一次，沿用原有部位倍率、红晶独立血量和破土保护。母炉保持固定。
+
+- 眼睛平时承受 1.5 倍，投射物有 12% 概率触发眨眼。压榨蓄力期间击碎红晶，母炉硬直 4 秒，巨眼破防 6 秒，承受 2 倍且不能眨眼。黑球平时 0.8 倍，过载时 1.8 倍。
+- 锤、钩、剪三类各自累计 100 点经软上限折算的有效击中伤害后，同类工具瘫痪 20 秒。红晶每簇 80 生命，单独结算，每碎一簇硬直 4 秒，并令扫描和洼地的累积速度降低 12.5 个百分点。
+- 怨念每层增加 8% 攻击力，母炉技能对该玩家的伤害增加 12%。最多 5 层，刷新后持续 15 秒。单靠 18 秒间隔的扫描无法连续叠层。洼地每秒累积一次，冲击波每道直接叠一层。首次升到 5 层时向 6 格内其他生物传染 2 层，并从球下召来两只随机 SPD 生物。已满层时刷新时长不会反复引爆。
+
 ## 成就
 
-模组注册了 **44 个成就**，组成一棵独立的「怨由心生」成就树（根成就背景为原版幽匿方块贴图），叙事线为：遗恨 → 怨铸 → 窥视 → 下潜 → 觉醒。
+含新增内容共 **49 个成就**，组成一棵独立的「怨由心生」成就树（根成就背景为原版幽匿方块贴图），叙事线为：遗恨 → 怨铸 → 窥视 → 下潜 → 觉醒。
 
 | 支线 | 成就 |
 | --- | --- |
 | 序章 | 怨由心生 `spd:root` |
 | 遗恨与怨铸 | 石中留痕、以骨为柄、金色的伤口、液态的记忆、恨意凝成颗粒、研磨成灰、怨念铸锭、以怨铸兵、恨意武装 |
 | 怨林 | 恨意成林、割舍、净水洗怨、无人祭拜的祠、越挣越紧、扎手的恨、尸体里的恨、干渴的恨、歇斯底里 |
+| 感染地带探索 | 余烬未冷 `spd:enter_cinder_waste`（进入怨烬荒原）、泥下有脉 `spd:enter_bloodmarrow_mire`（进入血髓沼泽）、大地的反面 `spd:enter_inverse_grudge_rift`（进入逆相裂谷）、遍地生怨 `spd:all_infected_biomes`（走遍五座感染群系，顺序不限） |
+| 赤臂裂口者 | 赤臂垂落 `spd:crimson_ripper_kill`（击败一只赤臂裂口者） |
 | 怨骸爬噬者 | 残骸中的清道夫、理智的缺口、养虎为患、同类相食 |
 | 怨渊海 | 下潜、深处的低语、幻觉缠身、沉没的怨祠、残骸中的反应釜、液金涌泉、海床的黑金、赌一把、深海里的光、守卫者的账单、浅水不容、怨渊海学者 |
 | 怨骸末影 | 被看见了、断线、恨火熄灭、残骸中的遗产、恨火核心、觉醒、被处决、以怨制怨、怨念缠身 |
 
 - 普通进度尽量使用原版触发器：`minecraft:inventory_changed`、`minecraft:player_killed_entity`、`minecraft:location`、`minecraft:effects_changed`、`minecraft:enter_block`。
-- 模组特有条件（爬噬者融合 / 三阶爬噬者、液金涌泉、黯金沉泥加工、浅水压力、处决、凝视断线、全部怨渊海成就等）使用 `minecraft:impossible`，并在对应代码点调用 `SpdAdvancements.award(...)` 发放。
+- 特殊进度由游戏代码发放。「断线」和「被处决」在数据包中使用 `minecraft:impossible`，当前源码未找到对应的发放调用，暂无法确认可正常取得。
 - 隐藏挑战使用 `"hidden": true`，包括：歇斯底里、同类相食、液金涌泉、赌一把、浅水不容、断线、被处决、恨火核心、以怨制怨、怨念缠身。
 - 成就定义位于 `data/spd/advancement/`，标题与描述位于 `assets/spd/lang/{zh_cn,en_us}.json` 的 `advancements.spd.<id>.title` / `.description`。
 
@@ -126,7 +279,7 @@
 | 怨渊板岩 | `spd:grudge_abyssal_deepslate` | 镐 / 石 | 掉落自身 | 属性基于深板岩 |
 | 怨壤 | `spd:grudge_soil` | 锹 / 无限定 | 掉落自身 | 属性基于泥土，并加入原版泥土标签 |
 | 怨渍块 | `spd:grudge_stigma` | 镐 / 石 | 掉落自身 | 属性基于深板岩；实际挖掘进度乘以 `0.7`，即比同条件深板岩多耗时约 42.9% |
-| 孕怨蚀岩 | `spd:cyst` | 镐 / 石 | 掉落自身 | 怨蚀蠹虫可将普通石头侵蚀成此方块、受伤时引爆它并释放虫群 —— 但那只生物**已按需求禁用**（见《怨蚀蠹虫》）：现在它只作为世界生成装饰出现在怨骸末影巢穴等地，不会被造出来、也不会爆出虫群 |
+| 孕怨蚀岩 | `spd:cyst` | 镐 / 石 | 掉落自身 | 怨蚀蠹虫可将普通石头侵蚀成此方块、受伤时引爆它并释放虫群 —— 但那只生物**已按需求禁用**（见《怨蚀蠹虫》）：孕怨之地、怨骸末影巢穴和超时尸块均可产生孕怨蚀岩，当前不会爆出虫群 |
 | 怨祠砖 | `spd:grudge_shrine_bricks` | 镐 / 石 | 掉落自身 | 属性基于砂岩，是当前唯一被 `spd:infectious_blocks` 标签识别的方块（该标签现仅用于刷怪与怨缠藤附着）；**不具有感染扩散能力**，放置时有 30% 概率在正上方长出一节怨缠藤 |
 
 > **石料通用兼容**：`lingering_regret`、`grudge_eroded_rock`、`grudge_abyssal_deepslate`、`grudge_stigma`、`cyst`、`grudge_abyssal_rock` 统一加入 `#spd:infected_stones`，并作为原版原石（cobblestone）和石头（stone）的替代品接入工作台：`#minecraft:stone_crafting_materials`、`#minecraft:stone_tool_materials` 已合并该标签；23 个硬编码 `minecraft:cobblestone` / `minecraft:stone` 的原版合成配方已用 `#spd:cobblestone_substitutes` / `#spd:stone_substitutes` 覆盖。石切与熔炼配方不在本次兼容范围内。
@@ -213,6 +366,7 @@
 | 黯蚀液金粗品 | 1 | 黯蚀液金 | 1 | 80% 概率出副产物表里的 1 种 | 10 秒 |
 | 怨凝粒 | 1 | 怨铸粉末 | 1 | 同上 | 10 秒 |
 | 怨棘 | 4 | 怨凝粒 | 1 | 同上 | 10 秒 |
+| 盐晶 | 4 | 雷击盐晶 | 1 | 同上 | 10 秒 |
 | 粗铁 | 1 | 铁锭 | 1 | 同上 | 10 秒 |
 | 粗铜 | 1 | 铜锭 | 1 | 同上 | 10 秒 |
 | 粗金 | 1 | 金锭 | 1 | 同上 | 10 秒 |
@@ -236,9 +390,9 @@
 | 怨骨柄 | `spd:grudge_bone_handle` | 两个留痕无序合成；怨骸僵尸掉落池 | 代替木棍制作怨铸工具；物品名称固定显示为橙色 |
 | 净水药水 | `spd:purifying_water` | 任意药水（通常是水瓶）+ 怨绒无序合成 | 饮下后清除溺怨，并免疫溺怨积累 90 秒；返还玻璃瓶 |
 | 怨骸骨片 | `spd:grudge_bone_shard` | 怨骸末影必掉 1～3 | 两个无序合成怨骨柄（代替「两个留痕」的高级路线） |
-| 镰刃残骸 | `spd:scythe_blade_remains` | 怨骸末影 25%、觉醒态 50% | 与紫水晶碎片合成破适晶石 |
-| 萎缩翼膜 | `spd:shrivelled_wing_membrane` | 怨骸末影 10%、觉醒态 25% | 设计稿预留：制作滑翔类饰品 |
-| 恨火核心 | `spd:hatefire_core` | 怨骸末影 5%、觉醒态 12% | 设计稿预留：制作永久光源 |
+| 镰刃残骸 | `spd:scythe_blade_remains` | 怨骸末影 25%、觉醒态 50% | 制作怨骸长矛、斩魂晶石等 |
+| 萎缩翼膜 | `spd:shrivelled_wing_membrane` | 怨骸末影 10%、觉醒态 25% | 与末影珍珠合成伏影晶石 |
+| 恨火核心 | `spd:hatefire_core` | 怨骸末影 5%、觉醒态 12% | 合成彼岸晶石、启动终局调谐 |
 
 ### 工作台配方
 
@@ -288,11 +442,19 @@
 | 怨铸锹 | `spd:grudge_forged_shovel` | `M / H / H` |
 | 怨铸剑 | `spd:grudge_forged_sword` | `M / M / H` |
 
+### 嗜血钩镰与烈焰龙卷风
+
+**嗜血钩镰**可从创造物品栏或 `/give @s spd:bloodthirst_sickle` 取得，当前未找到生存配方或掉落。近战伤害 8。右击立即掷出，射程 32 格，不消耗投掷耐久。首击基础伤害为 `12 + floor(max(0, 20 − 距离))`。命中后会在 5 格内寻找还没打过的敌人，每次弹射增加 3 点伤害。成功命中获得 5 秒力量 I 和速度 II，随后回收。
+
+**怨铸剑**按住右键至少 0.5 秒再松开，释放沿地面推进的烈焰龙卷风。伤害半径约 2.4 格，每 5 刻造成 3 点基础伤害。释放时记录剑上晶石，之后切换手持物不会改变这次技能的镶嵌效果。
+
 ### 怨骸长矛
+
+游戏内物品名为「怨骸」。
 
 `spd:grudge_remains_spear`：主手攻击力 7，生存模式基础攻击距离 5 格，攻速 1.6，耐久 1561。工作台按一列从上到下摆放镰刃残骸、怨铸锭和怨骨柄即可合成。
 
-按住右键 1.5 秒后松手投掷。生存模式投掷会消耗长矛，掷出的长矛不能捡回。命中方块或实体后生成一个持续 5 秒的黑洞，把 8 格内的敌人拉向中心；进入核心后每游戏刻造成 3 点基础伤害。黑洞不吸引投掷者或友军，遵守服务器 PvP 设置，不传送玩家。
+按住右键 0.5 秒后松手投掷。生存模式投掷会消耗长矛，掷出的长矛不能捡回。命中方块或实体后生成一个持续 5 秒的黑洞，把 8 格内的敌人拉向中心；进入核心后每游戏刻造成 3 点基础伤害。黑洞不吸引投掷者或友军，遵守服务器 PvP 设置，不传送玩家。
 
 ### 武器晶石镶嵌
 
@@ -359,28 +521,6 @@
 - 在水中且周围横向 2 格、向下 2 格至向上 1 格范围内存在怨渍块时，持续刷新隐身效果。
 - 当前没有专用实体掉落表，因此不会使用原版溺尸掉落表。
 
-### 污海守卫
-
-| 项目 | 内容 |
-| --- | --- |
-| 实体 ID | `spd:acid_gel_slime` |
-| 刷怪蛋 ID | `spd:acid_gel_slime_spawn_egg` |
-| 生成 | 主要刷在**怨渊海的边缘**（靠近陆地、水浅的岸线）：群系标签 `spd:acid_gel_slime_spawns` = `spd:abyssal_grudge_sea`，权重 60、每次 1～2 只。落地判据见下。 |
-| 基础属性 | 生命 **8**、攻击 **1**（固定值，不随体型缩放）；体型固定在第 2 档"小史莱姆" |
-| 模型 / 动画 | 用户提供的 `acid_gel_slime`：38 根骨骼、128×128 贴图 + 同名 `_glowmask` 自发光掩膜，六段动画 `idle` / `move` / `attack` / `roar` / `spawn` / `death` |
-
-**移动**：直接继承原版史莱姆，跳着走 —— 跳动、落地压扁、落地粒子与挤压节奏全部由原版的 `SlimeMoveControl` / `SlimeKeepOnJumpingGoal` 提供，不自己写一套。它是"小史莱姆"体型，但**不是**最小的那一档（最小的史莱姆在原版里不造成伤害）。
-
-**攻击**：**每秒一下**（`ATTACK_INTERVAL_TICKS = 20`）。出手时播 `attack` 动画。原版史莱姆的伤害是"碰到就掉血"（`playerTouch`），这里刻意把那条关掉、换成有节奏的主动撕咬（`BiteGoal` + `doHurtTarget`），否则会和"1 秒 1 下"的节奏重复计算。
-
-**roar 技能**：每 **10 秒**吼一次 —— 播 `roar` 动画、一圈酸液粒子，并在身边**召唤一只半血的同类**。
-
-> **"半血以上才有 roar" + "召唤半血个体"这两条会互相咬**：如果召唤体正好卡在半血门槛上，它也能吼、也再召唤一只 —— 10 秒翻一倍，很快把世界塞满。所以召唤出来的那只被压到门槛**之下一点点**（血量 3.5 / 8）：血量条看上去仍是半血，但规则上不具备 roar 技能，整条召唤链到第二代就停住。
-
-**生成位置**：`spd:abyssal_grudge_sea` 的岸线。除了群系限定，`checkSpawnRules` 还要求①该格是水，②水深不超过 4 格（深海中央不刷），③水平 6 格内存在可站立的陆地 —— 用这三条把"海边缘"与"海心"区分开。
-
-**出场动画**：进世界的第一个 tick 播一次 `spawn`（模型自带的凝出动画），死亡时播 `death`。
-
 ### 怨蚀蠹虫（已禁用）
 
 > **已按需求禁用**：它不再以任何自动方式出现，也不再改变世界。开关是 `AbyssalErodedSilverfishEntity.ENABLED`（当前 `false`）。
@@ -396,7 +536,7 @@
 
 禁用后停掉的三件事（代码都还在，只是不再执行）：
 
-- **不侵蚀**：原先每 40 tick 会把 `spd:erodible_blocks`（原版石头、怨蚀岩、怨渊板岩）里的方块变成孕怨蚀岩，因此世界里不会再冒出新的孕怨蚀岩。
+- **不侵蚀**：原先每 40 tick 会把 `spd:erodible_blocks`（原版石头、怨蚀岩、怨渊板岩）里的方块变成孕怨蚀岩，此途径已停用，尸块仍能感染地面。
 - **不爆囊**：原先每次受伤都会扫 X/Y/Z 各 ±8 格并引爆其中的孕怨蚀岩。
 - **不增殖**：原先每个被引爆的孕怨蚀岩孵出 1～2 只怨蚀蠹虫（单次最多 64 只），这条「越打越多」的循环随禁用一起停了。
 
@@ -405,7 +545,7 @@
 
 ### 起始
 
-- `spd:origin`，基础生命 20、攻击力 5。只在五个感染群系上空单只自然生成，白天也会巡飞。
+- `spd:origin`，基础生命 20、攻击力 5。在含孕怨之地的六个生成群系上空单只自然生成，白天也会巡飞。
 - 起始没有常规近战。发现猎物后会俯冲至头顶约 2–3 格，甩尾命中造成 5 点基础伤害，并将猎物挂到身下。飞行转向时，尾钩会让猎物滞后并回摆。
 - 钩住后，每秒对玩家造成 3 点基础伤害，对其他生物造成 6 点基础伤害。潜行不能挣脱；击杀起始立即松钩，之后正常下落。
 - 可用起始刷怪蛋或 `/summon spd:origin` 手动生成。
@@ -576,6 +716,18 @@
 > **尚未落地的部分**：设计稿里消耗怨骸末影掉落物的衍生物品（怨骸镰、怨恨滑翔翼、怨渊灯笼）还没做。
 
 ## 状态效果
+
+### 战斗中的特殊效果
+
+| 效果 | 来源与处理 |
+| --- | --- |
+| 侵蚀 | 受到 SPD 生物攻击后，对 SPD 生物造成的伤害降至 70%，持续 5 分钟。 |
+| 流血 | 持续 3 秒，每秒受到 1 点魔法伤害。 |
+| 膜拜 | 血雨期间影响 SPD 生物，清除目标并停止寻路。 |
+| 迷茫、麻痹 | 分支的怒吼限制用具和攻击，谴责扰乱方向或使生物僵直，各持续 5 秒。 |
+| 破甲 | 举盾遭遇母炉裁断时护甲属性归零 2 秒。 |
+| 怨念 | 母炉专属叠层，同时提高攻击和承受的母炉伤害。与怨恨、怨念侵蚀分别结算。 |
+| 怨念侵蚀、心智侵蚀 | 怨骸末影近距离注视与处决闪现相关，见[怨骸末影](#怨骸末影)。 |
 
 ### 歇斯底里
 
@@ -845,7 +997,6 @@ spd:grudge_abyssal_deepslate
 | 怨骸守卫者 | 怨渊海刷怪表权重 45（水中、Y≤40；另有全局主世界注入权重 22） |
 | 怨骸爬噬者 | 怨渊海刷怪表权重 50（地面刷怪，每次 1～3 只；全局注入权重 80） |
 | 赤臂裂口者 | 怨渊海刷怪表权重 35（地面刷怪，每次 1 只；全局注入权重 45） |
-| 污海守卫 | 怨渊海刷怪表权重 60（**岸边浅水**：群系标签 `spd:acid_gel_slime_spawns`；水深 ≤ 4 且 6 格内有陆地，每次 1～2 只） |
 | 原版生物 | 鳕鱼、鱿鱼、海豚、发光鱿鱼、蝙蝠，沿用原版深海刷怪表 |
 
 ### 怨骸守卫者
@@ -881,7 +1032,7 @@ spd:grudge_abyssal_deepslate
 
 尸骸与感染液在低地汇流，旧路被温暖潮湿的沼泽逐渐吞没。血髓珊瑚从泥水间隆起，怨绞藻缠住沉陷地面；黯金沉泥与恨脉海刺标记着感染物质沉积最深的区域。陆地表层铺怨壤，水下形成黯蚀黑砂泥床。
 
-血髓珊瑚块、珊瑚与珊瑚扇，怨流沙斑块、怨绞藻森林、黯金沉泥层、恨脉海刺及怨林植被共同组成沼泽特征。青蛙、猪、鸡和鱼类等原版生物会在此活动；污海守卫通过专属群系标签加入，并受岸边浅水生成条件限制。地下生成原版矿物与赤怨、恨意矿脉。
+血髓珊瑚块、珊瑚与珊瑚扇，怨流沙斑块、怨绞藻森林、黯金沉泥层、恨脉海刺及怨林植被共同组成沼泽特征。青蛙、猪、鸡和鱼类等原版生物会在此活动。地下生成原版矿物与赤怨、恨意矿脉。
 
 ### 逆相裂谷
 
@@ -964,14 +1115,27 @@ spd:grudge_abyssal_deepslate
 - **泥土不生成**：原版 `minecraft:ore_dirt` 的目标谓词是 `#minecraft:base_stone_overworld`，而感染群系的岩石已被加入该标签，所以原本会在地下刷出真正的泥土团簇。五座感染群系的特征表已把 `minecraft:ore_dirt` 换成 `spd:hateful_dirt_ore`（`minecraft:ore`，size 12、count 7、Y 0～160，放置参数照抄原版，只把产物从 `minecraft:dirt` 换成 `spd:hateful_dirt`，并把团块尺寸从 33 收到 12），因此感染群系里出现的泥土一律是**抱有恨意的泥土**。怨林树木自带的垫土同样使用 `spd:hateful_dirt`（见 `spd:grudge_grove_tree`）。
 - 怨蚀蠹虫的侵蚀目标由 `spd:erodible_blocks` 标签给出（原版石头、怨蚀岩、怨渊板岩），所以它在感染群系地下本来也能把岩石侵蚀成孕怨蚀岩 —— **该生物现已禁用**（见《怨蚀蠹虫（已禁用）》），这条路径当前处在关闭状态。
 
+## 怨骸末影巢穴
+
+留意底座约 5×5 格、高 9～14 格的塔状遗迹。巢穴生成时会尝试放置 2～4 只怨骸末影。先确认撤退方向再开箱。箱子采用 `spd:chests/grievewraith_nest`，各组独立抽取，括号内为组内权重。
+
+| 抽取次数 | 可能取得 |
+| --- | --- |
+| 2～4 次 | 黯蚀液金粗品（10）、怨凝粒（10）、怨骨柄（8）、赤怨矿脉（6） |
+| 1 次 | 怨绒（12）、怨棘（12）、怨渍块（8）、黯蚀海晶石（4） |
+| 1 次 | 赤怨矿脉（3）、黯蚀液金（2） |
+
+**做共鸣节点时需要赤怨矿脉原块**。直接采矿得到的是粗品，可从巢穴箱子寻找原块。
+
 ## 世界生成与刷怪现状
 
 | 内容 | 当前状态 |
 | --- | --- |
 | 自定义矿石世界生成 | 五座感染群系共用同一套 7 个矿脉特征（赤怨矿脉 + 6 种恨意矿石）与抱有恨意的泥土团簇（取代原版泥土），另含 16 个原版矿石的 `spd` 副本；怨渊海额外有涌泉伴生的赤怨矿脉、怨渊板岩矿脉与怨渊海岩层，且岩层已改为先于矿脉生成；逆相裂谷则先铺岩层再生成矿脉 |
 | 自定义植物/地表世界生成 | 怨林：树木、草、怨棘、怨祠斑块、怨蚀岩与遗恨巨石；怨渊海：怨绞藻、血髓珊瑚（块/植株/珊瑚扇）、怨流沙斑块、黯蚀黑砂海床、黯金沉泥淤泥层与恨脉海刺簇；怨烬荒原与逆相裂谷复用怨林植被、遗迹与巢穴；血髓沼泽另有珊瑚、藻类、淤泥及海刺 |
-| 自定义生物群系 | 五座感染群系，均经 TerraBlender 注入主世界并带专属地表规则；逆相裂谷另挂专属巨型 canyon carver |
-| 自定义结构 | 沉没的怨祠（怨渊海，1/40 概率）；原版海底神殿已被排除在怨渊海之外 |
+| 自定义生物群系 | 主世界七种，另有彼岸维度的同名群系。逆相裂谷使用专属峡谷雕刻器。 |
+| 结构 | 孕怨之地的残冠竞技场，可用 `/locate structure spd:ruined_arena` 定位。 |
+| 地物 | 沉没的怨祠（怨渊海，1/40 概率）；原版海底神殿已被排除在怨渊海之外 |
 | 怨骸僵尸 | 已注入整个主世界（权重 130、每组 2～4 只），按普通地面怪刷；站在感染地形上时无视亮度，白天照刷 |
 | 怨烬尸壳 | 已注入沙漠、恶地、热带草原及怨烬荒原 / 逆相裂谷（权重 110、每组 2～4 只），仍要求干旱群系 + 头顶见天 |
 | 怨渊溺尸 | 已注入整个主世界刷怪表（权重 55、Y≤30），并在怨渊海额外注入权重 90 |
@@ -980,131 +1144,481 @@ spd:grudge_abyssal_deepslate
 | 怨骸爬噬者 | 已注入整个主世界刷怪表（权重 80、每组 1～4 只），并在原有怨林与怨渊海群系表额外配置权重 60 / 50；其余新感染群系沿用全局主世界注入 |
 | 赤臂裂口者 | 已注入整个主世界刷怪表（权重 45），怨林与怨渊海原有群系表另有权重 50 / 35；新感染群系沿用全局主世界注入 |
 | 怨骸末影 | 已注入整个主世界刷怪表（权重 18），实际受 Y≤40 + 亮度≤7 限制，也就是地下；怨林另有群系权重 15 |
-| 污海守卫 | 只注入怨渊海与血髓沼泽（权重 60、每次 1～2 只），并且 `checkSpawnRules` 要求“岸边浅水”：该格是水、水深 ≤ 4 格、6 格内存在可站立的陆地 |
-| 孕怨蚀岩、怨渍块 | 暂未配置世界生成（怨蚀岩已作为感染群系的地下岩石本体，见《感染群系岩石替换》） |
+| 孕怨蚀岩 | 孕怨之地的主要地形方块，也来自尸块感染。 |
+| 怨渍块 | 暂未配置世界生成（怨蚀岩已作为感染群系的地下岩石本体，见《感染群系岩石替换》） |
 
 “浅水只出现怨骸僵尸”不是额外转换规则：当前实现是用 `Y≤30` 阻止怨渊溺尸在更高位置生成，而怨骸僵尸按普通地面怪刷（感染地形上还能无视亮度）。
 
-**刷怪的统一判据**：除水生怪（怨渊溺尸 / 怨骸守卫者仍走原版溺尸规则）外，SPD 的地面怪都用 `entity/SpdSpawnRules` 这一条判据 —— 与原版怪物规则的唯一区别是「站在感染地形上就无视亮度」。感染地形沿用 `BloodRainGrowth.isInfectedTerrain`（脚下是 `spd:infected_terrain` 方块，或身处任一座感染群系：怨林、怨渊海、怨烬荒原、血髓沼泽或逆相裂谷），因此**玩家自己铺的感染地也会招来怪物**，血雨疯长与刷怪对「什么算感染地形」的理解是同一条。
+**刷怪的统一判据**：除水生怪（怨渊溺尸 / 怨骸守卫者仍走原版溺尸规则）外，SPD 的地面怪都用 `entity/SpdSpawnRules` 这一条判据 —— 与原版怪物规则的唯一区别是「站在感染地形上就无视亮度」。感染地形沿用 `BloodRainGrowth.isInfectedTerrain`（脚下是 `spd:infected_terrain` 方块，或身处任一座感染群系：怨林、怨渊海、怨烬荒原、血髓沼泽、逆相裂谷或孕怨之地），因此**玩家自己铺的感染地也会招来怪物**，血雨疯长与刷怪对「什么算感染地形」的理解是同一条。
+
+## 进度条件一览
+
+按进度 ID 排序。「新增」指工作区已定义、当前 1.2.0 构建包尚未包含的五项进度。另有 `spd:recipes/misc/pure_cluster` 用于解锁配方，不计入可见进度。
+
+| 进度 | 触发条件 | 游戏内提示 | ID |
+| --- | --- | --- | --- |
+| 浅水不容 | 在浅水压力崩解影响区内 | 它宁可变回沙砾，也不愿被摆进浅水的客厅。 | `spd:abyssal_pressure` |
+| 怨渊海学者 | 完成怨渊海支线的前置进度 | 你把整片海读完了，海也把你读完了。 | `spd:all_abyssal` |
+| 遍地生怨（新增） | 走遍提示中的五个群系 | 走遍怨林、怨渊海、怨烬荒原、血髓沼泽和逆相裂谷。 | `spd:all_infected_biomes` |
+| 觉醒 | 击杀怨骸末影·觉醒态 | 它终于不再需要眼睛，因为你已经跑不掉了。 | `spd:awakened` |
+| 以骨为柄 | 取得怨骨柄 | 握住它的时候，它也在握住你。 | `spd:bone_handle` |
+| 残骸中的遗产 | 取得怨骸骨片 | 它的骨头比它的恨更耐烧。 | `spd:bone_shard` |
+| 理智的缺口 | 获得怨念注入 | 伤口不深，但脑子开始替它说话。 | `spd:crawler_bite` |
+| 同类相食 | 在 32 格内见证爬噬者融合 | 它们合二为一，然后继续恨。 | `spd:crawler_fusion` |
+| 残骸中的清道夫 | 靠近爬噬者至 24 格内 | 它在吃死人留下的东西，然后长得更像死人。 | `spd:crawler_seen` |
+| 养虎为患 | 在 32 格内见证融合升至三阶 | 你以为在喂它，其实是在喂它对你的兴趣。 | `spd:crawler_tier3` |
+| 赤臂垂落（新增） | 击杀赤臂裂口者 | 击败一只赤臂裂口者。它终于松开了手。 | `spd:crimson_ripper_kill` |
+| 海床的黑金 | 取得黯金沉泥 | 淤泥不是泥，是压碎了的金属记忆。 | `spd:dark_gold_silt` |
+| 深处的低语 | 获得溺怨 | 海水在数你的名字。 | `spd:drowning_grudge` |
+| 幻觉缠身 | 获得溺怨 III | 你开始看见不该存在的触手。 | `spd:drowning_max` |
+| 越挣越紧 | 进入怨缠藤 | 它不杀人，它只是不放手。 | `spd:entangling_vine` |
+| 下潜 | 进入怨渊海 | 海面之下没有光，只有还没算完的账。 | `spd:enter_abyssal_sea` |
+| 泥下有脉（新增） | 进入血髓沼泽 | 踏入血髓沼泽。别把泥里的搏动当成自己的心跳。 | `spd:enter_bloodmarrow_mire` |
+| 余烬未冷（新增） | 进入怨烬荒原 | 踏入怨烬荒原。烧尽的土地还记得那场火。 | `spd:enter_cinder_waste` |
+| 恨意成林 | 进入怨林 | 这里的树会记得谁砍过它。 | `spd:enter_grove` |
+| 大地的反面（新增） | 进入逆相裂谷 | 踏入逆相裂谷。大地在这里翻出了伤口的内侧。 | `spd:enter_inverse_grudge_rift` |
+| 被处决 | 未找到自然发放调用 | 你终于知道，被凝视五秒是什么感觉。 | `spd:executed` |
+| 怨念缠身 | 身上同时有怨恨、仇恨、干渴、溺怨、怨念注入 | 你已经分不清哪些恨是它的，哪些恨是你的。 | `spd:five_grudges` |
+| 恨意武装 | 取得怨铸斧、怨铸锄、怨铸镐、怨铸锹、怨铸剑 | 全副武装的人，最先被恨意压弯。 | `spd:forged_armory` |
+| 怨念铸锭 | 取得怨铸锭 | 怨念终于有了重量。 | `spd:forged_ingot` |
+| 研磨成灰 | 取得怨铸粉末 | 连粉末都在低声数着旧账。 | `spd:forged_powder` |
+| 以怨铸兵 | 取得怨铸斧或怨铸锄或怨铸镐或怨铸锹或怨铸剑 | 工具不会原谅，只会更有效率。 | `spd:forged_tool` |
+| 断线 | 未找到自然发放调用 | 你移开视线的那一刻，它笑了。 | `spd:gaze_break` |
+| 被看见了 | 获得怨念侵蚀 | 你只是看了它一眼，它却记了很久。 | `spd:grievewraith_gaze` |
+| 恨火熄灭 | 击杀怨骸末影 | 它的眼睛暗下去之前，还在找你的位置。 | `spd:grievewraith_kill` |
+| 恨意凝成颗粒 | 取得怨凝粒 | 一滴恨可以凝成一粒，一粒恨可以铸成一把剑。 | `spd:grudge_condensate` |
+| 守卫者的账单 | 击杀怨骸守卫者 | 它收的不是过路费，是溺怨。 | `spd:grudge_guardian` |
+| 扎手的恨 | 获得怨恨 | 连草都学会了报复。 | `spd:grudge_thorns` |
+| 恨火核心 | 取得恨火核心 | 一小团永远不会原谅你的火。 | `spd:hatefire_core` |
+| 割舍 | 取得怨绒 | 剪掉的是草，留下的是怨。 | `spd:hateful_grass_shear` |
+| 深海里的光 | 取得恨脉海刺 | 这里唯一的光，也是恨长出来的。 | `spd:hatevein_sea_pickle` |
+| 以怨制怨 | 获得仇恨 | 恨会传染，而且不需要理由。 | `spd:hatred_chain` |
+| 歇斯底里 | 在 16 格内见证怨骸僵尸触发歇斯底里 | 它突然变强了。没人知道为什么，它自己也不知道。 | `spd:hysteria_witness` |
+| 石中留痕 | 取得留痕 | 石头的每一道凿痕，都是一次没被原谅的旧事。 | `spd:lingering_regret` |
+| 液态的记忆 | 取得黯蚀液金 | 它记得自己被烧过多少次。 | `spd:liquid_gold` |
+| 金色的伤口 | 取得黯蚀液金粗品 | 赤怨矿脉流出来的不是血，是液态的恨。 | `spd:liquid_gold_raw` |
+| 干渴的恨 | 击杀怨烬尸壳 | 沙子喝干了它，它就来喝你。 | `spd:mold_husk_kill` |
+| 尸体里的恨 | 击杀怨骸僵尸 | 它站起来，不是为了活，是为了算账。 | `spd:mold_zombie_kill` |
+| 净水洗怨 | 取得净水药水 | 水是干净的，恨不是。 | `spd:purifying_water` |
+| 液金涌泉 | 在怨渊海携带黯蚀液金粗品 | 海床裂开一道金色的伤口，周围长满了矿。 | `spd:quicksilver_vent` |
+| 残骸中的反应釜 | 打开黯蚀反应釜 | 它曾经把恨铸成工具，现在它自己成了残骸。 | `spd:reaction_vessel_remains` |
+| 怨由心生 | 取得留痕或怨绒或黯金沉泥 | 让一件与怨恨有关的东西进入背包。怨恨从不消失，只会换一个容器。 | `spd:root` |
+| 无人祭拜的祠 | 取得怨祠砖 | 神不在这里，怨恨在这里。 | `spd:shrine_bricks` |
+| 赌一把 | 在 8 格内见证黯金沉泥加工成功出货 | 十次里有三次能听见它开口。 | `spd:silt_gamble` |
+| 沉没的怨祠 | 在怨渊海打开黯蚀反应釜 | 门是封死的，说明里面的东西不想出来。 | `spd:sunken_temple` |
+
+## 全部配方
+
+工作台图案从上到下读，`/` 换行，`_` 留空，相同字母各放一份对应材料。带 `#` 的是物品标签。最后一列是配方 ID，可用于 `/recipe give`。反应釜由机器代码单独处理，见[黯蚀反应釜](#黯蚀反应釜)。无影宝珠的材料标签存在[加载问题](#彼岸与新生)。
+
+| 成品 | 摆放与材料 | 配方ID |
+| --- | --- | --- |
+| 彼岸晶石 ×1 | 无序，恨火核心 + 回响碎片 | `spd:afterlife_crystal` |
+| 伏影晶石 ×1 | 无序，萎缩翼膜 + 末影珍珠 | `spd:ambush_crystal` |
+| 汲血晶石 ×1 | 无序，怨凝粒 + 恶魂之泪 | `spd:bloodleech_crystal` |
+| 余烬晶石 ×1 | 无序，怨铸粉末 + 烈焰粉 | `spd:cinder_crystal` |
+| 黯蚀液金 ×1 | 高炉，黯蚀液金粗品，5 秒，1 点经验 | `spd:dark_eroded_liquid_gold_from_blasting` |
+| 黯蚀反应釜 ×1 | `GGG/_B_/III`　G=玻璃，B=铁块，I=铁锭 | `spd:dark_erosion_reaction_vessel` |
+| 斩魂晶石 ×1 | 无序，镰刃残骸 + 凋灵玫瑰 | `spd:execution_crystal` |
+| 霜缚晶石 ×1 | 无序，怨铸粉末 + 蓝冰 | `spd:frostbind_crystal` |
+| 疾风晶石 ×1 | 无序，怨绒 + 风弹 | `spd:gale_crystal` |
+| 怨骨柄 ×1 | 无序，留痕 ×2 | `spd:grudge_bone_handle` |
+| 怨骨柄 ×1 | 无序，怨骸骨片 ×2 | `spd:grudge_bone_handle_from_shards` |
+| 怨凝粒 ×1 | 无序，遗恨 ×2 + 黯蚀液金 ×2 | `spd:grudge_condensate` |
+| 怨蚀石按钮 ×1 | 无序，`#spd:stone_substitutes` | `spd:grudge_eroded_rock_button` |
+| 怨蚀石门 ×3 | `##/##/##`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_door` |
+| 怨蚀石栅栏 ×3 | `W#W/W#W`　#=木棍，W=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_fence` |
+| 怨蚀石栅栏门 ×1 | `#W#/#W#`　#=木棍，W=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_fence_gate` |
+| 怨蚀石压力板 ×1 | `##`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_pressure_plate` |
+| 怨蚀石台阶 ×6 | `###`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_slab` |
+| 怨蚀石楼梯 ×4 | `#__/##_/###`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_stairs` |
+| 怨蚀石活板门 ×2 | `###/###`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_trapdoor` |
+| 怨蚀石墙 ×6 | `###/###`　#=`#spd:stone_substitutes` | `spd:grudge_eroded_rock_wall` |
+| 怨铸斧 ×1 | `MM/MH/_H`　M=怨铸锭，H=怨骨柄 | `spd:grudge_forged_axe` |
+| 怨铸锄 ×1 | `MM/_H/_H`　M=怨铸锭，H=怨骨柄 | `spd:grudge_forged_hoe` |
+| 怨铸锭 ×1 | 无序，怨铸粉末 ×4 | `spd:grudge_forged_ingot` |
+| 怨铸镐 ×1 | `MMM/_H_/_H_`　M=怨铸锭，H=怨骨柄 | `spd:grudge_forged_pickaxe` |
+| 怨铸锹 ×1 | `M/H/H`　M=怨铸锭，H=怨骨柄 | `spd:grudge_forged_shovel` |
+| 怨铸剑 ×1 | `M/M/H`　M=怨铸锭，H=怨骨柄 | `spd:grudge_forged_sword` |
+| 怨髓木板 ×4 | 无序，怨髓原木 | `spd:grudge_marrow_planks` |
+| 怨髓木按钮 ×1 | 无序，怨髓木板 | `spd:grudge_marrow_planks_button` |
+| 怨髓木门 ×3 | `##/##/##`　#=怨髓木板 | `spd:grudge_marrow_planks_door` |
+| 怨髓木栅栏 ×3 | `#X#/#X#`　#=怨髓木板，X=木棍 | `spd:grudge_marrow_planks_fence` |
+| 怨髓木栅栏门 ×1 | `X#X/X#X`　#=怨髓木板，X=木棍 | `spd:grudge_marrow_planks_fence_gate` |
+| 怨髓木压力板 ×1 | `##`　#=怨髓木板 | `spd:grudge_marrow_planks_pressure_plate` |
+| 怨髓木台阶 ×6 | `###`　#=怨髓木板 | `spd:grudge_marrow_planks_slab` |
+| 怨髓木楼梯 ×4 | `#__/##_/###`　#=怨髓木板 | `spd:grudge_marrow_planks_stairs` |
+| 怨髓木活板门 ×2 | `###/###`　#=怨髓木板 | `spd:grudge_marrow_planks_trapdoor` |
+| 怨髓木墙 ×6 | `###/###`　#=怨髓木板 | `spd:grudge_marrow_planks_wall` |
+| 怨骸 ×1 | `B/M/H`　B=镰刃残骸，M=怨铸锭，H=怨骨柄 | `spd:grudge_remains_spear` |
+| 铁卫晶石 ×1 | 无序，怨铸锭 + 铁块 | `spd:ironward_crystal` |
+| 苔藓玉砖台阶 ×6 | `###`　#=苔藓玉砖 | `spd:jade_fracture_slab` |
+| 苔藓玉砖楼梯 ×4 | `#__/##_/###`　#=苔藓玉砖 | `spd:jade_fracture_stairs` |
+| 苔藓碎矿台阶 ×6 | `###`　#=苔藓碎矿 | `spd:moss_ore_slab` |
+| 苔藓碎矿楼梯 ×4 | `#__/##_/###`　#=苔藓碎矿 | `spd:moss_ore_stairs` |
+| 被侵蚀的结构台阶 ×6 | `###`　#=被侵蚀的结构 | `spd:olive_fracture_slab` |
+| 被侵蚀的结构楼梯 ×4 | `#__/##_/###`　#=被侵蚀的结构 | `spd:olive_fracture_stairs` |
+| 纯净晶簇 ×1 | `SSS/SSS/SSS`　S=盐晶 | `spd:pure_cluster` |
+| 净水药水 ×1 | 无序，药水 + 怨绒 | `spd:purifying_water` |
+| 共鸣节点 ×1 | 无序，怨凝粒 + 赤怨矿脉 + 红石粉 + 铁块 | `spd:resonance_node` |
+| 共鸣探针 ×1 | `_A_/_C_/_T_`　A=紫水晶碎片，C=铜锭，T=留痕 | `spd:resonance_probe` |
+| 盐晶 ×4 | 无序，盐晶块 | `spd:salt_crystal` |
+| 盐晶靴子 ×1 | `B_B/B_B`　B=盐晶块 | `spd:salt_crystal_boots` |
+| 盐晶胸甲 ×1 | `B_B/BBB/BBB`　B=盐晶块 | `spd:salt_crystal_chestplate` |
+| 盐晶头盔 ×1 | `BBB/B_B`　B=盐晶块 | `spd:salt_crystal_helmet` |
+| 盐晶护腿 ×1 | `BBB/B_B/B_B`　B=盐晶块 | `spd:salt_crystal_leggings` |
+| 无影宝珠 ×1 | 无序，启明宝珠 + `#spd:mob_drops` | `spd:shadowless_orb` |
+| 蚀毒晶石 ×1 | 无序，怨凝粒 + 蜘蛛眼 | `spd:venom_crystal` |
+| 脆弱的结构台阶 ×6 | `###`　#=脆弱的结构 | `spd:verdant_fracture_slab` |
+| 脆弱的结构楼梯 ×4 | `#__/##_/###`　#=脆弱的结构 | `spd:verdant_fracture_stairs` |
+| 镶嵌武器 | 无序，未镶嵌的怨铸剑或斧 + 一枚晶石 | `spd:weapon_socket` |
+| 衰颓晶石 ×1 | 无序，怨骸骨片 + 发酵蛛眼 | `spd:withering_crystal` |
 
 ## 注册 ID 速查
 
-### 方块 ID
+以下按 1.2.0 专服注册表整理。相同路径可以出现在不同注册表中。`—` 表示没有对应物品或该属性不适用。
 
-```text
-spd:hateful_emerald_ore          spd:hateful_redstone_ore
-spd:hateful_diamond_ore          spd:hateful_iron_ore
-spd:hateful_lapis_ore            spd:hateful_gold_ore
-spd:lingering_regret             spd:hateful_dirt
-spd:hateful_grass_block          spd:grudge_flesh_jaw
-spd:grudge_marrow_log            spd:grudge_marrow_planks
-spd:grudge_marrow_planks_stairs  spd:grudge_marrow_planks_slab
-spd:grudge_marrow_planks_wall    spd:grudge_marrow_planks_fence
-spd:grudge_marrow_planks_fence_gate spd:grudge_marrow_planks_door
-spd:grudge_marrow_planks_trapdoor spd:grudge_marrow_planks_button
-spd:grudge_marrow_planks_pressure_plate
-spd:grudge_leaves
-spd:grudge_quicksand             spd:cyst
-spd:grudge_eroded_rock           spd:grudge_abyssal_deepslate
-spd:grudge_eroded_rock_stairs    spd:grudge_eroded_rock_slab
-spd:grudge_eroded_rock_wall      spd:grudge_eroded_rock_fence
-spd:grudge_eroded_rock_fence_gate spd:grudge_eroded_rock_door
-spd:grudge_eroded_rock_trapdoor  spd:grudge_eroded_rock_button
-spd:grudge_eroded_rock_pressure_plate
-spd:grudge_soil                  spd:grudge_stigma
-spd:scarlet_grudge_ore           spd:grudge_entangling_vine
-spd:grudge_fine_grass            spd:grudge_short_grass
-spd:grudge_thorns                spd:grudge_shrine_bricks
-spd:dark_erosion_reaction_vessel
-spd:blightgrit                   spd:grievetangle_kelp
-spd:grievetangle_kelp_plant      spd:bloodmarrow_coral
-spd:bloodmarrow_coral_block      spd:bloodmarrow_coral_fan
-spd:dark_eroded_liquid_gold_block
-spd:grudge_abyssal_rock          spd:dark_eroded_sea_crystal
-spd:dark_gold_silt               spd:hatevein_sea_pickle
-```
+### 方块与方块物品
 
-### 独立物品 ID
+硬度为负表示无法常规挖掘。抗爆值为游戏内部参数。物品栏使用与方块相同的 ID。
 
-```text
-spd:lingering_trace              spd:dark_eroded_liquid_gold_raw
-spd:dark_eroded_liquid_gold      spd:grudge_condensate
-spd:grudge_forged_powder         spd:grudge_forged_ingot
-spd:grudge_fleece                spd:grudge_bone_handle
-spd:grudge_forged_axe            spd:grudge_forged_hoe
-spd:grudge_forged_pickaxe        spd:grudge_forged_shovel
-spd:grudge_forged_sword          spd:purifying_water
-spd:grudge_bone_shard            spd:scythe_blade_remains
-spd:shrivelled_wing_membrane     spd:hatefire_core
-```
+| 方块 | ID | 硬度 | 抗爆 | 有物品 |
+| --- | --- | --- | --- | --- |
+| 黯蚀黑砂 | `spd:blightgrit` | 0.5 | 0.5 | 有 |
+| 血髓珊瑚 | `spd:bloodmarrow_coral` | 0.0 | 0.0 | 有 |
+| 血髓珊瑚块 | `spd:bloodmarrow_coral_block` | 1.5 | 6.0 | 有 |
+| 血髓珊瑚扇 | `spd:bloodmarrow_coral_fan` | 0.0 | 0.0 | 有 |
+| 孕怨蚀岩 | `spd:cyst` | 1.5 | 6.0 | 有 |
+| 黯蚀液金块 | `spd:dark_eroded_liquid_gold_block` | 0.5 | 0.5 | 有 |
+| 黯蚀海晶石 | `spd:dark_eroded_sea_crystal` | 1.5 | 6.0 | 有 |
+| 黯蚀反应釜 | `spd:dark_erosion_reaction_vessel` | 3.5 | 3.5 | 有 |
+| 黯金沉泥 | `spd:dark_gold_silt` | 0.5 | 0.5 | 有 |
+| 怨绞藻 | `spd:grievetangle_kelp` | 0.0 | 0.0 | 有 |
+| 怨绞藻茎 | `spd:grievetangle_kelp_plant` | 0.0 | 0.0 | 有 |
+| 怨渊板岩 | `spd:grudge_abyssal_deepslate` | 3.0 | 6.0 | 有 |
+| 怨渊海岩 | `spd:grudge_abyssal_rock` | 0.6 | 0.6 | 有 |
+| 怨缠藤 | `spd:grudge_entangling_vine` | 0.2 | 0.2 | 有 |
+| 怨蚀岩 | `spd:grudge_eroded_rock` | 1.5 | 6.0 | 有 |
+| 怨蚀石按钮 | `spd:grudge_eroded_rock_button` | 0.5 | 0.5 | 有 |
+| 怨蚀石门 | `spd:grudge_eroded_rock_door` | 1.5 | 6.0 | 有 |
+| 怨蚀石栅栏 | `spd:grudge_eroded_rock_fence` | 1.5 | 6.0 | 有 |
+| 怨蚀石栅栏门 | `spd:grudge_eroded_rock_fence_gate` | 1.5 | 6.0 | 有 |
+| 怨蚀石压力板 | `spd:grudge_eroded_rock_pressure_plate` | 0.5 | 0.5 | 有 |
+| 怨蚀石台阶 | `spd:grudge_eroded_rock_slab` | 2.0 | 6.0 | 有 |
+| 怨蚀石楼梯 | `spd:grudge_eroded_rock_stairs` | 1.5 | 6.0 | 有 |
+| 怨蚀石活板门 | `spd:grudge_eroded_rock_trapdoor` | 1.5 | 6.0 | 有 |
+| 怨蚀石墙 | `spd:grudge_eroded_rock_wall` | 2.0 | 6.0 | 有 |
+| 怨纤草 | `spd:grudge_fine_grass` | 0.0 | 0.0 | 有 |
+| 噬怨肉颚 | `spd:grudge_flesh_jaw` | 1.5 | 6.0 | 有 |
+| 恨芒叶 | `spd:grudge_leaves` | 0.2 | 0.2 | 有 |
+| 怨髓原木 | `spd:grudge_marrow_log` | 2.0 | 2.0 | 有 |
+| 怨髓木板 | `spd:grudge_marrow_planks` | 2.0 | 3.0 | 有 |
+| 怨髓木按钮 | `spd:grudge_marrow_planks_button` | 0.5 | 0.5 | 有 |
+| 怨髓木门 | `spd:grudge_marrow_planks_door` | 3.0 | 3.0 | 有 |
+| 怨髓木栅栏 | `spd:grudge_marrow_planks_fence` | 2.0 | 3.0 | 有 |
+| 怨髓木栅栏门 | `spd:grudge_marrow_planks_fence_gate` | 2.0 | 3.0 | 有 |
+| 怨髓木压力板 | `spd:grudge_marrow_planks_pressure_plate` | 0.5 | 0.5 | 有 |
+| 怨髓木台阶 | `spd:grudge_marrow_planks_slab` | 2.0 | 3.0 | 有 |
+| 怨髓木楼梯 | `spd:grudge_marrow_planks_stairs` | 2.0 | 3.0 | 有 |
+| 怨髓木活板门 | `spd:grudge_marrow_planks_trapdoor` | 3.0 | 3.0 | 有 |
+| 怨髓木墙 | `spd:grudge_marrow_planks_wall` | 2.0 | 6.0 | 有 |
+| 怨流沙 | `spd:grudge_quicksand` | 0.5 | 0.5 | 有 |
+| 怨簇矮草 | `spd:grudge_short_grass` | 0.0 | 0.0 | 有 |
+| 怨祠砖 | `spd:grudge_shrine_bricks` | 0.8 | 0.8 | 有 |
+| 怨壤 | `spd:grudge_soil` | 0.5 | 0.5 | 有 |
+| 怨渍块 | `spd:grudge_stigma` | 3.0 | 6.0 | 有 |
+| 怨棘 | `spd:grudge_thorns` | 0.0 | 0.0 | 有 |
+| 饱含恨意的钻石矿石 | `spd:hateful_diamond_ore` | 3.0 | 3.0 | 有 |
+| 抱有恨意的泥土 | `spd:hateful_dirt` | 0.5 | 0.5 | 有 |
+| 饱含恨意的绿宝石矿石 | `spd:hateful_emerald_ore` | 3.0 | 3.0 | 有 |
+| 饱含恨意的金矿石 | `spd:hateful_gold_ore` | 3.0 | 3.0 | 有 |
+| 抱有恨意的草方块 | `spd:hateful_grass_block` | 0.6 | 0.6 | 有 |
+| 饱含恨意的铁矿石 | `spd:hateful_iron_ore` | 3.0 | 3.0 | 有 |
+| 饱含恨意的青金石矿石 | `spd:hateful_lapis_ore` | 3.0 | 3.0 | 有 |
+| 饱含恨意的红石矿石 | `spd:hateful_redstone_ore` | 3.0 | 3.0 | 有 |
+| 恨脉海刺 | `spd:hatevein_sea_pickle` | 0.0 | 0.0 | 有 |
+| 苔藓玉砖 | `spd:jade_fracture` | 1.5 | 6.0 | 有 |
+| 苔藓玉砖台阶 | `spd:jade_fracture_slab` | 1.5 | 6.0 | 有 |
+| 苔藓玉砖楼梯 | `spd:jade_fracture_stairs` | 1.5 | 6.0 | 有 |
+| 实验室方块 | `spd:laboratory_block` | 5.0 | 1200.0 | 有 |
+| 遗恨 | `spd:lingering_regret` | 1.5 | 6.0 | 有 |
+| 输液管 | `spd:liquid_pipe` | 2.0 | 3.0 | 有 |
+| 储液槽 | `spd:liquid_storage_tank` | 3.5 | 6.0 | 有 |
+| 苔藓碎矿 | `spd:moss_ore` | 3.0 | 3.0 | 有 |
+| 苔藓碎矿台阶 | `spd:moss_ore_slab` | 3.0 | 3.0 | 有 |
+| 苔藓碎矿楼梯 | `spd:moss_ore_stairs` | 3.0 | 3.0 | 有 |
+| 被侵蚀的结构 | `spd:olive_fracture` | 1.5 | 6.0 | 有 |
+| 被侵蚀的结构台阶 | `spd:olive_fracture_slab` | 1.5 | 6.0 | 有 |
+| 被侵蚀的结构楼梯 | `spd:olive_fracture_stairs` | 1.5 | 6.0 | 有 |
+| 纯净晶簇 | `spd:pure_cluster` | 1.5 | 1.5 | 有 |
+| 共鸣节点 | `spd:resonance_node` | 3.0 | 6.0 | 有 |
+| 红晶簇 | `spd:ruby_cluster` | 1.5 | 1.5 | 有 |
+| 盐晶块 | `spd:salt_crystal_block` | 1.5 | 6.0 | 有 |
+| 赤怨矿脉 | `spd:scarlet_grudge_ore` | 4.5 | 3.0 | 有 |
+| 固化怨骸 | `spd:solidified_grudge_remains` | -1.0 | 3600000.0 | 有 |
+| 脆弱的结构 | `spd:verdant_fracture` | 1.5 | 6.0 | 有 |
+| 脆弱的结构台阶 | `spd:verdant_fracture_slab` | 1.5 | 6.0 | 有 |
+| 脆弱的结构楼梯 | `spd:verdant_fracture_stairs` | 1.5 | 6.0 | 有 |
 
-### 状态效果 ID
+### 独立物品与刷怪蛋
 
-```text
-spd:hysteria                     spd:grudge
-spd:hatred                       spd:thirst
-spd:drowning_grudge              spd:purified
-spd:grudge_injection             spd:grudge_gaze
-spd:mind_erosion                 spd:bleed
-spd:brain_hernia
-```
+| 名称 | ID |
+| --- | --- |
+| 怨渊溺尸刷怪蛋 | `spd:abyssal_drowned_spawn_egg` |
+| 怨蚀蠹虫刷怪蛋 | `spd:abyssal_eroded_silverfish_spawn_egg` |
+| 彼岸晶石 | `spd:afterlife_crystal` |
+| 伏影晶石 | `spd:ambush_crystal` |
+| 怨骸末影·觉醒态刷怪蛋 | `spd:awakened_grievewraith_spawn_egg` |
+| 汲血晶石 | `spd:bloodleech_crystal` |
+| 嗜血钩镰 | `spd:bloodthirst_sickle` |
+| 分支刷怪蛋 | `spd:branch_spawn_egg` |
+| 余烬晶石 | `spd:cinder_crystal` |
+| 赤臂裂口者刷怪蛋 | `spd:crimson_ripper_spawn_egg` |
+| 黯蚀液金 | `spd:dark_eroded_liquid_gold` |
+| 黯蚀液金粗品 | `spd:dark_eroded_liquid_gold_raw` |
+| 启明宝珠 | `spd:dawn_orb` |
+| 斩魂晶石 | `spd:execution_crystal` |
+| 液态金属畸变体刷怪蛋 | `spd:forge_spawn_spawn_egg` |
+| 司炉之瞳 · 裁决母炉刷怪蛋 | `spd:forging_gaze_spawn_egg` |
+| 霜缚晶石 | `spd:frostbind_crystal` |
+| 疾风晶石 | `spd:gale_crystal` |
+| 怨骸末影刷怪蛋 | `spd:grievewraith_spawn_egg` |
+| 怨骨柄 | `spd:grudge_bone_handle` |
+| 怨骸骨片 | `spd:grudge_bone_shard` |
+| 怨凝粒 | `spd:grudge_condensate` |
+| 怨绒 | `spd:grudge_fleece` |
+| 怨铸斧 | `spd:grudge_forged_axe` |
+| 怨铸锄 | `spd:grudge_forged_hoe` |
+| 怨铸锭 | `spd:grudge_forged_ingot` |
+| 怨铸镐 | `spd:grudge_forged_pickaxe` |
+| 怨铸粉末 | `spd:grudge_forged_powder` |
+| 怨铸锹 | `spd:grudge_forged_shovel` |
+| 怨铸剑 | `spd:grudge_forged_sword` |
+| 怨骸爬噬者刷怪蛋 | `spd:grudge_remains_crawler_spawn_egg` |
+| 怨骸 | `spd:grudge_remains_spear` |
+| 恨火核心 | `spd:hatefire_core` |
+| 铁卫晶石 | `spd:ironward_crystal` |
+| 雷击盐晶 | `spd:lightning_salt_crystal` |
+| 留痕 | `spd:lingering_trace` |
+| 怨烬尸壳刷怪蛋 | `spd:mold_husk_spawn_egg` |
+| 怨骸僵尸刷怪蛋 | `spd:mold_zombie_spawn_egg` |
+| 新生刷怪蛋 | `spd:newborn_spawn_egg` |
+| 起始刷怪蛋 | `spd:origin_spawn_egg` |
+| 净水药水 | `spd:purifying_water` |
+| 共鸣探针 | `spd:resonance_probe` |
+| 盐晶 | `spd:salt_crystal` |
+| 盐晶靴子 | `spd:salt_crystal_boots` |
+| 盐晶胸甲 | `spd:salt_crystal_chestplate` |
+| 盐晶头盔 | `spd:salt_crystal_helmet` |
+| 盐晶护腿 | `spd:salt_crystal_leggings` |
+| 镰刃残骸 | `spd:scythe_blade_remains` |
+| 无影宝珠 | `spd:shadowless_orb` |
+| 萎缩翼膜 | `spd:shrivelled_wing_membrane` |
+| 士兵刷怪蛋 | `spd:soldier_spawn_egg` |
+| 灵刷怪蛋 | `spd:spirit_spawn_egg` |
+| 蚀毒晶石 | `spd:venom_crystal` |
+| 衰颓晶石 | `spd:withering_crystal` |
 
-### 实体与刷怪蛋 ID
+### 实体与基础属性
 
-```text
-spd:mold_zombie                  spd:mold_zombie_spawn_egg
-spd:mold_husk                    spd:mold_husk_spawn_egg
-spd:abyssal_drowned              spd:abyssal_drowned_spawn_egg
-spd:abyssal_eroded_silverfish    spd:abyssal_eroded_silverfish_spawn_egg
-spd:acid_gel_slime               spd:acid_gel_slime_spawn_egg
-spd:grudge_guardian              （无刷怪蛋）
-spd:grudge_remains_crawler       spd:grudge_remains_crawler_spawn_egg
-spd:crimson_ripper               spd:crimson_ripper_spawn_egg
-spd:crimson_spit
-spd:grudge_flesh_chunk
-```
+这里列出初始属性，未计难度、维度、阶段、多人缩放和护盾。攻击属性不能直接用作技能伤害或箭伤。跟随范围也可能被专属 AI 覆盖。
 
-> **刷怪蛋贴图**：现有 8 个刷怪蛋（僵尸 / 尸壳 / 溺尸 / 蠹虫 / 爬噬者 / 怨骸末影 / 觉醒态 / 赤臂裂口者）已各自改用独立的刷怪蛋贴图，不再共享同一基础贴图再做调色。`grudge_guardian` 按前次要求不提供刷怪蛋。
+| 名称 | ID | 生命 | 护甲 | 攻击 | 跟随范围 |
+| --- | --- | --- | --- | --- | --- |
+| 怨渊溺尸 | `spd:abyssal_drowned` | 20.0 | 2.0 | 3.0 | 35.0 |
+| 怨蚀蠹虫 | `spd:abyssal_eroded_silverfish` | 8.0 | 0.0 | 1.0 | 16.0 |
+| 怨骸末影·觉醒态 | `spd:awakened_grievewraith` | 150.0 | 6.0 | 12.0 | 6.0 |
+| 血手 | `spd:blood_hand` | — | — | — | — |
+| 飞旋的嗜血钩镰 | `spd:bloodthirst_sickle_projectile` | — | — | — | — |
+| 分支 | `spd:branch` | 160.0 | 0.0 | 2.0 | 80.0 |
+| 尸块 | `spd:corpse_fragment` | — | — | — | — |
+| 赤臂裂口者 | `spd:crimson_ripper` | 25.0 | 0.0 | 13.0 | 24.0 |
+| 赤臂粘液 | `spd:crimson_spit` | — | — | — | — |
+| 液态金属畸变体 | `spd:forge_spawn` | 18.0 | 0.0 | 4.0 | 48.0 |
+| 司炉之瞳 · 裁决母炉 | `spd:forging_gaze` | 900.0 | 16.0 | 2.0 | 48.0 |
+| 怨骸末影 | `spd:grievewraith` | 60.0 | 6.0 | 6.0 | 6.0 |
+| 烈焰龙卷风 | `spd:grudge_flame_tornado` | — | — | — | — |
+| 血肉碎块 | `spd:grudge_flesh_chunk` | — | — | — | — |
+| 怨骸守卫者 | `spd:grudge_guardian` | 40.0 | 6.0 | 5.0 | 35.0 |
+| 怨骸黑洞 | `spd:grudge_remains_black_hole` | — | — | — | — |
+| 怨骸爬噬者 | `spd:grudge_remains_crawler` | 2.0 | 0.0 | 2.0 | 24.0 |
+| 怨烬尸壳 | `spd:mold_husk` | 20.0 | 2.0 | 3.0 | 35.0 |
+| 怨骸僵尸 | `spd:mold_zombie` | 20.0 | 2.0 | 3.0 | 35.0 |
+| 新生 | `spd:newborn` | 180.0 | 6.0 | 9.0 | 48.0 |
+| 新生黑洞 | `spd:newborn_black_hole` | — | — | — | — |
+| 新生牢笼 | `spd:newborn_cage` | — | — | — | — |
+| 起始 | `spd:origin` | 20.0 | 0.0 | 5.0 | 24.0 |
+| 士兵 | `spd:soldier` | 40.0 | 0.0 | 4.0 | 32.0 |
+| 灵 | `spd:spirit` | 8.0 | 0.0 | — | 16.0 |
+| 投出的怨骸 | `spd:thrown_grudge_remains_spear` | — | — | — | — |
 
-### 世界生成 ID
+### 效果速查
 
-```text
-群系            spd:grudge_grove                 spd:abyssal_grudge_sea
-                spd:grudge_cinder_waste          spd:bloodmarrow_mire
-                spd:inverse_grudge_rift
-配置特征        spd:grudge_grove_tree            spd:grudge_grove_plant
-                spd:grudge_grove_short_grass     spd:grudge_grove_thorns
-                spd:grudge_grove_shrine_patch    spd:grudge_grove_rocks
-                spd:grudge_grove_regret_rocks    spd:scarlet_grudge_ore
-                spd:hateful_iron_ore             spd:hateful_gold_ore
-                spd:hateful_redstone_ore         spd:hateful_lapis_ore
-                spd:hateful_diamond_ore          spd:hateful_emerald_ore
-                spd:hateful_dirt_ore
-                spd:grievetangle_kelp            spd:quicksilver_vent
-                spd:sunken_grievetemple          spd:bloodmarrow_coral_patch
-                spd:bloodmarrow_coral_fan        spd:bloodmarrow_coral_blocks
-                spd:grudge_quicksand_patch       spd:grudge_abyssal_deepslate_blob
-                spd:grudge_abyssal_rock_blob     spd:grudge_abyssal_rock_seabed
-                spd:dark_gold_silt_layer         spd:hatevein_sea_pickle
-配置 Carver    spd:inverse_grudge_rift
-已放置特征      同名（spd:grudge_grove_plants / spd:grudge_grove_trees 为原有两个）
-```
+| 名称 | ID |
+| --- | --- |
+| 迷茫 | `spd:bewilderment` |
+| 流血 | `spd:bleed` |
+| 脑疝 | `spd:brain_hernia` |
+| 溺怨 | `spd:drowning_grudge` |
+| 侵蚀 | `spd:erosion` |
+| 破甲 | `spd:forge_fracture` |
+| 怨念 | `spd:furnace_resentment` |
+| 怨恨 | `spd:grudge` |
+| 怨念侵蚀 | `spd:grudge_gaze` |
+| 怨念注入 | `spd:grudge_injection` |
+| 仇恨 | `spd:hatred` |
+| 歇斯底里 | `spd:hysteria` |
+| 心智侵蚀 | `spd:mind_erosion` |
+| 麻痹 | `spd:paralysis` |
+| 净水 | `spd:purified` |
+| 干渴 | `spd:thirst` |
+| 膜拜 | `spd:worship` |
 
-### 物品标签 ID
+### 群系与数据包
 
-```text
-spd:infectious_materials
-```
+| 类型 | ID |
+| --- | --- |
+| 群系 | `spd:abyssal_grudge_sea`、`spd:afterlife`、`spd:bloodmarrow_mire`、`spd:cyst_highlands`、`spd:grudge_cinder_waste`、`spd:grudge_grove`、`spd:inverse_grudge_rift`、`spd:salt_crystal_land` |
+| 维度 | `spd:afterlife` |
+| 维度类型 | `spd:afterlife` |
+| 结构 | `spd:ruined_arena` |
+| 结构集 | `spd:ruined_arena` |
+| 伤害类型 | `spd:fire_tornado`、`spd:grudge_remains_black_hole`、`spd:newborn_black_hole`、`spd:newborn_cage`、`spd:newborn_raid`、`spd:newborn_shared_damage`、`spd:origin_tail`、`spd:tornado_impact` |
+| 群系修改器 | `spd:add_abyssal_drowned`、`spd:add_branch`、`spd:add_crimson_ripper`、`spd:add_grievewraith`、`spd:add_grudge_guardian`、`spd:add_grudge_remains_crawler`、`spd:add_mold_husk`、`spd:add_mold_zombie`、`spd:add_origin` |
 
-`spd:infectious_materials` 是“感染材料”物品标签，由 `entity/GrudgeSense` 读取：玩家携带标签内物品会被判为“不平静”。爬噬者已不主动攻击，因此这个标签当前不驱动任何 AI 行为（数值照旧累积，见《怨骸爬噬者 · 行为基调》）。当前包含怨绒、怨凝粒、怨铸粉末、怨骨柄、孕怨蚀岩、黯蚀黑砂、怨渍块、怨壤、怨蚀岩、怨渊板岩、黯蚀液金粗品等物品。
+### 其他注册项
+
+| 注册表 | ID |
+| --- | --- |
+| sound_event | `spd:block.afterlife.water_step`、`spd:block.dark_erosion_reaction_vessel.processing`、`spd:entity.grievewraith.blink`、`spd:entity.grievewraith.death`、`spd:entity.grievewraith.gaze`、`spd:entity.grievewraith.idle`、`spd:entity.infected_mob.voice`、`spd:music.grudge_grove` |
+| block_entity_type | `spd:dark_erosion_reaction_vessel`、`spd:liquid_pipe`、`spd:liquid_storage_tank`、`spd:ruby_cluster` |
+| recipe_serializer | `spd:weapon_socket` |
+| worldgen/feature | `spd:cyst_highlands`、`spd:dark_gold_silt_layer`、`spd:grievetangle_kelp`、`spd:grievewraith_nest`、`spd:hatevein_sea_pickle`、`spd:quicksilver_vent`、`spd:salt_cave_rock`、`spd:salt_caverns`、`spd:sunken_grievetemple` |
+| worldgen/structure_placement | `spd:basin` |
+| worldgen/structure_piece | `spd:ruined_arena` |
+| worldgen/structure_type | `spd:ruined_arena` |
+| creative_mode_tab | `spd:spd_tab` |
+| armor_material | `spd:salt_crystal` |
+| data_component_type | `spd:socket_crystal` |
+
+### 标签与世界生成索引
+
+标签按类型区分。下表列出原包声明的成员，数据包可以追加或覆盖。`#spd:infectious_materials` 供感染感知读取，`#spd:infected_terrain` 用于地形判断。
+
+| 类型 | 标签 | 声明成员 |
+| --- | --- | --- |
+| block | `#spd:erodible_blocks` | `minecraft:stone`、`spd:grudge_eroded_rock`、`spd:grudge_abyssal_deepslate` |
+| block | `#spd:infected_terrain` | `#spd:infectious_blocks`、`spd:hateful_grass_block`、`spd:hateful_dirt`、`spd:grudge_soil`、`spd:grudge_stigma`、`spd:resonance_node`、`spd:grudge_eroded_rock`、`spd:grudge_marrow_log`、`spd:grudge_abyssal_deepslate`、`spd:grudge_abyssal_rock`、`spd:dark_gold_silt`、`spd:bloodmarrow_coral_block`、`spd:cyst`、`spd:grudge_flesh_jaw` |
+| block | `#spd:infectious_blocks` | `spd:grudge_shrine_bricks` |
+| item | `#spd:cobblestone_substitutes` | `minecraft:cobblestone`、`#spd:infected_stones` |
+| item | `#spd:infected_stones` | `spd:lingering_regret`、`spd:grudge_eroded_rock`、`spd:grudge_abyssal_deepslate`、`spd:grudge_stigma`、`spd:cyst`、`spd:grudge_abyssal_rock` |
+| item | `#spd:infectious_materials` | `spd:grudge_fleece`、`spd:grudge_condensate`、`spd:grudge_forged_powder`、`spd:grudge_bone_handle`、`spd:cyst`、`spd:blightgrit`、`spd:grudge_stigma`、`spd:grudge_soil`、`spd:grudge_eroded_rock`、`spd:grudge_abyssal_deepslate`、`spd:dark_eroded_liquid_gold_raw` |
+| item | `#spd:mob_drops` | `minecraft:rotten_flesh`、`minecraft:bone`、`minecraft:string`、`minecraft:spider_eye`、`minecraft:gunpowder`、`minecraft:arrow`、`minecraft:ender_pearl`、`minecraft:blaze_rod`、`minecraft:ghast_tear`、`minecraft:magma_cream`、`minecraft:slime_ball`、`minecraft:phantom_membrane`、`minecraft:shulker_shell`、`minecraft:prismarine_shard`、`minecraft:prismarine_crystals`、`minecraft:ink_sac`、`minecraft:glow_ink_sac`、`minecraft:feather`、`minecraft:leather`、`minecraft:rabbit_hide`、`minecraft:rabbit_foot`、`minecraft:rabbit`、`minecraft:beef`、`minecraft:porkchop`、`minecraft:chicken`、`minecraft:mutton`、`minecraft:cod`、`minecraft:salmon`、`minecraft:tropical_fish`、`minecraft:pufferfish`、`minecraft:nautilus_shell`、`minecraft:trident`、`minecraft:scute`、`minecraft:armadillo_scute`、`minecraft:iron_ingot`、`minecraft:copper_ingot`、`minecraft:gold_ingot`、`minecraft:gold_nugget`、`minecraft:carrot`、`minecraft:potato`、`minecraft:redstone`、`minecraft:sugar`、`minecraft:glass_bottle`、`minecraft:emerald`、`minecraft:totem_of_undying`、`minecraft:ominous_bottle`、`minecraft:trial_key`、`minecraft:ominous_trial_key`、`minecraft:breeze_rod`、`minecraft:wind_charge`、`minecraft:wither_skeleton_skull`、`minecraft:nether_star`、`minecraft:dragon_breath`、`minecraft:ominous_banner`、`minecraft:skeleton_skull`、`minecraft:creeper_head`、`minecraft:zombie_head`、`minecraft:piglin_head`、`#minecraft:creeper_drop_music_discs` |
+| item | `#spd:newborn_weapons` | `spd:grudge_forged_sword`、`spd:grudge_forged_axe`、`spd:grudge_remains_spear` |
+| item | `#spd:socketable_weapons` | `spd:grudge_forged_sword`、`spd:grudge_forged_axe` |
+| item | `#spd:stone_substitutes` | `minecraft:stone`、`#spd:infected_stones` |
+| worldgen/biome | `#spd:crimson_ripper_spawns` | `#minecraft:is_overworld` |
+| worldgen/biome | `#spd:grievewraith_spawns` | `#minecraft:is_overworld` |
+| worldgen/biome | `#spd:grudge_remains_crawler_spawns` | `#minecraft:is_overworld` |
+| worldgen/biome | `#spd:mold_husk_spawns` | `minecraft:desert`、`#minecraft:is_badlands`、`#minecraft:is_savanna`、`spd:grudge_cinder_waste`、`spd:cyst_highlands`、`spd:inverse_grudge_rift` |
+| worldgen/biome | `#spd:origin_spawns` | `spd:grudge_grove`、`spd:abyssal_grudge_sea`、`spd:grudge_cinder_waste`、`spd:bloodmarrow_mire`、`spd:cyst_highlands`、`spd:inverse_grudge_rift` |
+
+<details>
+<summary>展开生成特征和雕刻器 ID</summary>
+
+| 类型 | ID |
+| --- | --- |
+| configured_feature | `spd:bloodmarrow_coral_blocks` |
+| configured_feature | `spd:bloodmarrow_coral_fan` |
+| configured_feature | `spd:bloodmarrow_coral_patch` |
+| configured_feature | `spd:cyst_highlands` |
+| configured_feature | `spd:dark_gold_silt_layer` |
+| configured_feature | `spd:grievetangle_kelp` |
+| configured_feature | `spd:grievewraith_nest` |
+| configured_feature | `spd:grudge_abyssal_deepslate_blob` |
+| configured_feature | `spd:grudge_abyssal_rock_blob` |
+| configured_feature | `spd:grudge_abyssal_rock_seabed` |
+| configured_feature | `spd:grudge_grove_plant` |
+| configured_feature | `spd:grudge_grove_regret_rocks` |
+| configured_feature | `spd:grudge_grove_rocks` |
+| configured_feature | `spd:grudge_grove_short_grass` |
+| configured_feature | `spd:grudge_grove_shrine_patch` |
+| configured_feature | `spd:grudge_grove_thorns` |
+| configured_feature | `spd:grudge_grove_tree` |
+| configured_feature | `spd:grudge_grove_vines` |
+| configured_feature | `spd:grudge_quicksand_patch` |
+| configured_feature | `spd:hateful_diamond_ore` |
+| configured_feature | `spd:hateful_dirt_ore` |
+| configured_feature | `spd:hateful_emerald_ore` |
+| configured_feature | `spd:hateful_gold_ore` |
+| configured_feature | `spd:hateful_iron_ore` |
+| configured_feature | `spd:hateful_lapis_ore` |
+| configured_feature | `spd:hateful_redstone_ore` |
+| configured_feature | `spd:hatevein_sea_pickle` |
+| configured_feature | `spd:quicksilver_vent` |
+| configured_feature | `spd:salt_cave_rock` |
+| configured_feature | `spd:salt_caverns` |
+| configured_feature | `spd:scarlet_grudge_ore` |
+| configured_feature | `spd:sunken_grievetemple` |
+| placed_feature | `spd:bloodmarrow_coral_blocks` |
+| placed_feature | `spd:bloodmarrow_coral_fan` |
+| placed_feature | `spd:bloodmarrow_coral_patch` |
+| placed_feature | `spd:cyst_highlands` |
+| placed_feature | `spd:dark_gold_silt_layer` |
+| placed_feature | `spd:grievetangle_kelp_forest` |
+| placed_feature | `spd:grievewraith_nest` |
+| placed_feature | `spd:grudge_abyssal_deepslate_blob` |
+| placed_feature | `spd:grudge_abyssal_rock_blob` |
+| placed_feature | `spd:grudge_abyssal_rock_seabed` |
+| placed_feature | `spd:grudge_grove_plants` |
+| placed_feature | `spd:grudge_grove_regret_rocks` |
+| placed_feature | `spd:grudge_grove_rocks` |
+| placed_feature | `spd:grudge_grove_short_grass` |
+| placed_feature | `spd:grudge_grove_shrine_patch` |
+| placed_feature | `spd:grudge_grove_thorns` |
+| placed_feature | `spd:grudge_grove_trees` |
+| placed_feature | `spd:grudge_grove_vines` |
+| placed_feature | `spd:grudge_quicksand_patch` |
+| placed_feature | `spd:hateful_diamond_ore` |
+| placed_feature | `spd:hateful_dirt_ore` |
+| placed_feature | `spd:hateful_emerald_ore` |
+| placed_feature | `spd:hateful_gold_ore` |
+| placed_feature | `spd:hateful_iron_ore` |
+| placed_feature | `spd:hateful_lapis_ore` |
+| placed_feature | `spd:hateful_redstone_ore` |
+| placed_feature | `spd:hatevein_sea_pickle` |
+| placed_feature | `spd:ore_coal_lower` |
+| placed_feature | `spd:ore_coal_upper` |
+| placed_feature | `spd:ore_copper` |
+| placed_feature | `spd:ore_diamond` |
+| placed_feature | `spd:ore_diamond_buried` |
+| placed_feature | `spd:ore_diamond_large` |
+| placed_feature | `spd:ore_diamond_medium` |
+| placed_feature | `spd:ore_gold` |
+| placed_feature | `spd:ore_gold_lower` |
+| placed_feature | `spd:ore_iron_middle` |
+| placed_feature | `spd:ore_iron_small` |
+| placed_feature | `spd:ore_iron_upper` |
+| placed_feature | `spd:ore_lapis` |
+| placed_feature | `spd:ore_lapis_buried` |
+| placed_feature | `spd:ore_redstone` |
+| placed_feature | `spd:ore_redstone_lower` |
+| placed_feature | `spd:quicksilver_vents` |
+| placed_feature | `spd:salt_cave_rock` |
+| placed_feature | `spd:salt_caverns` |
+| placed_feature | `spd:scarlet_grudge_ore` |
+| placed_feature | `spd:sunken_grievetemple` |
+| configured_carver | `spd:inverse_grudge_rift` |
+
+</details>
 
 ## 技术说明
 
 - **SPD 难度系统**（见《SPD 难度》）：五档参数由 `difficulty/SpdDifficulty` 提供；当前档位保存于主世界 `level.dat` 的 `spdDifficulty` 游戏规则。`difficulty/SpdDifficultyState` 仅负责把旧版 `data/spd_difficulty.dat` 的值迁移一次。规则变更经 `difficulty/SpdDifficultyGameRules` 更新缓存并重算已加载怪物属性；其余效果由 `difficulty/SpdDifficultyEvents`、怨骸转化、爬噬者融合与怨骸末影对视逻辑读取。难度可用 `/gamerule spdDifficulty <0–4>` 调整；已移除创建世界页签的自定义难度按钮及相关客户端 mixin。
 - 黯蚀反应釜 GUI 使用 LDLib2，并加载其 GDP 样式表。
-- **Photon2 2.2.9**：用于怨骸末影红眼特效 `trailer:trailer` 和嗜血钩镰的拖尾与动态光源；旧技能演出、血雨视觉与屏幕后处理仍使用原版粒子、音效或不提供视觉层。
+- **Photon2 2.2.9**：用于怨骸末影红眼特效 `trailer:trailer` 和嗜血钩镰的拖尾与动态光源；母炉另有镜头震动、径向扭曲与雾效。
 - **particle_core 兼容性**：此前曾与 Photon2 存在 `Particle.level` / `realLevel` 字段冲突；当前红眼特效仍需在玩家实际模组组合中验证兼容性。
-- **模组生物默认敌视非模组生物**：除**怨骸爬噬者**（它是吃尸体与掉落物的食腐生物，不加这项敌意，反而会用同一套判定**躲开**非模组活体，见《怨骸爬噬者 · 行为基调》）外，模组的全部怪物（怨骸僵尸 / 怨烬尸壳 / 怨渊溺尸 / 怨蚀蠹虫（已禁用） / 怨骸守卫者 / 怨骸末影及其觉醒态）都会主动攻击**所有非 `spd` 命名空间的生物**——按用户要求**包括牛、羊、猪、村民等被动生物**。共用的判定与目标写在 `entity/ai/SpdPrey`（命名空间判定 + `isValidPrey`）与 `entity/ai/SpdPreyTargetGoal`。后者**没有**用原版的 `NearestAttackableTargetGoal`：那条路要经过 `TargetingConditions` 的战斗条件（`canAttack` / `canAttackType` / `!isAlliedTo`）与旗标抢占，而这些规则本是为“同类不互殴 / 打不了恶魂”设计的，与“模组外一切都是猎物”相反，出问题时也难以定位。现在它自己实现最小逻辑——每 20 tick 用谓词做一次实体查询，把最近的猎物直接 `setTarget` 下去，之后交给该生物**原有的近战行为目标**去追打（那些行为目标本来就只看 `getTarget()`，与目标是怎么选出来的无关）。为避免抢掉原有智能：生物已有存活目标时完全不动（玩家/村民/铁傀儡优先）、一次赋值后立即结束（只短暂占用 TARGET 旗标）、搜索距离取 `min(FOLLOW_RANGE, 16)` 格、垂直只查 8 格；并用实体 id 做相位错开，避免同批刷出的怪在同一 tick 一起查询实体。
+- **模组生物默认敌视非模组生物**：除**怨骸爬噬者**（它是吃尸体与掉落物的食腐生物，不加这项敌意，反而会用同一套判定**躲开**非模组活体，见《怨骸爬噬者 · 行为基调》）外，使用通用捕猎目标的怪物（怨骸僵尸 / 怨烬尸壳 / 怨渊溺尸 / 怨蚀蠹虫（已禁用） / 怨骸守卫者 / 怨骸末影及其觉醒态）都会主动攻击**所有非 `spd` 命名空间的生物**——按用户要求**包括牛、羊、猪、村民等被动生物**。共用的判定与目标写在 `entity/ai/SpdPrey`（命名空间判定 + `isValidPrey`）与 `entity/ai/SpdPreyTargetGoal`。后者**没有**用原版的 `NearestAttackableTargetGoal`：那条路要经过 `TargetingConditions` 的战斗条件（`canAttack` / `canAttackType` / `!isAlliedTo`）与旗标抢占，而这些规则本是为“同类不互殴 / 打不了恶魂”设计的，与“模组外一切都是猎物”相反，出问题时也难以定位。现在它自己实现最小逻辑——每 20 tick 用谓词做一次实体查询，把最近的猎物直接 `setTarget` 下去，之后交给该生物**原有的近战行为目标**去追打（那些行为目标本来就只看 `getTarget()`，与目标是怎么选出来的无关）。为避免抢掉原有智能：生物已有存活目标时完全不动（玩家/村民/铁傀儡优先）、一次赋值后立即结束（只短暂占用 TARGET 旗标）、搜索距离取 `min(FOLLOW_RANGE, 16)` 格、垂直只查 8 格；并用实体 id 做相位错开，避免同批刷出的怪在同一 tick 一起查询实体。
 - **击杀转化**：上述模组生物击杀模组外生物时，会在尸体位置**额外**长出一只感染生物 —— 先查 `entity/GrudgeConversionEvents` 里的对应表（僵尸系 → 怨骸僵尸、尸壳 → 怨烬尸壳、溺尸 → 怨渊溺尸、守卫者 → 怨骸守卫者、末影人 → 怨骸末影；蠹虫的条目随怨蚀蠹虫禁用一起撤掉），**表里没有对应关系的一律是一阶**（tier 1，与血肉碎块重新聚合时一致）**怨骸爬噬者**，并播放一套 SCULK 粒子与音效。规则（`LivingDeathEvent`，事件驱动、无每 tick 扫描）：击杀者必须是 `spd` 的 `Mob`，受害者必须是非 `spd` 的 `Mob` 且**永远不包括玩家**；**不取消事件、掉落照常**（该事件在原版 `die()` 最开头触发、早于 `dropAllDeathLoot`，取消它连掉落都会没有）。为避免刷怪场把实体数量无限叠高，尸体周围 32 格内的**转化产物**（打了 `spd_converted` 标签的实体）达到当前难度的上限时不再继续转化，上限**按难度取**（普通 16、有点难 32、最难档 64；超简单档为 0 = 整条转化链关掉），见《SPD 难度》。**只数转化产物**而不数附近所有模组生物：自然刷出来的怪再多也不该把转化关掉，那是刷怪平衡该管的事。因为 `LivingEntity#handleEntityEvent` 在客户端也会调用 `die()`，入口处挡掉了客户端，否则会凭空生成实体。
 - 配方查看器适配只针对反应釜：其加工表硬编码在 `DarkErosionReactionVesselBlockEntity` 中，没有原版 `RecipeType`，所以由 `com.example.spd.compat.emi` 下的 `@EmiEntrypoint` 插件手动登记 EMI 类别与配方（数据源直接复用方块实体的公开常量与 `oreOutputs()`，避免第二份硬编码漂移）。EMI 为 `compileOnly` + 开发期 `localRuntime`，并在 `neoforge.mods.toml` 里声明为 `optional` / `CLIENT`。
 - **EMI Loot 适配**：真实的战利品表（36 个方块表 + `spd:entities/mold_zombie`）EMI Loot 会自动读取，无需任何额外数据；只有**代码里硬塞的掉落**需要补 spoof 表。目前这类只有一处——用剪刀修剪抱有恨意的草方块掉落怨绒，因此补了 `data/spd/direct_drops/blocks/hateful_grass_block.json`（EMI Loot 会把该表并进同 id 的真实表，并打上“直接掉落”标记）。
@@ -1115,7 +1629,7 @@ spd:infectious_materials
 - 怨髓原木、恨芒叶及六种常规矿石分别接入了对应的原版方块/物品标签，便于其他模组及配方识别。
 - 怨林群系通过 TerraBlender `Regions.register` 注入主世界，地表使用 `SurfaceRuleManager.addSurfaceRules` 注册的命名空间规则；区域与地表规则都在 `FMLCommonSetupEvent` 的 `enqueueWork` 中登记，以确保方块已完成注册。
 - 感染群系的岩石替换同样由 `SpdSurfaceRules` 的命名空间规则完成：TerraBlender 会让命名空间规则先于原版规则求值，仅在返回 `null` 时回退原版，因此深板岩分层与基岩曲线都由模组规则按原版参数复刻（复用 `minecraft:deepslate` 与 `minecraft:bedrock_floor` 的随机名，保证边界逐块一致）。
-- 怨渊海的怨绞藻、液金涌泉、沉没怨祠、黯金沉泥层与恨脉海刺都使用自定义 `Feature`（`spd:grievetangle_kelp`、`spd:quicksilver_vent`、`spd:sunken_grievetemple`、`spd:dark_gold_silt_layer`、`spd:hatevein_sea_pickle`），其余内容全部由数据包特征实现。
+- 怨渊海的怨绞藻、液金涌泉、沉没怨祠、黯金沉泥层与恨脉海刺都使用自定义 `Feature`（`spd:grievetangle_kelp`、`spd:quicksilver_vent`、`spd:sunken_grievetemple`、`spd:dark_gold_silt_layer`、`spd:hatevein_sea_pickle`），巢穴、盐晶洞穴与孕怨高地也有独立的生成逻辑。
 - 深度压力集中在 `SpdDepthPressure` 工具类里，由怨渊海岩与黯蚀海晶石在 `onPlace` 排程、在 `tick` 中调用；崩解阈值 `Y ≥ 40`、自检间隔 `40` tick、气体半径 `4` 格与怨恨时长 `10` 秒都是该类里的常量。
 - 溺怨与干渴一样使用客户端全屏后处理（`shaders/post/drowning_grudge.json` + `shaders/program/drowning_grudge.fsh`）。后处理优先级为：干渴 > 溺怨满级 > 噬怨肉颚。
 - 怨骸守卫者复用怨渊溺尸的 GeckoLib 骨骼与动画（`geo/mold_drowned.geo.json`），只替换贴图与属性，因此不额外增加模型资源。
