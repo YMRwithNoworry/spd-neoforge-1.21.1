@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 public final class AfterlifeSky {
     private static final ResourceLocation EFFECTS_ID = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "afterlife");
     private static final ResourceLocation SHADER_ID = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "afterlife_sky");
-    private static final Vec3 FOG_COLOR = new Vec3(0.72D, 0.72D, 0.72D);
+    private static final Vec3 FOG_COLOR = new Vec3(0.25D, 0.32D, 0.53D);
 
     private static ShaderInstance shader;
 
@@ -114,7 +114,11 @@ public final class AfterlifeSky {
             float time = (float) (level.getGameTime() + partialTick);
             var timeUniform = currentShader.getUniform("Time");
             if (timeUniform != null) {
-                timeUniform.set(time / 1200.0F);
+                timeUniform.set(time / 20.0F);
+            }
+            var swell = currentShader.getUniform("Swell");
+            if (swell != null) {
+                swell.set(AfterlifeTides.swell(level.getGameTime(), partialTick));
             }
             var screenUniform = currentShader.getUniform("ScreenSize");
             if (screenUniform != null) {
@@ -135,8 +139,7 @@ public final class AfterlifeSky {
             }
             var fovUniform = currentShader.getUniform("FovScale");
             if (fovUniform != null) {
-                double fovRadians = Math.toRadians(minecraft.options.fov().get());
-                fovUniform.set((float) Math.tan(fovRadians * 0.5D));
+                fovUniform.set(1.0F / projectionMatrix.m11());
             }
 
             BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);

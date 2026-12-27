@@ -2,6 +2,7 @@
 
 uniform vec2 ScreenSize;
 uniform float Time;
+uniform float Swell;
 uniform vec3 CameraForward;
 uniform vec3 CameraRight;
 uniform vec3 CameraUp;
@@ -9,100 +10,91 @@ uniform float FovScale;
 
 out vec4 fragColor;
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+float hash(vec2 p) {
+    vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
 }
 
-float valueNoise(vec2 p) {
-    vec2 cell = floor(p);
-    vec2 local = fract(p);
-    vec2 blend = local * local * (3.0 - 2.0 * local);
-    float lower = mix(hash21(cell), hash21(cell + vec2(1.0, 0.0)), blend.x);
-    float upper = mix(hash21(cell + vec2(0.0, 1.0)), hash21(cell + vec2(1.0, 1.0)), blend.x);
-    return mix(lower, upper, blend.y);
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
+               mix(hash(i+vec2(0,1)), hash(i+1.0), f.x), f.y);
 }
 
-float cloudNoise(vec2 p) {
-    float value = 0.0;
-    float weight = 0.57;
-    float totalWeight = 0.0;
-    for (int octave = 0; octave < 3; octave++) {
-        value += valueNoise(p) * weight;
-        totalWeight += weight;
-        p = p * 2.03 + vec2(7.1, 3.7);
-        weight *= 0.5;
-    }
-    return value / totalWeight;
+float mist(vec2 p) {
+    mat2 turn = mat2(1.6,1.2,-1.2,1.6);
+    return .57*noise(p) + .28*noise(turn*p) + .15*noise(turn*turn*p);
+}
+
+vec3 spectrum(float x) {
+    return .55 + .45*cos(vec3(0,2.1,4.2)+x);
+}
+
+// A tilted ring of light, seen again at a different angle through each facet.
+vec3 vault(vec3 d, float t) {
+    vec2 p = d.xz / (1.0 + abs(d.y));
+    float haze = mist(p*4.0 + vec2(.023*t,.07));
+    float veil = mist(p*11.0 - vec2(.012*t,haze));
+    float arc = d.y + .17*Swell - .48 - .23*d.x + .17*d.z + .065*sin(4.0*d.z + .11*t);
+    float fold = arc + .175*(haze-.5) + .065*(veil-.5);
+    vec3 pearl = mix(vec3(.24,.75,.94),vec3(.92,.42,.87),smoothstep(-.7,.8,d.x+veil-.5));
+    vec3 sky = mix(vec3(.018,.022,.075),vec3(.105,.105,.255),haze*haze);
+    sky += pearl * (.34*exp(-abs(fold)*7.0) + .16*exp(-abs(fold)*38.0)) * (.28+veil);
+    sky += spectrum(19.0*arc+2.0*haze+t*.09)*.13*exp(-abs(fold)*12.0);
+    // Thin silver caustics along the underside of the suspended ocean.
+    float ripples = abs(sin(73.0*fold + 6.0*veil + .28*t));
+    sky += pearl * exp(-ripples*9.0) * exp(-abs(fold)*15.0) * .36;
+    vec2 stars = p * 155.0;
+    vec2 cell = floor(stars);
+    float seed = hash(cell);
+    vec2 point = fract(stars) - .18 - .64*vec2(hash(cell+3.0), hash(cell+7.0));
+    sky += smoothstep(.932,1.0,seed) * exp(-dot(point,point)*86.0)
+         * (.65+.27*sin(t*.65+seed*500.0)) * vec3(.74,.9,1);
+    return sky;
 }
 
 void main() {
-    vec2 screen = gl_FragCoord.xy / max(ScreenSize, vec2(1.0)) * 2.0 - 1.0;
-    float aspect = ScreenSize.x / max(ScreenSize.y, 1.0);
-    vec3 ray = normalize(CameraForward
-            + CameraRight * screen.x * aspect * FovScale
-            + CameraUp * screen.y * FovScale);
+    vec2 screen = 2.0*gl_FragCoord.xy / ScreenSize - 1.0;
+    screen.x *= ScreenSize.x / ScreenSize.y;
+    vec3 ray = normalize(CameraForward + (screen.x*CameraRight + screen.y*CameraUp)*FovScale);
+    float t = Time;
+    float h = abs(ray.y);
+    vec3 d = vec3(ray.x,h,ray.z);
+    vec2 plane = ray.xz / (h + .018);
+    float surface = mist(vec2(plane.x*.95,plane.y*2.3)+vec2(.06*t,.19*t));
+    float reflection = 1.0-smoothstep(-.025,.0,ray.y);
+    d.y += reflection*(surface-.5)*(.065+.105*Swell)*smoothstep(.015,.16,h);
+    d = normalize(d);
 
-    // Equirectangular coordinates keep the drifting veil anchored to the sky.
-    vec2 uv = vec2(atan(ray.z, ray.x) * 0.15915494 + 0.5,
-                   asin(clamp(ray.y, -1.0, 1.0)) * 0.31830989 + 0.5);
-    float drift = Time * 0.014;
-    float broadMist = cloudNoise(uv * vec2(3.4, 2.7) + vec2(drift, -drift * 0.42));
-    float fineMist = cloudNoise(uv * vec2(10.5, 8.0) + vec2(-drift * 1.45, drift * 0.8));
-    float cloudForm = broadMist * 0.68 + fineMist * 0.32;
-    float cloudDensity = smoothstep(0.43, 0.68, cloudForm);
-    float cloudRim = exp(-abs(cloudForm - 0.57) * 15.0);
-
-    // A veiled light source with restrained, slowly shifting shafts.
-    vec3 lightDirection = normalize(vec3(0.30 + 0.07 * sin(Time * 0.07), 0.57, 0.76));
-    float lightDot = dot(ray, lightDirection);
-    float lightCore = pow(max(lightDot, 0.0), 150.0);
-    float tightHalo = exp(-max(0.0, 1.0 - lightDot) * 8.0);
-    float broadHalo = exp(-max(0.0, 1.0 - lightDot) * 2.2);
-
-    vec3 lightRight = normalize(cross(lightDirection, vec3(0.0, 1.0, 0.0)));
-    vec3 lightUp = cross(lightRight, lightDirection);
-    vec2 lightPlane = vec2(dot(ray, lightRight), dot(ray, lightUp));
-    float rayAngle = atan(lightPlane.y, lightPlane.x);
-    float projectedRadius = length(lightPlane) / max(lightDot, 0.16);
-    float rayPattern = pow(max(sin(rayAngle * 11.0 + Time * 0.16), 0.0), 12.0);
-    float lightRays = rayPattern * exp(-projectedRadius * 1.65)
-            * pow(max(lightDot, 0.0), 1.4) * (0.22 + cloudDensity * 0.78);
-
-    float horizonMist = exp(-abs(ray.y + 0.025) * 4.6);
-    vec3 color = mix(vec3(0.105, 0.115, 0.15), vec3(0.31, 0.28, 0.31),
-                     smoothstep(-0.55, 0.50, ray.y));
-
-    // Layered cloud shadows deepen the sky while the upper veil catches pale red light.
-    color *= 1.0 - cloudDensity * 0.22;
-    color += vec3(0.25, 0.19, 0.21) * horizonMist * (0.36 + broadMist * 0.42);
-    color += vec3(0.23, 0.17, 0.19) * cloudDensity * 0.34;
-    color += vec3(0.44, 0.31, 0.32) * cloudRim * (0.16 + tightHalo * 0.34);
-
-    vec3 lightColor = vec3(1.0, 0.79, 0.76);
-    color += lightColor * broadHalo * 0.14;
-    color += lightColor * tightHalo * (0.24 + fineMist * 0.22);
-    color += vec3(1.0, 0.91, 0.86) * lightCore * 0.36;
-    color += vec3(0.75, 0.47, 0.45) * lightRays * 0.24;
-
-    // Subtle liquid-metal fractures remain visible through the haze.
-    vec2 mirrorCell = abs(fract((uv + vec2(broadMist - fineMist, fineMist - broadMist) * 0.025)
-            * vec2(3.0, 2.0)) * 2.0 - 1.0);
-    float mirrorCurveA = 0.48 + 0.12 * sin(mirrorCell.y * 7.0 + Time * 0.42);
-    float mirrorCurveB = 0.52 + 0.10 * sin(mirrorCell.x * 8.0 - Time * 0.31);
-    float mirrorA = exp(-abs(mirrorCell.x - mirrorCurveA) * 34.0);
-    float mirrorB = exp(-abs(mirrorCell.y - mirrorCurveB) * 30.0);
-    float mirrorC = exp(-abs(mirrorCell.x + mirrorCell.y - 0.9) * 22.0);
-    color += vec3(0.045, 0.035, 0.04)
-            * (mirrorA * 0.42 + mirrorB * 0.34 + mirrorC * 0.22) * (1.0 - cloudDensity * 0.55);
-
-    float shimmer = pow(max(0.0, sin((uv.x * 41.0 + uv.y * 19.0 + Time * 0.06) * 6.28318)), 16.0)
-            * smoothstep(0.48, 0.78, fineMist) * 0.045;
-    color += vec3(shimmer * 0.92, shimmer * 0.78, shimmer * 0.78);
-
-    // Gentle highlight rolloff preserves the misty glow without washing out the shadows.
-    color = max(color, vec3(0.0));
-    color = color / (1.0 + color * 0.16);
-    fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    // Oblique triangular mirror plates. Keep wide gaps of uninterrupted darkness.
+    vec2 grid = d.xz / (1.0+d.y) * vec2(6.0,3.7);
+    grid += vec2(.21*grid.y + .18*sin(.072*t),.24*cos(.051*t));
+    vec2 f = fract(grid);
+    float flip = step(1.0, f.x+f.y);
+    vec2 id = floor(grid) + flip*17.4;
+    f = mix(f,1.0-f,flip);
+    float edge = min(min(f.x,f.y),1.0-f.x-f.y);
+    float seed = hash(id);
+    float glass = smoothstep(.68-.15*Swell,.92,seed)*smoothstep(.035,.3,h);
+    vec3 normal = normalize(vec3(hash(id+2.0)-.5, .74+.09*sin(t*.14+seed*7.0),hash(id+5.0)-.5));
+    vec3 echo = reflect(d,normal);
+    echo.y = abs(echo.y);
+    vec3 col = vault(d,t);
+    if (glass > .001) {
+        vec3 through = refract(-d,normal,.76);
+        through.y = abs(through.y);
+        vec3 shifted = vault(normalize(mix(echo,through,.24)),t);
+        col = mix(col,shifted.brg*.4+shifted*.78,glass*.86);
+        col += glass*spectrum(seed*15.0+edge*23.0+t*.12)*(.07+.53*exp(-edge*180.0));
+    }
+    col *= mix(vec3(1),vec3(.65,.77,.94)*(.74+.46*surface),reflection);
+    vec3 dusk = mix(vec3(.23,.65,.92),vec3(.96,.43,.74),.5+.45*sin(3.0*ray.x+ray.z+.06*t));
+    col += dusk*(.42*exp(-h*10.0)+.24*exp(-h*42.0));
+    // As the caustics descend, the zenith falls into shadow. Leave the
+    // horizon steady so the player retains a reference during combat.
+    col *= 1.0 - .54*Swell*smoothstep(.08,.68,h);
+    col += vec3(.64,.92,1.0)*exp(-h*580.0);
+    fragColor = vec4(col,1);
 }
