@@ -1,0 +1,58 @@
+{
+  "carvers": {
+    "air": ["minecraft:cave", "minecraft:cave_extra_underground"]
+  },
+  "downfall": 0.35,
+  "effects": {
+    "fog_color": 5517357,
+    "sky_color": 5253937,
+    "water_color": 2293839,
+    "water_fog_color": 394758,
+    "particle": {
+      "options": { "type": "minecraft:ash" },
+      "probability": 0.015
+    },
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 4200
+    }
+  },
+  "features": [
+    ["spd:cyst_highlands"],
+    [],
+    ["minecraft:amethyst_geode"],
+    ["minecraft:monster_room", "minecraft:monster_room_deep"],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [{ "type": "minecraft:bat", "maxCount": 8, "minCount": 5, "weight": 10 }],
+    "axolotls": [],
+    "creature": [
+      { "type": "minecraft:goat", "maxCount": 3, "minCount": 1, "weight": 10 },
+      { "type": "minecraft:rabbit", "maxCount": 3, "minCount": 2, "weight": 6 }
+    ],
+    "misc": [],
+    "monster": [
+      { "type": "minecraft:spider", "maxCount": 4, "minCount": 2, "weight": 100 },
+      { "type": "minecraft:skeleton", "maxCount": 4, "minCount": 2, "weight": 90 },
+      { "type": "minecraft:creeper", "maxCount": 4, "minCount": 2, "weight": 85 },
+      { "type": "minecraft:zombie", "maxCount": 4, "minCount": 2, "weight": 75 },
+      { "type": "minecraft:enderman", "maxCount": 2, "minCount": 1, "weight": 18 },
+      { "type": "minecraft:witch", "maxCount": 1, "minCount": 1, "weight": 4 }
+    ],
+    "underground_water_creature": [{ "type": "minecraft:glow_squid", "maxCount": 4, "minCount": 2, "weight": 8 }],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.85
+}

@@ -26,6 +26,10 @@ public final class SpdBiomes {
             Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "salt_crystal_land"));
 
+    public static final ResourceKey<Biome> CYST_HIGHLANDS = ResourceKey.create(
+            Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "cyst_highlands"));
+
     private SpdBiomes() {
     }
 }

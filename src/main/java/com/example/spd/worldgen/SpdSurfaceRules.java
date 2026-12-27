@@ -83,6 +83,8 @@ public final class SpdSurfaceRules {
                 grudgeCinderWasteRules(),
                 bloodmarrowMireRules(),
                 inverseGrudgeRiftRules(),
+                SurfaceRules.ifTrue(SurfaceRules.isBiome(SpdBiomes.CYST_HIGHLANDS),
+                        SurfaceRules.ifTrue(SurfaceRules.not(BEDROCK_FLOOR), makeStateRule(Spd.CYST.get()))),
                 saltCrystalLandRules());
     }
 

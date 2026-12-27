@@ -73,6 +73,11 @@ public final class SpdOverworldRegion extends Region {
                 ParameterUtils.Depth.FULL_RANGE,
                 0.34F,
                 SpdBiomes.INVERSE_GRUDGE_RIFT);
+        // 让内陆低侵蚀区的峰顶和山谷连成一片，给山间平地留出空间。
+        Climate.Parameter full = Climate.Parameter.span(-1.0F, 1.0F);
+        addBiome(mapper, Climate.Parameter.span(-0.55F, 0.15F), Climate.Parameter.span(-0.4F, 0.2F),
+                Climate.Parameter.span(0.03F, 1.0F), Climate.Parameter.span(-1.0F, -0.25F),
+                full, full, 0.28F, SpdBiomes.CYST_HIGHLANDS);
         // 两个气候带分别贴近沙漠与冰原，让盐晶之地通常出现在这两类环境交界附近。
         addBiome(
                 mapper,

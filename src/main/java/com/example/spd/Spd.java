@@ -86,6 +86,7 @@ import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
+import com.example.spd.worldgen.CystHighlandsFeature;
 import com.example.spd.worldgen.SaltCavernsFeature;
 import com.example.spd.worldgen.SaltCaveRockFeature;
 import com.example.spd.worldgen.DarkGoldSiltLayerFeature;
@@ -988,6 +989,8 @@ public final class Spd {
             FEATURES.register("quicksilver_vent", () -> new QuicksilverVentFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SunkenGrievetempleFeature> SUNKEN_GRIEVETEMPLE_FEATURE =
             FEATURES.register("sunken_grievetemple", () -> new SunkenGrievetempleFeature(NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, CystHighlandsFeature> CYST_HIGHLANDS_FEATURE =
+            FEATURES.register("cyst_highlands", () -> new CystHighlandsFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SaltCavernsFeature> SALT_CAVERNS_FEATURE =
             FEATURES.register("salt_caverns", () -> new SaltCavernsFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<Feature<?>, SaltCaveRockFeature> SALT_CAVE_ROCK_FEATURE =
