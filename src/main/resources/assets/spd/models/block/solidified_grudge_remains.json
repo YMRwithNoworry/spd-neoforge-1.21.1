@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#east",
+    "north": "spd:block/solidified_grudge_remains_front",
+    "south": "spd:block/solidified_grudge_remains_front",
+    "east": "spd:block/solidified_grudge_remains_side",
+    "west": "spd:block/solidified_grudge_remains_side",
+    "up": "spd:block/solidified_grudge_remains_top",
+    "down": "spd:block/solidified_grudge_remains_bottom"
+  }
+}

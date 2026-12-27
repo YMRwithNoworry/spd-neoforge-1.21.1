@@ -434,6 +434,11 @@ public final class Spd {
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
     public static final DeferredItem<BlockItem> LABORATORY_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("laboratory_block", LABORATORY_BLOCK);
+    public static final DeferredBlock<Block> SOLIDIFIED_GRUDGE_REMAINS = BLOCKS.register(
+            "solidified_grudge_remains", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+                    .noLootTable()));
+    public static final DeferredItem<BlockItem> SOLIDIFIED_GRUDGE_REMAINS_ITEM =
+            ITEMS.registerSimpleBlockItem("solidified_grudge_remains", SOLIDIFIED_GRUDGE_REMAINS);
     public static final DeferredBlock<Block> MOSS_ORE = BLOCKS.register(
             "moss_ore", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)));
     public static final DeferredItem<BlockItem> MOSS_ORE_ITEM =
@@ -1060,6 +1065,7 @@ public final class Spd {
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
+                        output.accept(SOLIDIFIED_GRUDGE_REMAINS_ITEM);
                         output.accept(MOSS_ORE_ITEM);
                         output.accept(JADE_FRACTURE_ITEM);
                         output.accept(OLIVE_FRACTURE_ITEM);
