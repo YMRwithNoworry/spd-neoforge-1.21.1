@@ -429,6 +429,27 @@ public final class Spd {
             ITEMS.registerItem("lightning_salt_crystal", LightningSaltCrystalItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
+    public static final DeferredBlock<Block> LABORATORY_BLOCK = BLOCKS.register(
+            "laboratory_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
+    public static final DeferredItem<BlockItem> LABORATORY_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("laboratory_block", LABORATORY_BLOCK);
+    public static final DeferredBlock<Block> MOSS_ORE = BLOCKS.register(
+            "moss_ore", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)));
+    public static final DeferredItem<BlockItem> MOSS_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("moss_ore", MOSS_ORE);
+    public static final DeferredBlock<Block> JADE_FRACTURE = BLOCKS.register(
+            "jade_fracture", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSSY_STONE_BRICKS)));
+    public static final DeferredItem<BlockItem> JADE_FRACTURE_ITEM =
+            ITEMS.registerSimpleBlockItem("jade_fracture", JADE_FRACTURE);
+    public static final DeferredBlock<Block> OLIVE_FRACTURE = BLOCKS.register(
+            "olive_fracture", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.CRACKED_STONE_BRICKS)));
+    public static final DeferredItem<BlockItem> OLIVE_FRACTURE_ITEM =
+            ITEMS.registerSimpleBlockItem("olive_fracture", OLIVE_FRACTURE);
+    public static final DeferredBlock<Block> VERDANT_FRACTURE = BLOCKS.register(
+            "verdant_fracture", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+    public static final DeferredItem<BlockItem> VERDANT_FRACTURE_ITEM =
+            ITEMS.registerSimpleBlockItem("verdant_fracture", VERDANT_FRACTURE);
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SALT_CRYSTAL_ARMOR_MATERIAL =
             ARMOR_MATERIALS.register(
                     "salt_crystal",
@@ -1038,6 +1059,11 @@ public final class Spd {
                         output.accept(RUBY_CLUSTER_ITEM);
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
+                        output.accept(LABORATORY_BLOCK_ITEM);
+                        output.accept(MOSS_ORE_ITEM);
+                        output.accept(JADE_FRACTURE_ITEM);
+                        output.accept(OLIVE_FRACTURE_ITEM);
+                        output.accept(VERDANT_FRACTURE_ITEM);
                         output.accept(GRUDGE_STIGMA_ITEM);
                         output.accept(RESONANCE_NODE_ITEM);
                         output.accept(SCARLET_GRUDGE_ORE_ITEM);

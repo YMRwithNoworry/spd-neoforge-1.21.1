@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#south",
+    "south": "spd:block/jade_fracture_south",
+    "east": "spd:block/jade_fracture_east",
+    "north": "spd:block/jade_fracture_north",
+    "west": "spd:block/jade_fracture_west",
+    "up": "spd:block/jade_fracture_up",
+    "down": "spd:block/jade_fracture_down"
+  }
+}

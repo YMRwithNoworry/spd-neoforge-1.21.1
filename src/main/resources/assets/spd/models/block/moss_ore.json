@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#south",
+    "south": "spd:block/moss_ore_south",
+    "east": "spd:block/moss_ore_east",
+    "north": "spd:block/moss_ore_north",
+    "west": "spd:block/moss_ore_west",
+    "up": "spd:block/moss_ore_up",
+    "down": "spd:block/moss_ore_down"
+  }
+}

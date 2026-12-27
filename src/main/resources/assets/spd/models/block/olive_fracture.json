@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#south",
+    "south": "spd:block/olive_fracture_south",
+    "east": "spd:block/olive_fracture_east",
+    "north": "spd:block/olive_fracture_north",
+    "west": "spd:block/olive_fracture_west",
+    "up": "spd:block/olive_fracture_up",
+    "down": "spd:block/olive_fracture_down"
+  }
+}

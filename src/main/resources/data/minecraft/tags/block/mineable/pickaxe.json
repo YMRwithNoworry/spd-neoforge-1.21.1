@@ -1,6 +1,11 @@
 {
   "replace": false,
   "values": [
+    "spd:laboratory_block",
+    "spd:moss_ore",
+    "spd:jade_fracture",
+    "spd:olive_fracture",
+    "spd:verdant_fracture",
     "spd:ruby_cluster",
     "spd:pure_cluster",
     "spd:bloodmarrow_coral_block",

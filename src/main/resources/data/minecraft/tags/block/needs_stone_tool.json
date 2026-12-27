@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "spd:laboratory_block",
     "spd:hateful_iron_ore",
     "spd:hateful_lapis_ore",
     "spd:grudge_abyssal_deepslate",

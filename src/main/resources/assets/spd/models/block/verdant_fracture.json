@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#south",
+    "south": "spd:block/verdant_fracture_south",
+    "east": "spd:block/verdant_fracture_east",
+    "north": "spd:block/verdant_fracture_north",
+    "west": "spd:block/verdant_fracture_west",
+    "up": "spd:block/verdant_fracture_up",
+    "down": "spd:block/verdant_fracture_down"
+  }
+}
