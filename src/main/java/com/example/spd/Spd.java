@@ -60,6 +60,9 @@ import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.SoldierEntity;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.ForgeSpawnEntity;
+import com.example.spd.entity.gaze.GazeResentment;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.GrudgeRemainsSpearEntity;
 import com.example.spd.entity.BloodthirstSickleEntity;
@@ -631,6 +634,10 @@ public final class Spd {
             "bewilderment", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0xAF78CE) {});
     public static final DeferredHolder<MobEffect, MobEffect> PARALYSIS = MOB_EFFECTS.register(
             "paralysis", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x70DBFF) {});
+    public static final DeferredHolder<MobEffect, GazeResentment> FURNACE_RESENTMENT =
+            MOB_EFFECTS.register("furnace_resentment", GazeResentment::new);
+    public static final DeferredHolder<MobEffect, MobEffect> FORGE_FRACTURE =
+            MOB_EFFECTS.register("forge_fracture", GazeResentment::fracture);
     public static final DeferredHolder<MobEffect, HysteriaEffect> HYSTERIA = MOB_EFFECTS.register(
             "hysteria",
             HysteriaEffect::new);
@@ -744,6 +751,17 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> SOLDIER_SPAWN_EGG = ITEMS.register(
             "soldier_spawn_egg",
             () -> new DeferredSpawnEggItem(SOLDIER, 0x181922, 0xAC242C, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<ForgingGazeEntity>> FORGING_GAZE =
+            ENTITY_TYPES.register("forging_gaze", () -> EntityType.Builder.of(ForgingGazeEntity::new, MobCategory.MONSTER)
+                    .sized(9.6F, 26F).eyeHeight(13.78F).fireImmune().clientTrackingRange(14)
+                    .updateInterval(2).build("forging_gaze"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ForgeSpawnEntity>> FORGE_SPAWN =
+            ENTITY_TYPES.register("forge_spawn", () -> EntityType.Builder.of(ForgeSpawnEntity::new, MobCategory.MONSTER)
+                    .sized(.85F, .7F).fireImmune().clientTrackingRange(8).build("forge_spawn"));
+    public static final DeferredItem<DeferredSpawnEggItem> FORGING_GAZE_SPAWN_EGG = ITEMS.register(
+            "forging_gaze_spawn_egg", () -> new DeferredSpawnEggItem(FORGING_GAZE, 0x18131C, 0xB81832, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> FORGE_SPAWN_EGG = ITEMS.register(
+            "forge_spawn_spawn_egg", () -> new DeferredSpawnEggItem(FORGE_SPAWN, 0x272031, 0xED672F, new Item.Properties()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeRemainsCrawlerEntity>>
             GRUDGE_REMAINS_CRAWLER = ENTITY_TYPES.register(
@@ -1174,6 +1192,8 @@ public final class Spd {
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(SPIRIT_SPAWN_EGG);
                         output.accept(SOLDIER_SPAWN_EGG);
+                        output.accept(FORGING_GAZE_SPAWN_EGG);
+                        output.accept(FORGE_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
                         output.accept(GRIEVEWRAITH_SPAWN_EGG);
                         output.accept(AWAKENED_GRIEVEWRAITH_SPAWN_EGG);
@@ -1251,6 +1271,8 @@ public final class Spd {
                 AbyssalErodedSilverfishEntity.createAttributes().build());
         event.put(SPIRIT.get(), SpiritEntity.createAttributes().build());
         event.put(SOLDIER.get(), SoldierEntity.createAttributes().build());
+        event.put(FORGING_GAZE.get(), ForgingGazeEntity.createAttributes().build());
+        event.put(FORGE_SPAWN.get(), ForgeSpawnEntity.createAttributes().build());
         event.put(GRUDGE_REMAINS_CRAWLER.get(), GrudgeRemainsCrawlerEntity.createAttributes().build());
         event.put(GRIEVEWRAITH.get(), GrievewraithEntity.createAttributes().build());
         event.put(AWAKENED_GRIEVEWRAITH.get(), AwakenedGrievewraithEntity.createAttributes().build());

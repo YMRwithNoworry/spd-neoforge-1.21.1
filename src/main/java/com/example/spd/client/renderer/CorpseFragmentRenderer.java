@@ -55,6 +55,7 @@ public final class CorpseFragmentRenderer extends EntityRenderer<CorpseFragmentE
             case "abyssal_drowned", "grudge_guardian" -> "mold_drowned";
             case "awakened_grievewraith" -> "grievewraith";
             case "origin" -> "shadow_wing_serpent";
+            case "forge_spawn" -> "grudge_remains_crawler";
             case "newborn" -> "ghost_girl";
             default -> source;
         };

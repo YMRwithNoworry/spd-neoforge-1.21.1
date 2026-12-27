@@ -4,6 +4,8 @@ import com.example.spd.Spd;
 import com.example.spd.entity.GrudgeRemainsCrawlerEntity;
 import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.SoldierEntity;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.ForgeSpawnEntity;
 import com.example.spd.entity.ai.SpdPrey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -69,6 +71,7 @@ public final class SpdDifficultyEvents {
 
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
+        if (mob instanceof ForgingGazeEntity || mob instanceof ForgeSpawnEntity) return;
         if (mob instanceof SoldierEntity) return; // 固定 40 生命，另有 20 点吸收盾。
         removeLegacyEvolutionModifiers(mob);
         if (mob instanceof NewbornEntity newborn && newborn.isCompanion()) {

@@ -17,6 +17,8 @@ import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeFlameTornadoRenderer;
 import com.example.spd.client.renderer.SpiritRenderer;
 import com.example.spd.client.renderer.SoldierRenderer;
+import com.example.spd.client.renderer.ForgingGazeRenderer;
+import com.example.spd.client.renderer.ForgeSpawnRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsCrawlerRenderer;
 import com.example.spd.client.renderer.GrudgeRemainsSpearRenderer;
 import com.example.spd.client.renderer.MoldHuskRenderer;
@@ -110,6 +112,8 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
         event.registerEntityRenderer(Spd.SOLDIER.get(), SoldierRenderer::new);
+        event.registerEntityRenderer(Spd.FORGING_GAZE.get(), ForgingGazeRenderer::new);
+        event.registerEntityRenderer(Spd.FORGE_SPAWN.get(), ForgeSpawnRenderer::new);
         event.registerEntityRenderer(
                 Spd.GRUDGE_REMAINS_CRAWLER.get(),
                 GrudgeRemainsCrawlerRenderer::new);
