@@ -25,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaternionf;
 
@@ -44,6 +45,16 @@ public final class BloodthirstSickleFx {
     public static void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof BloodthirstSickleEntity sickle) {
             start(sickle, FX_ID);
+        }
+    }
+
+    @SubscribeEvent
+    public static void leave(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof BloodthirstSickleEntity sickle) {
+            BladeEffect effect = ACTIVE_EFFECTS.remove(sickle);
+            if (effect != null) {
+                effect.close();
+            }
         }
     }
 
@@ -127,6 +138,8 @@ public final class BloodthirstSickleFx {
             offset.set(0, height - entity.getEyeHeight(), 0);
             orient(0);
             setAllowMulti(true);
+            // Photon may observe removal before the leave event. Don't drain the long-lived orbit.
+            setForcedDeath(!melee);
             DynamicLight glow = new DynamicLight().point().color(1, 0.025F, 0.12F)
                     .intensity(melee ? 1.6F : 2.4F).range(melee ? 3.5F : 4.5F)
                     .sourceRadius(0.24F).shadows(false).volumetric(0.08F);
