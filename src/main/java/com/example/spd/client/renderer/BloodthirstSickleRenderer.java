@@ -1,11 +1,11 @@
 package com.example.spd.client.renderer;
 
 import com.example.spd.Spd;
+import com.example.spd.client.BloodthirstSickleFx;
 import com.example.spd.entity.BloodthirstSickleEntity;
 import com.example.spd.item.BloodthirstSickleItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Quaternionf;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 
@@ -28,6 +29,7 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
     public static final ResourceLocation ICON_MODEL = ResourceLocation.fromNamespaceAndPath(
             Spd.MOD_ID, "item/bloodthirst_sickle_icon");
     private static GeoItemRenderer<BloodthirstSickleItem> itemRenderer;
+    private final Quaternionf flightRotation = new Quaternionf();
 
     public BloodthirstSickleRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -44,17 +46,9 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
     @Override
     public void render(BloodthirstSickleEntity sickle, float yaw, float partialTick, PoseStack poses,
                        MultiBufferSource buffers, int light) {
-        var velocity = sickle.getDeltaMovement();
-        float travelYaw = (float) Math.atan2(velocity.x, velocity.z);
-        float travelPitch = (float) Math.atan2(-velocity.y, velocity.horizontalDistance());
-        float spin = (sickle.tickCount + partialTick) * 0.82F;
-
         poses.pushPose();
-        poses.mulPose(Axis.YP.rotation(travelYaw));
-        poses.mulPose(Axis.XP.rotation(travelPitch));
-        // Keep the broad model face visible and spin it around the flight direction like a boomerang.
-        poses.mulPose(Axis.ZP.rotation(spin));
-        poses.scale(0.32F, 0.32F, 0.32F);
+        poses.mulPose(BloodthirstSickleFx.flightPose(sickle, partialTick, flightRotation));
+        poses.scale(0.38F, 0.38F, 0.38F);
         poses.translate(-0.5F, -2.0F / 16.0F - 0.5F, -0.5F);
         itemRenderer().renderByItem(sickle.getItem(), ItemDisplayContext.NONE, poses, buffers, light,
                 OverlayTexture.NO_OVERLAY);

@@ -2,9 +2,11 @@ package com.example.spd.client;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.BloodthirstSickleEntity;
+import com.example.spd.item.BloodthirstSickleItem;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
+import com.lowdragmc.photon.client.gameobject.IFXObject;
 import com.lowdragmc.photon.client.light.DynamicLight;
 import com.lowdragmc.photon.client.light.PhotonLights;
 import java.util.IdentityHashMap;
@@ -13,7 +15,10 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,17 +26,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
-/** Client-only Photon slash ribbon and red flight light for the airborne, spinning sickle. */
+/** The Photon emitter plane and the rendered boomerang share the same pose. */
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BloodthirstSickleFx {
     private static final ResourceLocation FX_ID =
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail");
-    private static final Map<BloodthirstSickleEntity, EntityEffectExecutor> ACTIVE_EFFECTS =
-            new IdentityHashMap<>();
-    private static final Map<Entity, PhotonLights.Handle> ACTIVE_LIGHTS = new IdentityHashMap<>();
-    private static boolean missingFxLogged;
+    private static final ResourceLocation SLASH_ID =
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_slash");
+    private static final Map<Entity, BladeEffect> ACTIVE_EFFECTS = new IdentityHashMap<>();
 
     private BloodthirstSickleFx() {
     }
@@ -39,7 +43,7 @@ public final class BloodthirstSickleFx {
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof BloodthirstSickleEntity sickle) {
-            ensureEffect(sickle);
+            start(sickle, FX_ID);
         }
     }
 
@@ -51,29 +55,22 @@ public final class BloodthirstSickleFx {
             return;
         }
 
-        // Also cover projectiles that existed before the client listener loaded.
-        for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof BloodthirstSickleEntity sickle) {
-                ensureEffect(sickle);
+        Iterator<BladeEffect> iterator = ACTIVE_EFFECTS.values().iterator();
+        while (iterator.hasNext()) {
+            BladeEffect effect = iterator.next();
+            if (!effect.entity.isAlive() || effect.level != level || !effect.getRuntime().isValid()
+                    || effect.entity instanceof Player player && (effect.age() >= 8
+                    || !(player.getMainHandItem().getItem() instanceof BloodthirstSickleItem))) {
+                effect.close();
+                iterator.remove();
             }
         }
-
-        Iterator<Map.Entry<BloodthirstSickleEntity, EntityEffectExecutor>> projectiles =
-                ACTIVE_EFFECTS.entrySet().iterator();
-        while (projectiles.hasNext()) {
-            Map.Entry<BloodthirstSickleEntity, EntityEffectExecutor> entry = projectiles.next();
-            BloodthirstSickleEntity sickle = entry.getKey();
-            if (sickle.isRemoved() || sickle.level() != level) {
-                stop(entry.getValue());
-                projectiles.remove();
-                continue;
+        for (Player player : level.players()) {
+            if (player.swinging && player.swingTime == 1 && player.swingingArm == InteractionHand.MAIN_HAND
+                    && player.getMainHandItem().getItem() instanceof BloodthirstSickleItem) {
+                start(player, SLASH_ID);
             }
         }
-
-        for (BloodthirstSickleEntity sickle : ACTIVE_EFFECTS.keySet()) {
-            ensureLight(sickle);
-        }
-        removeInactiveLights(ACTIVE_EFFECTS.keySet(), level);
     }
 
     @SubscribeEvent
@@ -83,81 +80,88 @@ public final class BloodthirstSickleFx {
         }
     }
 
-    private static void ensureEffect(BloodthirstSickleEntity sickle) {
-        EntityEffectExecutor current = ACTIVE_EFFECTS.get(sickle);
-        if (current != null && isValid(current)) {
-            return;
-        }
-        if (current != null) {
-            stop(current);
-            ACTIVE_EFFECTS.remove(sickle);
-        }
+    public static Quaternionf flightPose(BloodthirstSickleEntity sickle, float partialTick, Quaternionf pose) {
+        Vec3 velocity = sickle.getDeltaMovement();
+        return pose.rotationY((float) Math.atan2(velocity.x, velocity.z))
+                .rotateX(1.29F - (float) Math.atan2(velocity.y, velocity.horizontalDistance()))
+                .rotateZ((sickle.tickCount + partialTick) * 0.82F);
+    }
 
-        FX fx = FXHelper.getFX(FX_ID);
+    private static void start(Entity entity, ResourceLocation id) {
+        FX fx = FXHelper.getFX(id);
         if (fx == null) {
-            if (!missingFxLogged) {
-                missingFxLogged = true;
-                Spd.LOGGER.warn("Missing Photon2 sickle effect {}", FX_ID);
-            }
+            Spd.LOGGER.warn("Missing Photon2 sickle effect {}", id);
             return;
         }
-
-        EntityEffectExecutor executor = new EntityEffectExecutor(
-                fx, sickle.level(), sickle, EntityEffectExecutor.AutoRotate.LOOK);
-        executor.setAllowMulti(true);
-        executor.setScale(0.9, 0.9, 0.9);
-        executor.start();
-        if (executor.getRuntime() != null && executor.getRuntime().isValid()) {
-            ACTIVE_EFFECTS.put(sickle, executor);
+        BladeEffect previous = ACTIVE_EFFECTS.remove(entity);
+        if (previous != null) {
+            previous.close();
         }
-    }
-
-    private static void ensureLight(Entity entity) {
-        if (ACTIVE_LIGHTS.containsKey(entity)) {
-            return;
-        }
-        DynamicLight light = new DynamicLight()
-                .point()
-                .color(1.0F, 0.03F, 0.16F)
-                .intensity(2.4F)
-                .range(4.5F)
-                .sourceRadius(0.24F)
-                .shadows(false)
-                .volumetric(0.08F);
-        ACTIVE_LIGHTS.put(entity, PhotonLights.attach(entity, light, Vec3.ZERO));
-    }
-
-    private static void removeInactiveLights(Iterable<? extends Entity> active, ClientLevel level) {
-        java.util.Set<Entity> activeSet = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Entity entity : active) {
-            activeSet.add(entity);
-        }
-        Iterator<Map.Entry<Entity, PhotonLights.Handle>> iterator = ACTIVE_LIGHTS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Entity, PhotonLights.Handle> entry = iterator.next();
-            Entity entity = entry.getKey();
-            if (!activeSet.contains(entity) || entity.isRemoved() || entity.level() != level) {
-                entry.getValue().close();
-                iterator.remove();
-            }
+        BladeEffect effect = new BladeEffect(fx, entity);
+        effect.start();
+        if (effect.getRuntime() != null && effect.getRuntime().isValid()) {
+            ACTIVE_EFFECTS.put(entity, effect);
+        } else {
+            effect.close();
         }
     }
 
     private static void clear() {
-        ACTIVE_LIGHTS.values().forEach(PhotonLights.Handle::close);
-        ACTIVE_LIGHTS.clear();
-        ACTIVE_EFFECTS.values().forEach(BloodthirstSickleFx::stop);
+        ACTIVE_EFFECTS.values().forEach(BladeEffect::close);
         ACTIVE_EFFECTS.clear();
     }
 
-    private static boolean isValid(EntityEffectExecutor executor) {
-        return executor.getRuntime() != null && executor.getRuntime().isValid();
-    }
+    private static final class BladeEffect extends EntityEffectExecutor {
+        private final int startTick;
+        private final float yaw;
+        private final float hand;
+        private final PhotonLights.Handle light;
 
-    private static void stop(@Nullable EntityEffectExecutor executor) {
-        if (executor == null || executor.getRuntime() == null || !executor.getRuntime().isValid()) {
-            return;
+        BladeEffect(FX fx, Entity entity) {
+            super(fx, entity.level(), entity, AutoRotate.NONE);
+            startTick = entity.tickCount;
+            yaw = (float) Math.toRadians(-entity.getYRot());
+            hand = entity instanceof Player player && player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
+            boolean melee = entity instanceof Player;
+            float height = melee ? entity.getBbHeight() * 0.57F : 0;
+            offset.set(0, height - entity.getEyeHeight(), 0);
+            orient(0);
+            setAllowMulti(true);
+            DynamicLight glow = new DynamicLight().point().color(1, 0.025F, 0.12F)
+                    .intensity(melee ? 1.6F : 2.4F).range(melee ? 3.5F : 4.5F)
+                    .sourceRadius(0.24F).shadows(false).volumetric(0.08F);
+            light = PhotonLights.attach(entity, glow, new Vec3(0, height, 0));
         }
-        executor.getRuntime().destroy(true);
+
+        int age() {
+            return entity.tickCount - startTick;
+        }
+
+        private void orient(float partialTick) {
+            if (entity instanceof BloodthirstSickleEntity sickle) {
+                flightPose(sickle, partialTick, rotation);
+            } else {
+                float t = Math.min(1, (age() + partialTick) / 6);
+                rotation.rotationY(yaw).rotateZ(hand * -0.19F).rotateX(1.36F)
+                        .rotateZ(2.0F + hand * (2.45F - 3.85F * t * (2 - t)));
+            }
+        }
+
+        @Override
+        public void updateFXObjectFrame(IFXObject object, float partialTick) {
+            super.updateFXObjectFrame(object, partialTick);
+            if (runtime != null && object == runtime.root && entity.isAlive()) {
+                orient(partialTick);
+                object.updateRotation(rotation);
+            }
+        }
+
+        void close() {
+            light.close();
+            if (runtime != null && runtime.isValid()) {
+                runtime.destroy(true);
+            }
+            retire(CACHE, entity);
+        }
     }
 }
