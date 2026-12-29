@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "spd:laboratory_block",
+    "spd:laboratory_stairs",
+    "spd:laboratory_slab",
+    "spd:laboratory_door",
+    "spd:server_block",
     "spd:moss_ore",
     "spd:jade_fracture",
     "spd:olive_fracture",

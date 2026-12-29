@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "atlas": "spd:block/server_block",
+    "particle": "#atlas"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0.625,
+            0.625,
+            4.625,
+            4.625
+          ],
+          "texture": "#atlas",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.625,
+            9.75,
+            4.625
+          ],
+          "texture": "#atlas",
+          "cullface": "east"
+        },
+        "north": {
+          "uv": [
+            10.875,
+            0.625,
+            14.875,
+            4.625
+          ],
+          "texture": "#atlas",
+          "cullface": "north"
+        },
+        "west": {
+          "uv": [
+            0.625,
+            5.75,
+            4.625,
+            9.75
+          ],
+          "texture": "#atlas",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            5.75,
+            5.75,
+            9.75,
+            9.75
+          ],
+          "texture": "#atlas",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            10.875,
+            5.75,
+            14.875,
+            9.75
+          ],
+          "texture": "#atlas",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

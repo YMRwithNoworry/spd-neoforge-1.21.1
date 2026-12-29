@@ -1,0 +1,10 @@
+{
+  "structures": [{"structure": "spd:laboratory", "weight": 1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "locate_offset": [8, 0, -2],
+    "spacing": 64,
+    "separation": 20,
+    "salt": 61298073
+  }
+}

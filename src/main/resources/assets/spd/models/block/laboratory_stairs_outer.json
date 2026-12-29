@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "spd:block/laboratory_block",
+    "side": "spd:block/laboratory_block",
+    "top": "spd:block/laboratory_block"
+  }
+}

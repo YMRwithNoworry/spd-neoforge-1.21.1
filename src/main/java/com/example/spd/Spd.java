@@ -92,6 +92,9 @@ import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.CystHighlandsFeature;
 import com.example.spd.worldgen.RuinedArenaStructure;
+import com.example.spd.worldgen.LaboratoryStructure;
+import com.example.spd.block.LaboratoryDoorBlock;
+import com.example.spd.block.ServerRackBlock;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
@@ -201,6 +204,10 @@ public final class Spd {
             STRUCTURE_TYPES.register("ruined_arena", () -> () -> RuinedArenaStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> RUINED_ARENA_PIECE =
             STRUCTURE_PIECES.register("ruined_arena", () -> RuinedArenaStructure.PIECE_TYPE);
+    public static final DeferredHolder<StructureType<?>, StructureType<LaboratoryStructure>> LABORATORY =
+            STRUCTURE_TYPES.register("laboratory", () -> () -> LaboratoryStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> LABORATORY_PIECE =
+            STRUCTURE_PIECES.register("laboratory", () -> LaboratoryStructure.PIECE_TYPE);
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<RuinedArenaStructure.Placement>> BASIN_PLACEMENT =
             STRUCTURE_PLACEMENTS.register("basin", () -> () -> RuinedArenaStructure.Placement.CODEC);
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
@@ -455,6 +462,20 @@ public final class Spd {
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
     public static final DeferredItem<BlockItem> LABORATORY_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("laboratory_block", LABORATORY_BLOCK);
+    public static final DeferredBlock<StairBlock> LAB_STAIRS = BLOCKS.register("laboratory_stairs",
+            () -> new StairBlock(LABORATORY_BLOCK.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(LABORATORY_BLOCK.get())));
+    public static final DeferredBlock<SlabBlock> LAB_SLAB = BLOCKS.register("laboratory_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(LABORATORY_BLOCK.get())));
+    public static final DeferredBlock<LaboratoryDoorBlock> LAB_DOOR =
+            BLOCKS.register("laboratory_door", LaboratoryDoorBlock::new);
+    public static final DeferredBlock<ServerRackBlock> SERVER_BLOCK =
+            BLOCKS.register("server_block", ServerRackBlock::new);
+    public static final DeferredItem<BlockItem> LAB_STAIRS_ITEM = ITEMS.registerSimpleBlockItem("laboratory_stairs", LAB_STAIRS);
+    public static final DeferredItem<BlockItem> LAB_SLAB_ITEM = ITEMS.registerSimpleBlockItem("laboratory_slab", LAB_SLAB);
+    public static final DeferredItem<BlockItem> LAB_DOOR_ITEM = ITEMS.registerSimpleBlockItem("laboratory_door", LAB_DOOR);
+    public static final DeferredItem<BlockItem> SERVER_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("server_block", SERVER_BLOCK);
+    public static final DeferredItem<Item> LAB_KEYCARD = ITEMS.registerSimpleItem("laboratory_keycard", new Item.Properties());
     public static final DeferredBlock<Block> SOLIDIFIED_GRUDGE_REMAINS = BLOCKS.register(
             "solidified_grudge_remains", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
                     .noLootTable()));
@@ -1145,6 +1166,11 @@ public final class Spd {
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
+                        output.accept(LAB_STAIRS_ITEM);
+                        output.accept(LAB_SLAB_ITEM);
+                        output.accept(LAB_DOOR_ITEM);
+                        output.accept(LAB_KEYCARD);
+                        output.accept(SERVER_BLOCK_ITEM);
                         output.accept(SOLIDIFIED_GRUDGE_REMAINS_ITEM);
                         output.accept(MOSS_ORE_ITEM);
                         output.accept(JADE_FRACTURE_ITEM);
