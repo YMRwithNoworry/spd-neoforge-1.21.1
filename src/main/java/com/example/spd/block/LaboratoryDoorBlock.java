@@ -1,6 +1,7 @@
 package com.example.spd.block;
 
-import com.example.spd.Spd;
+import com.example.spd.item.LaboratoryKeycardItem;
+import com.example.spd.item.LaboratoryKeycardItem.Grade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -13,14 +14,25 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class LaboratoryDoorBlock extends DoorBlock {
+    public static final EnumProperty<Grade> CLEARANCE = EnumProperty.create("clearance", Grade.class);
+
     public LaboratoryDoorBlock() {
         super(BlockSetType.IRON, Properties.ofFullCopy(Blocks.IRON_DOOR).strength(8, 1200));
+        registerDefaultState(defaultBlockState().setValue(CLEARANCE, Grade.D));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(CLEARANCE);
     }
 
     @Override
@@ -39,12 +51,15 @@ public final class LaboratoryDoorBlock extends DoorBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
-            if (player.isHolding(Spd.LAB_KEYCARD.get())) {
-                BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
-                setOpen(player, level, level.getBlockState(lower), lower, true);
+            BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+            BlockState door = level.getBlockState(lower);
+            if (!door.is(this)) return InteractionResult.FAIL;
+            Grade required = door.getValue(CLEARANCE);
+            if (player.isHolding(stack -> LaboratoryKeycardItem.grantsAccess(stack, required))) {
+                setOpen(player, level, door, lower, true);
                 level.scheduleTick(lower, this, 80);
             } else {
-                player.displayClientMessage(Component.translatable("message.spd.card_required"), true);
+                player.displayClientMessage(Component.translatable("message.spd.card_required", required.name()), true);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

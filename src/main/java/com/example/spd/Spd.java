@@ -49,6 +49,7 @@ import com.example.spd.entity.NewbornBlackHoleEntity;
 import com.example.spd.entity.NewbornCageEntity;
 import com.example.spd.entity.NewbornEntity;
 import com.example.spd.entity.BranchEntity;
+import com.example.spd.item.LaboratoryKeycardItem;
 import com.example.spd.item.LightningSaltCrystalItem;
 import com.example.spd.entity.OriginEntity;
 import com.example.spd.entity.CrimsonRipperEntity;
@@ -475,7 +476,14 @@ public final class Spd {
     public static final DeferredItem<BlockItem> LAB_SLAB_ITEM = ITEMS.registerSimpleBlockItem("laboratory_slab", LAB_SLAB);
     public static final DeferredItem<BlockItem> LAB_DOOR_ITEM = ITEMS.registerSimpleBlockItem("laboratory_door", LAB_DOOR);
     public static final DeferredItem<BlockItem> SERVER_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("server_block", SERVER_BLOCK);
-    public static final DeferredItem<Item> LAB_KEYCARD = ITEMS.registerSimpleItem("laboratory_keycard", new Item.Properties());
+    public static final DeferredItem<LaboratoryKeycardItem> LAB_KEYCARD =
+            ITEMS.register("laboratory_keycard", () -> new LaboratoryKeycardItem(LaboratoryKeycardItem.Grade.D));
+    public static final DeferredItem<LaboratoryKeycardItem> LAB_KEYCARD_C =
+            ITEMS.register("laboratory_keycard_c", () -> new LaboratoryKeycardItem(LaboratoryKeycardItem.Grade.C));
+    public static final DeferredItem<LaboratoryKeycardItem> LAB_KEYCARD_B =
+            ITEMS.register("laboratory_keycard_b", () -> new LaboratoryKeycardItem(LaboratoryKeycardItem.Grade.B));
+    public static final DeferredItem<LaboratoryKeycardItem> LAB_KEYCARD_A =
+            ITEMS.register("laboratory_keycard_a", () -> new LaboratoryKeycardItem(LaboratoryKeycardItem.Grade.A));
     public static final DeferredBlock<Block> SOLIDIFIED_GRUDGE_REMAINS = BLOCKS.register(
             "solidified_grudge_remains", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
                     .noLootTable()));
@@ -1170,6 +1178,9 @@ public final class Spd {
                         output.accept(LAB_SLAB_ITEM);
                         output.accept(LAB_DOOR_ITEM);
                         output.accept(LAB_KEYCARD);
+                        output.accept(LAB_KEYCARD_C);
+                        output.accept(LAB_KEYCARD_B);
+                        output.accept(LAB_KEYCARD_A);
                         output.accept(SERVER_BLOCK_ITEM);
                         output.accept(SOLIDIFIED_GRUDGE_REMAINS_ITEM);
                         output.accept(MOSS_ORE_ITEM);
