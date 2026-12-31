@@ -1,11 +1,6 @@
 {
   "replace": false,
   "values": [
-    "minecraft:desert",
-    "#minecraft:is_badlands",
-    "#minecraft:is_savanna",
-    "spd:grudge_cinder_waste",
-    "spd:cyst_highlands",
-    "spd:inverse_grudge_rift"
+    "#minecraft:is_overworld"
   ]
 }

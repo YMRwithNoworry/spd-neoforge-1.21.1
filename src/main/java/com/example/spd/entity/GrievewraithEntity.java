@@ -435,8 +435,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
     public static boolean checkSpawnRules(EntityType<? extends GrievewraithEntity> type, ServerLevelAccessor level,
             MobSpawnType reason, BlockPos pos, RandomSource random) {
-        return pos.getY() <= 40 && level.getRawBrightness(pos, 0) <= 7
-                && Monster.checkMonsterSpawnRules(type, level, reason, pos, random);
+        return Monster.checkMonsterSpawnRules(type, level, reason, pos, random);
     }
 
     @Override protected SoundEvent getAmbientSound() { return SpdSounds.GRIEVEWRAITH_IDLE.get(); }

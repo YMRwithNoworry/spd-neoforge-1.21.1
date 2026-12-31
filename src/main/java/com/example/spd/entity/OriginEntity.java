@@ -3,6 +3,7 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
 import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.weather.BloodRainGrowth;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -100,9 +101,12 @@ public final class OriginEntity extends Monster implements GeoEntity {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         if (reason != MobSpawnType.NATURAL) return true;
         int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
-        // NaturalSpawner samples the full column; accept a 32-block band below the surface,
-        // then lift each candidate to patrol altitude after its biome and sky checks.
-        return level.getBiome(pos).is(SPAWN_BIOMES) && pos.getY() >= surface - 32 && pos.getY() <= surface;
+        if (pos.getY() < surface - 32 || pos.getY() > surface || !level.getBiome(pos).is(SPAWN_BIOMES)) {
+            return false;
+        }
+        // 普通地形只接受夜间地表采样，避免地下多个高度重复贡献空中刷怪机会。
+        return BloodRainGrowth.isInfectedTerrain(level, pos)
+                || (pos.getY() == surface && level.getLevel().isNight());
     }
 
     @Override

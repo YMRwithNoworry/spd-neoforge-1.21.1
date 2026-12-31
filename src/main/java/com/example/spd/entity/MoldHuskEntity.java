@@ -31,7 +31,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class MoldHuskEntity extends Husk implements GeoEntity {
     private static final int SUN_HEAL_INTERVAL_TICKS = 40;
     private static final float SUN_HEAL_AMOUNT = 1.0F;
-    private static final TagKey<Biome> DRY_BIOMES = TagKey.create(
+    private static final TagKey<Biome> SPAWN_BIOMES = TagKey.create(
             Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "mold_husk_spawns"));
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("daizhe");
@@ -126,9 +126,7 @@ public final class MoldHuskEntity extends Husk implements GeoEntity {
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        // 干旱群系 + 头顶见天（原版尸壳的两条身份判据），亮度那一条换成 SPD 自己的 ——
-        // 感染地形上白天也刷。
-        return level.getBiome(pos).is(DRY_BIOMES)
+        return level.getBiome(pos).is(SPAWN_BIOMES)
                 && SpdSpawnRules.dryGroundSpawnRules(entityType, level, spawnType, pos, random);
     }
 }

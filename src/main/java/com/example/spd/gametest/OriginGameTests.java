@@ -74,15 +74,34 @@ public final class OriginGameTests {
     }
 
     @GameTest(template = "origin_empty", batch = "origin_spawn", skyAccess = true)
-    public static void liftsNaturalSpawnsOnlyAboveInfectedTerrain(GameTestHelper helper) {
+    public static void skySpawnsUseNightOnVanillaTerrainAndDayOnInfectedTerrain(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockPos ground = helper.absolutePos(new BlockPos(8, 4, 8));
         BlockPos surface = ground.above();
         level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
         setBiome(helper, ground, "minecraft:plains");
         var type = Spd.ORIGIN.get();
-        helper.assertFalse(SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, surface, level.random),
-                "Origin spawned outside an infected biome");
+        var monsters = level.getBiome(surface).value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
+        for (var expected : java.util.List.of(type, Spd.BRANCH.get(), Spd.MOLD_HUSK.get(), Spd.GRIEVEWRAITH.get())) {
+            helper.assertTrue(monsters.stream().anyMatch(entry -> entry.type == expected),
+                    "Missing plains spawn entry for " + expected);
+        }
+        long time = level.getDayTime();
+        try {
+            helper.setDayTime(6000);
+            level.updateSkyBrightness();
+            helper.assertFalse(SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, surface, level.random),
+                    "Origin spawned on plains during the day");
+            helper.setDayTime(18000);
+            level.updateSkyBrightness();
+            helper.assertTrue(SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, surface, level.random),
+                    "Origin cannot spawn on plains at night");
+            helper.assertFalse(SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, ground, level.random),
+                    "Underground plains candidate was lifted");
+        } finally {
+            level.setDayTime(time);
+            level.updateSkyBrightness();
+        }
         setBiome(helper, ground, "spd:grudge_grove");
         helper.assertTrue(level.getBiome(surface).value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
                 .anyMatch(entry -> entry.type == type), "No natural spawn entry in the infected biome");
