@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "spd:salt_skeleton",
     "spd:mold_zombie",
     "spd:mold_husk",
     "spd:abyssal_drowned"

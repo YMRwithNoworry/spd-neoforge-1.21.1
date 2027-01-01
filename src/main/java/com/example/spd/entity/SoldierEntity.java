@@ -1,5 +1,6 @@
 package com.example.spd.entity;
 
+import com.example.spd.Spd;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -323,7 +324,7 @@ public final class SoldierEntity extends Monster implements GeoEntity {
     }
 
     public static boolean isBolt(Entity entity) {
-        return entity instanceof SoldierBolt || entity instanceof Arrow && entity.getTags().contains(BOLT);
+        return entity instanceof Arrow && (entity.getType() == Spd.SOLDIER_BOLT.get() || entity.getTags().contains(BOLT));
     }
 
     // 预测未来六刻内弹道与身体中心的最近距离，忽略已飞过或落地的箭。

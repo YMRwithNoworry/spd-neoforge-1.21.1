@@ -72,6 +72,10 @@ public final class SoldierCombat {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void damage(LivingIncomingDamageEvent event) {
         // 原版箭伤随飞行速度变化，这里只固定减免前的伤害。
+        if (event.getSource().getDirectEntity() instanceof SoldierBolt arrow && arrow.getType() == Spd.SALT_ARROW.get()) {
+            event.setAmount(arrow.damage());
+            return;
+        }
         if (SoldierEntity.isBolt(event.getSource().getDirectEntity())) {
             if (event.getEntity() instanceof SoldierEntity) event.setCanceled(true);
             else event.setAmount(event.getSource().getDirectEntity() instanceof SoldierBolt bolt ? bolt.damage() : 5F);

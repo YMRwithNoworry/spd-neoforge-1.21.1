@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -23,12 +24,21 @@ public final class SoldierBolt extends Arrow {
     }
 
     SoldierBolt(SoldierEntity shooter, LivingEntity target) {
-        this(Spd.SOLDIER_BOLT.get(), shooter.level());
+        this(Spd.SOLDIER_BOLT.get(), shooter, target);
+        damage = (float) (5 * shooter.combatScale() * SpdEvolution.multiplier(shooter));
+    }
+
+    SoldierBolt(SaltSkeletonEntity shooter, LivingEntity target) {
+        this(Spd.SALT_ARROW.get(), shooter, target);
+        damage = target instanceof Player ? 3 : 9;
+    }
+
+    private SoldierBolt(EntityType<? extends SoldierBolt> type, LivingEntity shooter, LivingEntity target) {
+        this(type, shooter.level());
         setOwner(shooter);
         pickup = Pickup.DISALLOWED;
         setPos(shooter.getX(), shooter.getEyeY() - .1, shooter.getZ());
         targetId = target.getUUID();
-        damage = (float) (5 * shooter.combatScale() * SpdEvolution.multiplier(shooter));
         Vec3 aim = target.getBoundingBox().getCenter().subtract(position());
         shoot(aim.x, aim.y, aim.z, 2.5F, 0);
     }

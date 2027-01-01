@@ -63,6 +63,7 @@ import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.SoldierEntity;
+import com.example.spd.entity.SaltSkeletonEntity;
 import com.example.spd.entity.SoldierBolt;
 import com.example.spd.item.PatrolSpawnEggItem;
 import com.example.spd.entity.gaze.ForgingGazeEntity;
@@ -799,6 +800,15 @@ public final class Spd {
     public static final DeferredItem<DeferredSpawnEggItem> SPIRIT_SPAWN_EGG = ITEMS.register(
             "spirit_spawn_egg",
             () -> new DeferredSpawnEggItem(SPIRIT, 0x201923, 0x53FF99, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<SaltSkeletonEntity>> SALT_SKELETON = ENTITY_TYPES.register(
+            "salt_skeleton", () -> EntityType.Builder.of(SaltSkeletonEntity::new, MobCategory.MONSTER)
+                    .sized(.6F, 1.99F).eyeHeight(1.74F).clientTrackingRange(10).build("salt_skeleton"));
+    public static final DeferredHolder<EntityType<?>, EntityType<SoldierBolt>> SALT_ARROW = ENTITY_TYPES.register(
+            "salt_arrow", () -> EntityType.Builder.<SoldierBolt>of(SoldierBolt::new, MobCategory.MISC)
+                    .sized(.5F, .5F).clientTrackingRange(8).updateInterval(1).build("salt_arrow"));
+    public static final DeferredItem<DeferredSpawnEggItem> SALT_SKELETON_SPAWN_EGG = ITEMS.register(
+            "salt_skeleton_spawn_egg",
+            () -> new DeferredSpawnEggItem(SALT_SKELETON, 0xDCE2E3, 0x85BDCE, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<SoldierEntity>> SOLDIER = ENTITY_TYPES.register(
             "soldier", () -> EntityType.Builder.of(SoldierEntity::new, MobCategory.MONSTER)
                     .sized(.72F, 2F).eyeHeight(1.72F).clientTrackingRange(10).updateInterval(2).build("soldier"));
@@ -1264,6 +1274,7 @@ public final class Spd {
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(SPIRIT_SPAWN_EGG);
                         output.accept(SOLDIER_SPAWN_EGG);
+                        output.accept(SALT_SKELETON_SPAWN_EGG);
                         output.accept(PATROL_SPAWN_EGG);
                         output.accept(FORGING_GAZE_SPAWN_EGG);
                         output.accept(FORGE_SPAWN_EGG);
@@ -1350,6 +1361,7 @@ public final class Spd {
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
         event.put(SPIRIT.get(), SpiritEntity.createAttributes().build());
+        event.put(SALT_SKELETON.get(), SaltSkeletonEntity.createAttributes().build());
         event.put(SOLDIER.get(), SoldierEntity.createAttributes().build());
         event.put(FORGING_GAZE.get(), ForgingGazeEntity.createAttributes().build());
         event.put(FORGE_SPAWN.get(), ForgeSpawnEntity.createAttributes().build());
@@ -1363,6 +1375,9 @@ public final class Spd {
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(SALT_SKELETON.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, SaltSkeletonEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(
                 MOLD_ZOMBIE.get(),
                 SpawnPlacementTypes.ON_GROUND,
