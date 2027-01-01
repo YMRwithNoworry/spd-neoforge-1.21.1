@@ -1,5 +1,6 @@
 package com.example.spd.entity;
 
+import com.example.spd.infection.SpdEvolution;
 import com.example.spd.Spd;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +28,7 @@ public final class SoldierBolt extends Arrow {
         pickup = Pickup.DISALLOWED;
         setPos(shooter.getX(), shooter.getEyeY() - .1, shooter.getZ());
         targetId = target.getUUID();
-        damage = (float) (5 * shooter.combatScale());
+        damage = (float) (5 * shooter.combatScale() * SpdEvolution.multiplier(shooter));
         Vec3 aim = target.getBoundingBox().getCenter().subtract(position());
         shoot(aim.x, aim.y, aim.z, 2.5F, 0);
     }

@@ -1,5 +1,6 @@
 package com.example.spd.entity;
 
+import com.example.spd.infection.SpdEvolution;
 import com.example.spd.Spd;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -52,7 +53,9 @@ public final class CrimsonSpitEntity extends ThrowableItemProjectile {
 
         Entity entity = result.getEntity();
         if (getOwner() instanceof CrimsonRipperEntity ripper && ripper.isAlliedTo(entity)) return;
-        entity.hurt(this.damageSources().thrown(this, this.getOwner()), DAMAGE);
+        float damage = getOwner() instanceof LivingEntity owner
+                ? DAMAGE * (float) SpdEvolution.multiplier(owner) : DAMAGE;
+        entity.hurt(this.damageSources().thrown(this, this.getOwner()), damage);
 
         if (entity instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DEBUFF_DURATION_TICKS, 1), this.getOwner());

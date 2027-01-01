@@ -1,5 +1,6 @@
 package com.example.spd.entity.gaze;
 
+import com.example.spd.infection.SpdEvolution;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -88,17 +89,17 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     // 原版生命属性值上限为 1024。只在本实体上读取同步的未截断基础值。
     @Override
     public double getAttributeValue(Holder<Attribute> attribute) {
-        if (attribute == Attributes.MAX_HEALTH) return getAttributeBaseValue(attribute);
+        if (attribute == Attributes.MAX_HEALTH) return getAttributeBaseValue(attribute) * SpdEvolution.multiplier(this);
         return super.getAttributeValue(attribute);
     }
 
     void scaleHealth(int players) {
         if (players == 0) return;
         float max = 900 + (players - 1) * 250;
-        if (getMaxHealth() == max) return;
+        if (getAttributeBaseValue(Attributes.MAX_HEALTH) == max) return;
         float ratio = getHealth() / getMaxHealth();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
-        setHealth(max * ratio);
+        setHealth(getMaxHealth() * ratio);
     }
 
     @Override

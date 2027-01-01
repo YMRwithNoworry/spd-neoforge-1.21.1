@@ -1,6 +1,8 @@
 package com.example.spd.entity;
 
 import com.example.spd.Spd;
+import com.example.spd.infection.SpdEvolution;
+import net.minecraft.world.damagesource.DamageTypes;
 import com.example.spd.entity.ai.DreamerCombat;
 import com.example.spd.entity.ai.InfectedReinforcements;
 import com.example.spd.entity.ai.SpdPrey;
@@ -136,7 +138,8 @@ final class BranchSkills {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 e -> e != owner && e.isAlive() && !e.isSpectator())) {
             if (!hit.add(target)) continue;
-            target.hurt(level.damageSources().lightningBolt(), target instanceof Player ? 15 : 30);
+            float damage = (target instanceof Player ? 15 : 30) * (float) SpdEvolution.multiplier(owner);
+            target.hurt(level.damageSources().source(DamageTypes.LIGHTNING_BOLT, owner), damage);
             if (target.isAlive()) target.addEffect(new MobEffectInstance(Spd.PARALYSIS, 100), owner);
         }
     }

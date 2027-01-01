@@ -1,5 +1,6 @@
 package com.example.spd.entity;
 
+import com.example.spd.infection.SpdEvolution;
 import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -170,7 +171,7 @@ public final class SpiritEntity extends Mob implements GeoEntity {
             setDeltaMovement(orbit.add(0, .04 * Math.sin(tickCount * .18), 0));
             if (approachTicks == 0) playSound(SoundEvents.TRIDENT_THROW.value(), .8F, 1.3F);
         } else if (delta.lengthSqr() <= .9) {
-            if (soldier.hurt(damageSources().mobAttack(this), 20F)) {
+            if (soldier.hurt(damageSources().mobAttack(this), 20F * (float) SpdEvolution.multiplier(this))) {
                 server.sendParticles(JADE, getX(), getY(.5), getZ(), 32, .34, .45, .34, .1);
                 playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 1, .7F);
                 discard();

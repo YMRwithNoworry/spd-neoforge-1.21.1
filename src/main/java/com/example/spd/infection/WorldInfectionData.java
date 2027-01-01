@@ -20,6 +20,7 @@ public final class WorldInfectionData extends SavedData {
     private static final int MAX_SURVEYED_REGIONS = 512;
     private static final int MAX_BIOME_SAMPLES = 16;
     private static final String TAG_SCHEMA = "Schema";
+    private long evolutionPoints;
     private int stage = InfectionStage.SILENT_DEPOSIT.level();
     private final EnumSet<InfectionEvidence> evidence = EnumSet.noneOf(InfectionEvidence.class);
     private final Map<InfectionRegionKey, Integer> nodesByRegion = new HashMap<>();
@@ -36,6 +37,7 @@ public final class WorldInfectionData extends SavedData {
 
     public static WorldInfectionData load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         WorldInfectionData data = new WorldInfectionData();
+        data.evolutionPoints = Math.max(0L, tag.getLong("EvolutionPoints"));
         data.stage = Math.max(1, Math.min(6, tag.getInt("Stage")));
         ListTag evidenceTag = tag.getList("Evidence", Tag.TAG_STRING);
         for (int i = 0; i < evidenceTag.size(); i++) {
@@ -58,6 +60,13 @@ public final class WorldInfectionData extends SavedData {
     private static void loadStringSet(CompoundTag tag, String key, Set<String> target, int max) {
         ListTag values = tag.getList(key, Tag.TAG_STRING);
         for (int i = 0; i < values.size() && target.size() < max; i++) target.add(values.getString(i));
+    }
+
+    public long evolutionPoints() { return evolutionPoints; }
+
+    void addEvolutionPoints(int amount) {
+        evolutionPoints += amount;
+        setDirty();
     }
 
     public InfectionStage stage() { return InfectionStage.byLevel(stage); }
@@ -184,6 +193,7 @@ public final class WorldInfectionData extends SavedData {
     public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         tag.putInt(TAG_SCHEMA, SCHEMA);
         tag.putInt("Stage", stage);
+        tag.putLong("EvolutionPoints", evolutionPoints);
         ListTag evidenceTag = new ListTag();
         for (InfectionEvidence item : evidence) evidenceTag.add(net.minecraft.nbt.StringTag.valueOf(item.name()));
         tag.put("Evidence", evidenceTag);

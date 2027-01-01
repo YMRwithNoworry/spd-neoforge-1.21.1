@@ -1,5 +1,6 @@
 package com.example.spd.entity.gaze;
 
+import com.example.spd.infection.SpdEvolution;
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.InfectedReinforcements;
 import com.example.spd.entity.gaze.ForgingGazeEntity.Action;
@@ -458,7 +459,7 @@ final class GazeCombat {
 
     private boolean damage(ServerPlayer player, float amount) {
         return player.hurt(boss.damageSources().mobAttack(boss),
-                amount * (1 + .12F * GazeResentment.stacks(player)));
+                amount * (float) SpdEvolution.multiplier(boss) * (1 + .12F * GazeResentment.stacks(player)));
     }
 
     private void hazards(ServerLevel level, List<ServerPlayer> players) {
