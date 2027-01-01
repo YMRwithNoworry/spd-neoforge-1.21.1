@@ -5,16 +5,10 @@ import com.example.spd.client.BloodthirstSickleFx;
 import com.example.spd.entity.BloodthirstSickleEntity;
 import com.example.spd.item.BloodthirstSickleItem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Quaternionf;
@@ -61,7 +55,7 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
         return TEXTURE;
     }
 
-    private static final class SickleItemRenderer extends GeoItemRenderer<BloodthirstSickleItem> {
+    private static final class SickleItemRenderer extends WeaponItemRenderer<BloodthirstSickleItem> {
         private SickleItemRenderer() {
             super(new GeoModel<>() {
                 @Override
@@ -78,29 +72,7 @@ public final class BloodthirstSickleRenderer extends EntityRenderer<BloodthirstS
                 public ResourceLocation getAnimationResource(BloodthirstSickleItem item) {
                     return null;
                 }
-            });
-        }
-
-        @Override
-        protected void renderInGui(ItemDisplayContext perspective, PoseStack poses, MultiBufferSource buffers,
-                                   int packedLight, int packedOverlay, float partialTick) {
-            setupLightingForGuiRender();
-            var minecraft = Minecraft.getInstance();
-            var stack = getCurrentItemStack();
-            var bakedIcon = minecraft.getModelManager().getModel(ModelResourceLocation.standalone(ICON_MODEL));
-            RenderType renderType = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
-            MultiBufferSource.BufferSource renderBuffers = buffers instanceof MultiBufferSource.BufferSource source
-                    ? source
-                    : minecraft.renderBuffers().bufferSource();
-            VertexConsumer consumer = ItemRenderer.getFoilBufferDirect(
-                    renderBuffers, renderType, true, stack.hasFoil());
-            poses.pushPose();
-            minecraft.getItemRenderer().renderModelLists(
-                    bakedIcon, stack, packedLight, packedOverlay, poses, consumer);
-            renderBuffers.endBatch();
-            com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
-            com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
-            poses.popPose();
+            }, ICON_MODEL);
         }
     }
 }

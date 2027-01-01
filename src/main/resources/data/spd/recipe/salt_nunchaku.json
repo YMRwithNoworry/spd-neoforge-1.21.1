@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["S S", "SRS", "S S"],
+  "key": {
+    "S": {"item": "spd:salt_crystal"},
+    "R": {"item": "spd:red_crystal"}
+  },
+  "result": {"id": "spd:salt_nunchaku", "count": 1}
+}

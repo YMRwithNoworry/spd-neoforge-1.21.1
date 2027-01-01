@@ -5,6 +5,7 @@ import com.example.spd.client.renderer.AbyssalDrownedRenderer;
 import com.example.spd.client.renderer.AbyssalErodedSilverfishRenderer;
 import com.example.spd.client.renderer.BloodHandRenderer;
 import com.example.spd.client.renderer.BloodthirstSickleRenderer;
+import com.example.spd.client.renderer.SaltNunchakuRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
 import com.example.spd.client.renderer.CorpseFragmentRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
@@ -77,6 +78,12 @@ public final class SpdBlockEntityRenderers {
                 return BloodthirstSickleRenderer.itemRenderer();
             }
         }, Spd.BLOODTHIRST_SICKLE.get());
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return SaltNunchakuRenderer.INSTANCE;
+            }
+        }, Spd.SALT_NUNCHAKU.get());
     }
 
     private static IClientItemExtensions armorExtension(SaltCrystalArmorRenderer.Piece piece) {
@@ -98,6 +105,7 @@ public final class SpdBlockEntityRenderers {
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         event.register(ModelResourceLocation.standalone(BloodthirstSickleRenderer.ICON_MODEL));
+        event.register(ModelResourceLocation.standalone(SaltNunchakuRenderer.ICON_MODEL));
     }
 
     @SubscribeEvent

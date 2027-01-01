@@ -83,6 +83,7 @@ import com.example.spd.item.GrudgeRemainsSpearItem;
 import com.example.spd.item.PureClusterItem;
 import com.example.spd.item.BloodthirstSickleItem;
 import com.example.spd.item.SaltCrystalArmorItem;
+import com.example.spd.item.SaltNunchakuItem;
 import com.example.spd.item.SaltCrystalShield;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
@@ -473,6 +474,9 @@ public final class Spd {
                     .noOcclusion(), SALT_CRYSTAL_BLOCK));
     public static final DeferredItem<PureClusterItem> PURE_CLUSTER =
             ITEMS.registerItem("pure_cluster", properties -> new PureClusterItem(PURE_CLUSTER_BLOCK.get(), properties));
+    public static final DeferredItem<Item> RED_CRYSTAL = ITEMS.registerSimpleItem("red_crystal");
+    public static final DeferredItem<SaltNunchakuItem> SALT_NUNCHAKU =
+            ITEMS.registerItem("salt_nunchaku", SaltNunchakuItem::new);
     public static final DeferredItem<Item> SALT_CRYSTAL =
             ITEMS.registerSimpleItem("salt_crystal", new Item.Properties());
     public static final DeferredItem<LightningSaltCrystalItem> LIGHTNING_SALT_CRYSTAL =
@@ -1201,6 +1205,7 @@ public final class Spd {
                         output.accept(SALT_CRYSTAL);
                         output.accept(LIGHTNING_SALT_CRYSTAL);
                         output.accept(RUBY_CLUSTER_ITEM);
+                        output.accept(RED_CRYSTAL);
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
@@ -1245,6 +1250,7 @@ public final class Spd {
                         output.accept(GRUDGE_FORGED_SWORD);
                         output.accept(GRUDGE_REMAINS_SPEAR);
                         output.accept(BLOODTHIRST_SICKLE);
+                        output.accept(SALT_NUNCHAKU);
                         output.accept(SALT_CRYSTAL_HELMET);
                         output.accept(SALT_CRYSTAL_CHESTPLATE);
                         output.accept(SALT_CRYSTAL_LEGGINGS);
