@@ -27,6 +27,8 @@ final class GazePhotonFx implements FogProvider, LightProvider {
 
     private static final ResourceLocation WAVE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "forge_wave");
     private final WaveEffect[] waves = new WaveEffect[ForgingGazeEntity.MAX_WAVES];
+    private static final ResourceLocation SHIELD = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "arena_shield");
+    private EntityEffectExecutor shield;
     private WaveEffect charge;
     private final ForgingGazeEntity boss;
     private EntityEffectExecutor seal, timer;
@@ -45,6 +47,9 @@ final class GazePhotonFx implements FogProvider, LightProvider {
         var fx = ACTIVE.computeIfAbsent(boss, GazePhotonFx::new);
         fx.seen = true;
         fx.fog = Mth.approach(fx.fog, boss.phase() == ForgingGazeEntity.Phase.DESPAIR ? strength : 0, .025F);
+        if (boss.arenaBoss() && boss.action() != ForgingGazeEntity.Action.RISE && !valid(fx.shield)) {
+            fx.shield = fx.start(SHIELD, boss.position());
+        }
         fx.warning();
         fx.updateWaves();
     }
@@ -67,6 +72,7 @@ final class GazePhotonFx implements FogProvider, LightProvider {
 
     private void close() {
         stopWarning();
+        stop(shield);
         stop(charge);
         for (var wave : waves) stop(wave);
         DynamicLightManager.removeProvider(boss.level(), this);
@@ -151,8 +157,8 @@ final class GazePhotonFx implements FogProvider, LightProvider {
         if (!point.equals(center) || (seal != null && !valid(seal)) || (timer != null && !valid(timer))) {
             stopWarning();
             center = point;
-            seal = start(SEAL);
-            timer = start(TIMER);
+            seal = start(SEAL, center);
+            timer = start(TIMER, center);
         }
         if (valid(timer)) {
             float scale = .085F + .915F * remaining / duration;
@@ -160,13 +166,13 @@ final class GazePhotonFx implements FogProvider, LightProvider {
         }
     }
 
-    private EntityEffectExecutor start(ResourceLocation id) {
+    private EntityEffectExecutor start(ResourceLocation id, Vec3 origin) {
         var fx = FXHelper.getFX(id);
         if (fx == null) return null;
         var executor = new EntityEffectExecutor(fx, boss.level(), boss, EntityEffectExecutor.AutoRotate.NONE);
         executor.setAllowMulti(true);
         // EntityEffectExecutor uses the eye as its origin. The boss stays anchored.
-        executor.setOffset(center.subtract(boss.getEyePosition()).toVector3f());
+        executor.setOffset(origin.subtract(boss.getEyePosition()).toVector3f());
         executor.start();
         return executor;
     }

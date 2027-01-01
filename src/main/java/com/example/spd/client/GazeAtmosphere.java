@@ -1,6 +1,7 @@
 package com.example.spd.client;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.gaze.ArenaShield;
 import com.example.spd.entity.gaze.ForgingGazeEntity;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,7 @@ public final class GazeAtmosphere {
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (world != mc.level) {
+            ArenaCamera.restore(mc);
             GazePhotonFx.clear();
             world = mc.level;
             despair = shock = 0;
@@ -36,15 +38,22 @@ public final class GazeAtmosphere {
             failed = false;
         }
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
+        ForgingGazeEntity intro = null;
         float darkness = 0;
         shock = 0;
-        for (var boss : mc.level.getEntitiesOfClass(ForgingGazeEntity.class, mc.player.getBoundingBox().inflate(64))) {
+        for (var boss : mc.level.getEntitiesOfClass(ForgingGazeEntity.class, mc.player.getBoundingBox().inflate(144))) {
             if (!boss.isAlive()) continue;
             float strength = Mth.clamp((64 - boss.distanceTo(mc.player)) / 16, 0, 1);
+            if (strength == 0 && !boss.arenaBoss()) continue;
+            if (boss.arenaBoss() && boss.action() == ForgingGazeEntity.Action.RISE
+                    && ArenaShield.containsPlayer(boss, mc.player)) {
+                intro = boss;
+            }
             GazePhotonFx.update(boss, strength);
             if (boss.phase() == ForgingGazeEntity.Phase.DESPAIR) darkness = Math.max(darkness, strength);
             shock = Math.max(shock, strength * (1 - (boss.tickCount - boss.lastShock) / 12F));
         }
+        ArenaCamera.update(mc, intro);
         GazePhotonFx.finishTick();
         despair = Mth.approach(despair, darkness, .025F);
     }

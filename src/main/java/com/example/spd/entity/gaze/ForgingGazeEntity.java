@@ -36,6 +36,9 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         Action(int ticks) { windup = ticks; }
     }
     private static final Action[] ACTIONS = Action.values();
+    private static final EntityDataAccessor<Boolean> ARENA =
+            SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.BOOLEAN);
+    private final ArenaShield shield = new ArenaShield();
     private static final EntityDataAccessor<Integer> ACTION = integer();
     private static final EntityDataAccessor<Integer> FLAGS = integer();
     private static final EntityDataAccessor<org.joml.Vector3f> AIM =
@@ -101,6 +104,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(ARENA, false);
         builder.define(WAVE_START, 0L).define(WAVE_COUNT, 0);
         builder.define(ACTION, 0).define(FLAGS, 0).define(START, 0L).define(ANGLE, 0F);
         builder.define(AIM, new org.joml.Vector3f()).define(SECOND, new org.joml.Vector3f());
@@ -138,7 +142,10 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
         else super.handleEntityEvent(event);
     }
 
+    public boolean arenaBoss() { return entityData.get(ARENA); }
+
     public void emerge() {
+        entityData.set(ARENA, true);
         begin(Action.RISE);
         updateParts();
     }
@@ -255,7 +262,12 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
             if (overload > 0) overload--;
             for (int i = 0; i < disabled.length; i++) if (disabled[i] > 0) disabled[i]--;
             syncFlags();
+            boolean rising = action() == Action.RISE;
             combat.tick(server);
+            if (arenaBoss() && action() != Action.RISE) {
+                if (rising) ArenaShield.gather(server, this);
+                shield.tick(server, this, rising);
+            }
         }
         updateParts();
     }
@@ -334,6 +346,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("ArenaBoss", arenaBoss());
         for (int i = 0; i < crystals.length; i++) tag.putFloat("Garnet" + i, crystals[i]);
         for (int i = 0; i < disabled.length; i++) tag.putFloat("Strain" + i, strain[i]);
         tag.putIntArray("DisabledArms", disabled);
@@ -347,6 +360,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(ARENA, tag.getBoolean("ArenaBoss") || tag.contains("RiseLeft"));
         for (int i = 0; i < crystals.length; i++) {
             if (tag.contains("Garnet" + i)) crystals[i] = tag.getFloat("Garnet" + i);
         }
