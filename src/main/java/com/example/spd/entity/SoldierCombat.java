@@ -24,7 +24,7 @@ public final class SoldierCombat {
 
     private static boolean guarding(Mob mob, LivingEntity target) {
         return target instanceof SoldierEntity soldier && soldier.isShieldBearer() && soldier.isAlive()
-                && soldier.getTarget() == mob && mob.distanceToSqr(soldier) <= 100 && soldier.hasLineOfSight(mob);
+                && soldier.getTarget() == mob && soldier.inRange(mob, 10) && soldier.hasLineOfSight(mob);
     }
 
     static void challenge(SoldierEntity guard, LivingEntity enemy) {
@@ -49,7 +49,7 @@ public final class SoldierCombat {
     public static void updateSlow(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
         if (mob.getTarget() instanceof SoldierEntity soldier && soldier.isShieldBearer()
-                && soldier.isAlive() && mob.distanceToSqr(soldier) <= 32 * 32) {
+                && soldier.isAlive() && soldier.inRange(mob, 32)) {
             if (!mob.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
                     && mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, -1, 0), soldier)) {
                 mob.addTag(SLOWED);
@@ -74,14 +74,14 @@ public final class SoldierCombat {
         // 原版箭伤随飞行速度变化，这里只固定减免前的伤害。
         if (SoldierEntity.isBolt(event.getSource().getDirectEntity())) {
             if (event.getEntity() instanceof SoldierEntity) event.setCanceled(true);
-            else event.setAmount(5F);
+            else event.setAmount(event.getSource().getDirectEntity() instanceof SoldierBolt bolt ? bolt.damage() : 5F);
             return;
         }
         if (event.getEntity() instanceof SoldierEntity soldier && soldier.isShieldBearer()
                 && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && !soldier.level().getEntitiesOfClass(Mob.class, soldier.getBoundingBox().inflate(32),
+                && !soldier.level().getEntitiesOfClass(Mob.class, soldier.getBoundingBox().inflate(32 * soldier.combatScale()),
                         m -> m.isAlive() && m.getTarget() == soldier).isEmpty()) {
-            event.setAmount(event.getAmount() * .6F);
+            event.setAmount(event.getAmount() * (float) (1 - .4 * soldier.combatScale()));
         }
     }
 }

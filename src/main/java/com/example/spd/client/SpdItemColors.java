@@ -16,6 +16,7 @@ public final class SpdItemColors {
 
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? 0xFF181922 : 0xFFE6B253, Spd.PATROL_SPAWN_EGG.get());
         event.register(UNDYED, Spd.MOLD_ZOMBIE_SPAWN_EGG.get());
         event.register(UNDYED, Spd.ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG.get());
         event.register(UNDYED, Spd.ABYSSAL_DROWNED_SPAWN_EGG.get());

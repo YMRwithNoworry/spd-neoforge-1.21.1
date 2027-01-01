@@ -112,6 +112,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
         event.registerEntityRenderer(Spd.SOLDIER.get(), SoldierRenderer::new);
+        event.registerEntityRenderer(Spd.SOLDIER_BOLT.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
         event.registerEntityRenderer(Spd.FORGING_GAZE.get(), ForgingGazeRenderer::new);
         event.registerEntityRenderer(Spd.FORGE_SPAWN.get(), ForgeSpawnRenderer::new);
         event.registerEntityRenderer(

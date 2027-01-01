@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -31,6 +32,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class SoldierPatrols extends SavedData {
+    private enum Formation { WILD, ARENA, EGG, COMPACT }
+
     private static final ResourceLocation ARENA = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "ruined_arena");
     private final Set<Long> visited = new HashSet<>();
 
@@ -129,29 +132,52 @@ public final class SoldierPatrols extends SavedData {
             int range = 40 + level.random.nextInt(25);
             BlockPos anchor = pos.offset((int) (Math.cos(angle) * range), 0, (int) (Math.sin(angle) * range));
             Vec3 dir = Vec3.directionFromRotation(0, level.random.nextInt(4) * 90F);
-            List<SoldierEntity> patrol = prepare(level, anchor, dir, true);
-            if (patrol.size() == 8) {
-                patrol.forEach(level::addFreshEntity);
-                return;
-            }
+            List<SoldierEntity> patrol = prepare(level, anchor, dir, Formation.WILD);
+            if (addTeam(level, patrol)) return;
         }
     }
 
+    public static boolean spawnFromEgg(ServerLevel level, BlockPos anchor, Direction facing) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
+        for (var formation : List.of(Formation.EGG, Formation.COMPACT)) {
+            for (int turn = 0; turn < 4; turn++) {
+                var team = prepare(level, anchor, Vec3.atLowerCornerOf(facing.getNormal()), formation);
+                if (!team.isEmpty()) {
+                    team.forEach(SoldierEntity::setPersistenceRequired);
+                    return addTeam(level, team);
+                }
+                facing = facing.getClockWise();
+            }
+        }
+        return false;
+    }
+
+    private static boolean addTeam(ServerLevel level, List<SoldierEntity> team) {
+        if (team.isEmpty()) return false;
+        for (int i = 0; i < team.size(); i++) {
+            if (!level.addFreshEntity(team.get(i))) {
+                team.subList(0, i).forEach(SoldierEntity::discard);
+                return false;
+            }
+        }
+        return true;
+    }
+
     // 先确认完整队形的每一个落脚点，防止在悬崖两侧或水里刷出半支队伍。
-    private static List<SoldierEntity> prepare(ServerLevel level, BlockPos anchor, Vec3 dir, boolean wild) {
+    private static List<SoldierEntity> prepare(ServerLevel level, BlockPos anchor, Vec3 dir, Formation formation) {
         List<SoldierEntity> team = new ArrayList<>(8);
         for (int i = 0; i < 8; i++) {
-            Vec3 offset = SoldierEntity.offset(i, dir);
+            Vec3 offset = SoldierEntity.offset(i, dir, formation == Formation.COMPACT);
             BlockPos feet = anchor.offset((int) Math.round(offset.x), 0, (int) Math.round(offset.z));
-            if (wild) {
-                if (!level.hasChunkAt(feet)) return List.of();
+            if (!level.hasChunkAt(feet)) return List.of();
+            if (formation == Formation.WILD) {
                 feet = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet);
                 if (!level.getBlockState(feet.below()).is(Spd.CYST.get())
                         || !level.getBiome(feet).is(SpdBiomes.CYST_HIGHLANDS)
                         || level.hasNearbyAlivePlayer(feet.getX(), feet.getY(), feet.getZ(), 28)
                         || (i > 0 && Math.abs(feet.getY() - team.getFirst().getY()) > 3)) return List.of();
             }
-            if (!level.getBlockState(feet.below()).isSolidRender(level, feet.below())
+            if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
                     || !level.getFluidState(feet).isEmpty()) return List.of();
             SoldierEntity soldier = Spd.SOLDIER.get().create(level);
             if (soldier == null) return List.of();
@@ -159,17 +185,17 @@ public final class SoldierPatrols extends SavedData {
             soldier.moveTo(feet.getX() + .5, feet.getY(), feet.getZ() + .5, yaw, 0);
             soldier.setYBodyRot(yaw);
             soldier.setYHeadRot(yaw);
+            soldier.joinPatrol(i == 0 ? soldier : team.getFirst(), i, dir);
             if (!level.noCollision(soldier.getBoundingBox())) return List.of();
             team.add(soldier);
-            soldier.joinPatrol(team.getFirst(), i, dir);
         }
         return team;
     }
 
     private void encounter(ServerLevel level, BlockPos center) {
         if (visited.contains(center.asLong())) return;
-        List<SoldierEntity> west = prepare(level, center.offset(-29, 0, 4), new Vec3(0, 0, 1), false);
-        List<SoldierEntity> east = prepare(level, center.offset(29, 0, -4), new Vec3(0, 0, -1), false);
+        List<SoldierEntity> west = prepare(level, center.offset(-29, 0, 4), new Vec3(0, 0, 1), Formation.ARENA);
+        List<SoldierEntity> east = prepare(level, center.offset(29, 0, -4), new Vec3(0, 0, -1), Formation.ARENA);
         if (west.isEmpty() || east.isEmpty()) return;
         List<SoldierEntity> added = new ArrayList<>(16);
         for (var team : List.of(west, east)) {

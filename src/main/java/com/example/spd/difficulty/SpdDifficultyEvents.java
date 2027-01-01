@@ -72,7 +72,7 @@ public final class SpdDifficultyEvents {
     /** Reapplies the current modifiers and preserves existing health on loaded entities. */
     public static void applyScaling(Mob mob, boolean freshSpawn) {
         if (mob instanceof ForgingGazeEntity || mob instanceof ForgeSpawnEntity) return;
-        if (mob instanceof SoldierEntity) return; // 固定 40 生命，另有 20 点吸收盾。
+        if (mob instanceof SoldierEntity) return; // 士兵属性由巡逻队编制决定。
         removeLegacyEvolutionModifiers(mob);
         if (mob instanceof NewbornEntity newborn && newborn.isCompanion()) {
             newborn.enforceCompanionAttributes();

@@ -1,18 +1,24 @@
 package com.example.spd.entity;
 
 import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -21,8 +27,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -44,8 +48,17 @@ public final class SoldierEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AIM_TARGET =
             SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    private static final ResourceLocation COMMAND = ResourceLocation.fromNamespaceAndPath("spd", "patrol_command");
+    private static final ResourceLocation LEADER_SIZE = ResourceLocation.fromNamespaceAndPath("spd", "captain_size");
+    private static final AttributeModifier CAPTAIN = bonus(.5);
+    private static final AttributeModifier SUPPORT = bonus(.3);
+    private static final List<Holder<Attribute>> STATS =
+            List.of(Attributes.MAX_HEALTH, Attributes.MAX_ABSORPTION, Attributes.MOVEMENT_SPEED,
+                    Attributes.ATTACK_DAMAGE, Attributes.FOLLOW_RANGE);
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID captain;
+    private UUID actingLeader;
     private int slot;
     private Vec3 forward = new Vec3(0, 0, 1);
     private int nextMarch;
@@ -90,6 +103,60 @@ public final class SoldierEntity extends Monster implements GeoEntity {
         slot = index;
         forward = heading;
         nextMarch = 30;
+        applyCommand(index == 0 ? CAPTAIN : SUPPORT);
+    }
+
+    private static AttributeModifier bonus(double value) {
+        return new AttributeModifier(COMMAND, value, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    }
+
+    private boolean isCaptain() {
+        return slot == 0 && getUUID().equals(captain);
+    }
+
+    double combatScale() {
+        var modifier = getAttribute(Attributes.ATTACK_DAMAGE).getModifier(COMMAND);
+        return modifier == null ? 1 : 1 + modifier.amount();
+    }
+
+    boolean inRange(LivingEntity target, double blocks) {
+        double range = blocks * combatScale();
+        return distanceToSqr(target) <= range * range;
+    }
+
+    private void applyCommand(AttributeModifier bonus) {
+        if (bonus == CAPTAIN && !getAttribute(Attributes.SCALE).hasModifier(LEADER_SIZE)) {
+            getAttribute(Attributes.SCALE).addPermanentModifier(new AttributeModifier(LEADER_SIZE, .2,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            refreshDimensions();
+        }
+        var previous = getAttribute(Attributes.MAX_HEALTH).getModifier(COMMAND);
+        if (Objects.equals(previous, bonus)) return;
+        // Preserve damage across captain unloads, deaths and reloads, including depleted absorption.
+        float health = getHealth() / getMaxHealth();
+        float absorption = getMaxAbsorption() > 0 ? getAbsorptionAmount() / getMaxAbsorption() : 0;
+        for (var stat : STATS) {
+            var attribute = getAttribute(stat);
+            attribute.removeModifier(COMMAND);
+            if (bonus != null) attribute.addPermanentModifier(bonus);
+        }
+        setHealth(health * getMaxHealth());
+        setAbsorptionAmount(absorption * getMaxAbsorption());
+    }
+
+    @Override
+    public void tick() {
+        if (captain != null && isAlive() && level() instanceof ServerLevel server) {
+            if (isCaptain()) applyCommand(CAPTAIN);
+            else {
+                // A surviving soldier can lead the march, but cannot replace the original captain's aura.
+                boolean commanded = server.getEntity(captain) instanceof SoldierEntity leader
+                        && leader.isAlive() && leader.isCaptain();
+                if (commanded) actingLeader = null;
+                applyCommand(commanded ? SUPPORT : null);
+            }
+        }
+        super.tick();
     }
 
     public Entity aimTarget() {
@@ -101,11 +168,13 @@ public final class SoldierEntity extends Monster implements GeoEntity {
         return slot == 1 || slot == 2;
     }
 
-    static Vec3 offset(int slot, Vec3 forward) {
+    static Vec3 offset(int slot, Vec3 forward, boolean compact) {
         if (slot == 0) return Vec3.ZERO;
         int row = (slot + 1) / 2;
+        // Start in a 3x3 square when the egg cannot fit a full marching formation.
+        int depth = compact ? (slot == 7 ? -1 : 2 - row) : -2 * row;
         double side = slot == 7 ? 0 : slot % 2 == 1 ? -1 : 1;
-        return forward.scale(-2 * row).add(forward.z * side, 0, -forward.x * side);
+        return forward.scale(depth).add(forward.z * side, 0, -forward.x * side);
     }
 
     @Override
@@ -116,21 +185,24 @@ public final class SoldierEntity extends Monster implements GeoEntity {
     private boolean enemy(LivingEntity other) {
         return (other instanceof Mob || other instanceof Player) && other.isAlive()
                 && !other.isSpectator() && !(other instanceof Player p && p.isCreative())
-                && distanceToSqr(other) <= 32 * 32 && canAttack(other);
+                && distanceTo(other) <= getAttributeValue(Attributes.FOLLOW_RANGE) && canAttack(other);
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         LivingEntity target = getTarget();
-        if (target != null && (!enemy(target) || (!hasLineOfSight(target) && ++lostSight > 40))) {
+        if (target != null) lostSight = hasLineOfSight(target) ? 0 : lostSight + 1;
+        if (target != null && (!enemy(target) || lostSight > 40)) {
+            lostSight = 0;
             setTarget(null);
             target = null;
             release = 0;
             getNavigation().stop();
         }
         if (target == null && (tickCount == 1 || (tickCount + getId()) % 8 == 0)) {
-            target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(32),
+            double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+            target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range),
                     e -> enemy(e) && hasLineOfSight(e)).stream()
                     .min(Comparator.comparingDouble(e -> distanceToSqr(e)
                             + (isShieldBearer() && e instanceof Mob m && m.getTarget() instanceof SoldierEntity s
@@ -141,7 +213,7 @@ public final class SoldierEntity extends Monster implements GeoEntity {
         }
         setAggressive(target != null);
         entityData.set(AIM_TARGET, target == null ? 0 : target.getId());
-        entityData.set(RAISED, isShieldBearer() && target != null && distanceToSqr(target) <= 100);
+        entityData.set(RAISED, isShieldBearer() && target != null && inRange(target, 10));
         if (target == null) {
             if (!isShieldBearer()) {
                 if (tickCount < nextDodge) return;
@@ -156,14 +228,13 @@ public final class SoldierEntity extends Monster implements GeoEntity {
             march((ServerLevel) level());
             return;
         }
-        if (hasLineOfSight(target)) lostSight = 0;
         getLookControl().setLookAt(target, 45, 40);
         lookAt(target, 45, 40);
         if (isShieldBearer()) {
             SoldierCombat.challenge(this, target);
             if (isWithinMeleeAttackRange(target) && lostSight == 0) {
                 getNavigation().stop();
-                if (tickCount % 20 == 0) doHurtTarget(target);
+                if (tickCount % Math.round(20 / combatScale()) == 0) doHurtTarget(target);
             } else if (tickCount % 5 == 0 || getNavigation().isDone()) {
                 getNavigation().moveTo(target, 1.12);
             }
@@ -174,7 +245,8 @@ public final class SoldierEntity extends Monster implements GeoEntity {
 
     private void march(ServerLevel level) {
         if (tickCount % 5 != 0) return;
-        if (captain == null || captain.equals(getUUID())) {
+        UUID marchLeader = actingLeader != null ? actingLeader : captain;
+        if (marchLeader == null || marchLeader.equals(getUUID())) {
             if (tickCount < nextMarch || !getNavigation().isDone()) return;
             nextMarch = tickCount + 35;
             // 连走一段再转弯，避免每到一个路点整支队伍就掉头换位。
@@ -201,19 +273,19 @@ public final class SoldierEntity extends Monster implements GeoEntity {
             } else straightLegs = 3;
             return;
         }
-        if (!(level.getEntity(captain) instanceof SoldierEntity leader) || !leader.isAlive()) {
+        if (!(level.getEntity(marchLeader) instanceof SoldierEntity leader) || !leader.isAlive()) {
             // 短暂卸载不拆队，长期失联后由同队最低序号的幸存者带队。
             if (++missingCaptain >= 20) {
                 var members = level.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(48),
                         s -> s.isAlive() && captain.equals(s.captain));
                 var successor = members.stream().min(Comparator.comparingInt(s -> s.slot)).orElse(this);
-                for (var member : members) member.captain = successor.getUUID();
+                for (var member : members) member.actingLeader = successor.getUUID();
                 missingCaptain = 0;
             }
             return;
         }
         missingCaptain = 0;
-        Vec3 point = leader.position().add(offset(slot, leader.forward));
+        Vec3 point = leader.position().add(offset(slot, leader.forward, false));
         if (!leader.getNavigation().isDone()) point = point.add(leader.forward.scale(.85));
         double error = distanceToSqr(point);
         if (error > .64) {
@@ -230,11 +302,11 @@ public final class SoldierEntity extends Monster implements GeoEntity {
             Vec3 threat = incoming();
             if (threat == null && distance < 36) threat = target.position().subtract(position());
             if (threat != null && evade(threat)) nextDodge = tickCount + 13;
-            else if (lostSight > 0 || distance > 22 * 22) {
+            else if (lostSight > 0 || !inRange(target, 22)) {
                 if (tickCount % 9 == 0) getNavigation().moveTo(target, 1.05);
             } else getNavigation().stop();
         }
-        if (lostSight > 0 || distance > 26 * 26) {
+        if (lostSight > 0 || !inRange(target, 26)) {
             release = 0;
             return;
         }
@@ -243,22 +315,15 @@ public final class SoldierEntity extends Monster implements GeoEntity {
             release = tickCount + 9;
         }
         if (release != 0 && tickCount >= release) {
-            Arrow arrow = new Arrow(level(), this, new ItemStack(Items.ARROW), null);
-            arrow.addTag(BOLT);
-            arrow.pickup = Arrow.Pickup.DISALLOWED;
-            Vec3 aim = target.getBoundingBox().getCenter().subtract(arrow.position());
-            double flight = aim.length() / 2.5;
-            aim = aim.add(target.getDeltaMovement().multiply(flight, 0, flight)).add(0, .025 * flight * flight, 0);
-            arrow.shoot(aim.x, aim.y, aim.z, 2.5F, .6F);
-            level().addFreshEntity(arrow);
+            level().addFreshEntity(new SoldierBolt(this, target));
             playSound(SoundEvents.CROSSBOW_SHOOT, 1, .95F + random.nextFloat() * .1F);
             release = 0;
-            nextShot = tickCount + 20 + random.nextInt(41) - 9;
+            nextShot = tickCount + (int) Math.round((20 + random.nextInt(41)) / combatScale()) - 9;
         }
     }
 
     public static boolean isBolt(Entity entity) {
-        return entity instanceof Arrow && entity.getTags().contains(BOLT);
+        return entity instanceof SoldierBolt || entity instanceof Arrow && entity.getTags().contains(BOLT);
     }
 
     // 预测未来六刻内弹道与身体中心的最近距离，忽略已飞过或落地的箭。

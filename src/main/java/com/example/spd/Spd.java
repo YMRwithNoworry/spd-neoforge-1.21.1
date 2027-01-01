@@ -62,6 +62,8 @@ import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.SoldierEntity;
+import com.example.spd.entity.SoldierBolt;
+import com.example.spd.item.PatrolSpawnEggItem;
 import com.example.spd.entity.gaze.ForgingGazeEntity;
 import com.example.spd.entity.gaze.ForgeSpawnEntity;
 import com.example.spd.entity.gaze.GazeResentment;
@@ -775,6 +777,11 @@ public final class Spd {
     public static final DeferredHolder<EntityType<?>, EntityType<SoldierEntity>> SOLDIER = ENTITY_TYPES.register(
             "soldier", () -> EntityType.Builder.of(SoldierEntity::new, MobCategory.MONSTER)
                     .sized(.72F, 2F).eyeHeight(1.72F).clientTrackingRange(10).updateInterval(2).build("soldier"));
+    public static final DeferredHolder<EntityType<?>, EntityType<SoldierBolt>> SOLDIER_BOLT = ENTITY_TYPES.register(
+            "soldier_bolt", () -> EntityType.Builder.<SoldierBolt>of(SoldierBolt::new, MobCategory.MISC)
+                    .sized(.5F, .5F).clientTrackingRange(8).updateInterval(1).build("soldier_bolt"));
+    public static final DeferredItem<PatrolSpawnEggItem> PATROL_SPAWN_EGG = ITEMS.register(
+            "patrol_spawn_egg", () -> new PatrolSpawnEggItem(new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> SOLDIER_SPAWN_EGG = ITEMS.register(
             "soldier_spawn_egg",
             () -> new DeferredSpawnEggItem(SOLDIER, 0x181922, 0xAC242C, new Item.Properties()));
@@ -1226,6 +1233,7 @@ public final class Spd {
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
                         output.accept(SPIRIT_SPAWN_EGG);
                         output.accept(SOLDIER_SPAWN_EGG);
+                        output.accept(PATROL_SPAWN_EGG);
                         output.accept(FORGING_GAZE_SPAWN_EGG);
                         output.accept(FORGE_SPAWN_EGG);
                         output.accept(GRUDGE_REMAINS_CRAWLER_SPAWN_EGG);
@@ -1291,6 +1299,7 @@ public final class Spd {
      */
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            PatrolSpawnEggItem.registerDispenser();
             Regions.register(new SpdOverworldRegion());
             Regions.register(new SaltCrystalRegion());
             SurfaceRuleManager.addSurfaceRules(
