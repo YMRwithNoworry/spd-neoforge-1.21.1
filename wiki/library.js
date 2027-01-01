@@ -14,7 +14,8 @@ const vanilla = {
   iron_ingot:'铁锭',spider_eye:'蜘蛛眼',wind_charge:'风弹',stick:'木棍',redstone:'红石粉',
   amethyst_shard:'紫水晶碎片',ghast_tear:'恶魂之泪',copper_ingot:'铜锭',fermented_spider_eye:'发酵蛛眼',
   echo_shard:'回响碎片',glass:'玻璃',wither_rose:'凋灵玫瑰',ender_pearl:'末影珍珠',potion:'任意药水',
-  iron_block:'铁块',blaze_powder:'烈焰粉',blue_ice:'蓝冰',mob_drops:'怪物掉落物',stone_substitutes:'替代石材'
+  iron_block:'铁块',blaze_powder:'烈焰粉',blue_ice:'蓝冰',mob_drops:'怪物掉落物',stone_substitutes:'石头或感染石材',
+  coal:'煤炭',raw_iron:'粗铁',raw_gold:'粗金',raw_copper:'粗铜',gold_ingot:'金锭',random:'随机副产物'
 };
 const cardsByGrade = ['laboratory_keycard','laboratory_keycard_c','laboratory_keycard_b','laboratory_keycard_a'];
 const ores = {diamond:'钻石 ×1',emerald:'绿宝石 ×1',iron:'粗铁 ×1',gold:'粗金 ×1',redstone:'红石粉 ×4–5',lapis:'青金石 ×4–9'};
@@ -128,19 +129,6 @@ function library(isMob,filter) {
   }).join('');
   return `<div class="wrap page"><a class="back" href="#home">← 首页</a><h1>${title}</h1><div class="tabs">${tabs}</div>${content}</div>`;
 }
-function recipe([kind,rows,count]) {
-  const amounts = new Map();
-  for (const id of rows.flat()) if (id) amounts.set(id,(amounts.get(id)||0)+1);
-  const ingredient = id => items[id] ? items[id].name : vanilla[id.replace('minecraft:','')];
-  const parts = [...amounts].map(([id,n])=>items[id]?chip(id,' ×'+n):`<span>${ingredient(id)} ×${n}</span>`);
-  const diagram = kind==='工作台' ? `<div class="pattern" style="--columns:${rows[0].length}">${rows.flat().map(id=>{
-    if (!id) return '<span></span>';
-    if (items[id]) return `<a aria-label="${ingredient(id)}" title="${ingredient(id)}" href="#item/${id}">${sprite(id)}</a>`;
-    return `<span>${ingredient(id)}</span>`;
-  }).join('')}</div>` : '';
-  const device = kind==='黯蚀反应釜' ? '<a class="term" href="#item/dark_erosion_reaction_vessel">黯蚀反应釜</a> · 煤炭 · 10 秒' : kind;
-  return `<div class="formula">${diagram}<div><strong>${device}　产出 ×${count}</strong><div class="chips">${parts.join('')}</div></div></div>`;
-}
 function itemPage(id) {
   const item = items[id];
   const drops = creatureIds.flatMap(k=>(creatures[k].drops||[]).filter(row=>row[0]===id).map(([,n,rate])=>chip(k,` · ${rate} ×${n}`)));
@@ -161,7 +149,7 @@ function itemPage(id) {
   <div class="identity">${sprite(id)}<div><h1>${item.name}</h1><code>spd:${id}</code></div></div>
   <p>${annotate(describe(id),id)}</p>
   ${drops.length?'<h2>生物掉落</h2><div class="chips">'+drops.join('')+'</div>':''}
-  ${item.recipes?'<h2>制作方式</h2>'+item.recipes.map(recipe).join(''):''}
+  ${itemRecipes(id)}
   ${related('可用于制作',item.uses)}${related('相关图鉴',[...more])}
   <h2>相关攻略</h2>${links([guide])}</div>`;
 }

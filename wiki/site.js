@@ -49,7 +49,7 @@ function article(id, g) {
   const toc = g.sections.map(([title],i) => `<a href="#${id}/${i}">${title}</a>`).join('');
   return `<div class="wrap page"><a class="back" href="#home">← 首页</a>
     <div class="article"><article><h1><img src="img/${g.icon}.png" alt="">${g.title}</h1>
-    <p class="intro">${g.intro}</p>${g.sections.map(section).join('')}</article>
+    <p class="intro">${g.intro}</p>${id==='craft'?'<a class="term" href="#craft">查看全部配方图 →</a>':''}${g.sections.map(section).join('')}</article>
     <aside><strong>本页目录</strong>${toc}</aside></div>${related('相关图鉴',groupsByGuide[id])}<h2>继续阅读</h2>${links(g.next)}</div>`;
 }
 function render() {
@@ -68,6 +68,9 @@ function render() {
     main.innerHTML = creaturePage(index);
   } else if (inItems || inMobs) {
     main.innerHTML = library(inMobs,index);
+  } else if (id === 'craft' && !/^\d+$/.test(index)) {
+    main.innerHTML = recipeBook(index);
+    main.querySelector('#recipe-search').addEventListener('input',filterRecipes);
   } else if (g) {
     main.innerHTML = article(id, g);
   } else if (group || id === 'index') {

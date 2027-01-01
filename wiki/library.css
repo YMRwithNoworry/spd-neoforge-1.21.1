@@ -10,10 +10,10 @@ nav { gap: clamp(13px,1.9vw,30px); margin-left: 12px }
   image-rendering: pixelated;
   flex: none;
 }
-.portals,.portraits,.chips,.specimen,dl,.pattern { display: grid; gap: 14px }
+.portals,.portraits,.chips,.specimen,dl { display: grid; gap: 14px }
 .portals { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 16px 0 28px }
-.portals a,.chip,.formula,.identity,.tabs { display: flex; align-items: center; gap: 14px }
-.portals a,.chip,.portraits a,.formula,.tabs a {
+.portals a,.chip,.identity,.tabs { display: flex; align-items: center; gap: 14px }
+.portals a,.chip,.portraits a,.tabs a {
   border: 1px solid #343347;
   background: #171823;
   border-radius: 12px;
@@ -60,13 +60,56 @@ dl div { display: flex; justify-content: space-between; padding: 12px 0; border-
 dt { color: var(--dim) }
 dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600 }
 dl div:first-child dd { color: #ff879e }
-.formula { padding: 18px; margin-bottom: 10px; gap: 28px; flex-wrap: wrap }
-.formula .chips { display: flex; align-items: center; flex-wrap: wrap; margin-top: 13px }
-.formula .chip,.formula .chips>span { font-size: 14px; padding: 5px 10px; gap: 6px }
-.formula .sprite { width: 35px }
-.pattern { grid-template-columns: repeat(var(--columns),56px); gap: 3px }
-.pattern>* { display: grid; place-items: center; height: 56px; background: #10111b; border-radius: 5px; font-size: 13px; text-align: center }
-.pattern a:hover { outline: 1px solid var(--accent) }
+.recipe-search {
+  display: flex; align-items: center; padding: 4px 14px; margin-bottom: 18px;
+  border: 1px solid var(--line); background: #171823; border-radius: 8px;
+}
+.odds { margin: -12px 0 22px; color: #d6cfef }
+.recipe-search span,.device,.hint { color: var(--dim); font-size: 14px }
+.recipe-grid {
+  display: grid; gap: 16px; margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,326px),1fr));
+}
+.formula {
+  background: #171823; border: 1px solid var(--line); border-radius: 12px;
+  font-size: 14px; padding: 16px; container-type: inline-size;
+}
+.formula strong { font-size: 18px }
+.formula a:not(.slot) { color: #cbbcff }
+.formula strong a:not(.slot) { color: inherit }
+.formula a:not(.slot):hover { text-decoration: underline }
+.hint { margin-top: 6px }
+.bench {
+  --cell: min(15cqw,45px);
+  display: flex; align-items: center; justify-content: center; gap: 5%;
+  height: calc(3.6 * var(--cell) + 18px); margin: 14px 0;
+  background: #c6c6c6; border: 3px solid #111; border-radius: 6px;
+  box-shadow: inset 3px 3px white,inset -3px -3px #555;
+  image-rendering: pixelated;
+}
+.pattern,.storage,.feed,.slot { display: grid; place-items: center }
+.pattern { grid-template-columns: repeat(3,1fr) }
+.slot {
+  position: relative; width: var(--cell); aspect-ratio: 1; background: #8b8b8b;
+  box-shadow: inset 2px 2px #373737,inset -2px -2px white;
+  color: #fff; font: bold 22px monospace; text-shadow: 2px 2px #383838;
+}
+a.slot:hover,a.slot:focus-visible { background: #bcbcbc; outline: 2px solid #fff; z-index: 1 }
+.slot i { width: 87%; aspect-ratio: 1 }
+.slot i:not(.sprite) { background: url(img/ingredients.png) no-repeat; background-size: 2400% 100% }
+.slot b { position: absolute; bottom: 0; right: 2px; font-size: calc(.46 * var(--cell)) }
+.bench>.slot { width: calc(1.35 * var(--cell)) }
+.bench>.slot i { width: 66% }
+.flow { width: calc(1.28 * var(--cell)) }
+.flame { width: calc(.8 * var(--cell)); margin: 3px 0 }
+.vessel { --cell: min(12cqw,37px); height: calc(4 * var(--cell) + 30px); gap: 3% }
+.vessel .feed { gap: 10px; align-self: flex-start; margin-top: 12px }
+.storage { grid-template-columns: repeat(4,1fr); gap: 2px }
+.meter {
+  width: 23%; height: 14px; border: 2px solid #434343;
+  background: linear-gradient(to right,#8fc952 68%,#777 68%);
+  box-shadow: 1px 1px white,inset 0 2px #ffffff55;
+}
 @media(max-width:1150px) {
   #search { width: auto }
   .portals i { width: 42px }
@@ -105,7 +148,6 @@ dl div:first-child dd { color: #ff879e }
   .entry h1 { font-size: 23px }
   .entry p { font-size: 16px }
   .tabs a { font-size: 13px; padding: 6px 9px }
-  .formula { padding: 12px; gap: 15px }
   dl { column-gap: 12px }
   dl div { font-size: 13px }
 }
