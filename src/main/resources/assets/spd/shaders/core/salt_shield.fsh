@@ -4,6 +4,7 @@ uniform mat4 ProjMat;
 uniform float GameTime;
 in vec3 ray;
 in vec3 center;
+flat in vec3 eyeOffset;
 in vec2 screen;
 out vec4 fragColor;
 
@@ -17,7 +18,7 @@ void main() {
     float entry = along - sqrt(disc);
     float hit = entry > .05 ? entry : along + sqrt(disc);
     if (hit < .05) discard;
-    vec4 clip = ProjMat * ModelViewMat * vec4(dir * hit, 1.);
+    vec4 clip = ProjMat * ModelViewMat * vec4(eyeOffset + dir * hit, 1.);
     gl_FragDepth = .5 + .5 * clip.z / clip.w;
 
     vec3 n = (dir * hit - center) / radius;

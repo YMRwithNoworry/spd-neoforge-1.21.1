@@ -1,8 +1,9 @@
 package com.example.spd.entity;
 
-import com.example.spd.entity.ai.SpdPrey;
+import com.example.spd.Spd;
 import com.example.spd.worldgen.SpdBiomes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -74,16 +76,13 @@ public final class SaltSkeletonEntity extends Monster implements GeoEntity {
             }
         });
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, this::isOutsider));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true, SaltSkeletonEntity::isEnemyMob));
     }
 
-    private boolean isOutsider(LivingEntity other) {
-        if (!SpdPrey.isSpdEntity(other) || other instanceof SaltSkeletonEntity) return false;
-        var spawns = level().registryAccess().holderOrThrow(SpdBiomes.SALT_CRYSTAL_LAND).value().getMobSettings();
-        for (var entry : spawns.getMobs(other.getType().getCategory()).unwrap()) {
-            if (entry.type == other.getType()) return false;
-        }
-        return true;
+    private static boolean isEnemyMob(LivingEntity other) {
+        if (other instanceof SaltSkeletonEntity) return false;
+        String namespace = BuiltInRegistries.ENTITY_TYPE.getKey(other.getType()).getNamespace();
+        return namespace.equals("minecraft") || namespace.equals(Spd.MOD_ID);
     }
 
     @Override

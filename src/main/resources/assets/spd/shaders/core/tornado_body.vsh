@@ -54,9 +54,8 @@ void main() {
     #endif
 
     vec3 vPos = data.Position;
-    vec3 wPos = (ModelViewMat * vec4(data.Position, 1.0)).xyz;
 
-    float wobbleValue = WobbleSpeed * GameTime * 2000. + wPos.y * WobbleIntensity;
+    float wobbleValue = WobbleSpeed * GameTime * 2000. + vPos.y * WobbleIntensity;
 
     vec3 wobblePos = vec3(vPos.x + sin(wobbleValue) * WobbleFrequency, vPos.y, vPos.z + cos(wobbleValue) * WobbleFrequency);
     wobblePos = mix(wobblePos, vPos, WobbleAmount);

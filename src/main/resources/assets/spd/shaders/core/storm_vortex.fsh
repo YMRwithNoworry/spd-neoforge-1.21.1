@@ -4,6 +4,7 @@ uniform mat4 ModelViewMat;
 uniform float GameTime;
 in vec3 ray;
 in vec3 center;
+flat in vec3 eyeOffset;
 out vec4 fragColor;
 
 float hash(vec2 p) {
@@ -87,7 +88,7 @@ void main() {
     opacity *= smoothstep(-6.,.3,y)*(1.-smoothstep(41.,52.,y));
     if (opacity<.015) return;
     float depth = max(.1,(along-radius*sqrt(max(0.,1.-x*x)))/horizontal);
-    vec4 clip = ProjMat * ModelViewMat * vec4(d*depth,1.);
+    vec4 clip = ProjMat * ModelViewMat * vec4(eyeOffset + d*depth, 1.);
     gl_FragDepth = .5+.5*clip.z/clip.w;
     float alpha = mix(opacity,1.,background.a);
     fragColor = vec4(mix(background.rgb,smoke,opacity/max(alpha,.001)),alpha);
