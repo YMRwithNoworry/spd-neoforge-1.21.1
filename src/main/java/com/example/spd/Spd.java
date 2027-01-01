@@ -445,7 +445,7 @@ public final class Spd {
             "salt_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
                     .mapColor(MapColor.SNOW)
-                    .strength(1.5F, 6.0F)));
+                    .strength(0.375F, 6.0F)));
     public static final DeferredBlock<RubyClusterBlock> PURE_CLUSTER_BLOCK = BLOCKS.register(
             "pure_cluster", () -> new RubyClusterBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.TERRACOTTA_WHITE).strength(1.5F).sound(SoundType.AMETHYST_CLUSTER)
