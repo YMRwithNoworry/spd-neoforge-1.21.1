@@ -9,7 +9,7 @@
 - **初次游玩**　[安装与命令](#基本信息) · [生存流程](#生存流程概览) · [血雨](#血雨天气) · [进度树](#成就)
 - **世界探索**　[感染调查](#感染调查与逆相灾变) · [怨林](#怨林群系) · [怨渊海](#怨渊海群系) · [荒原、沼泽与裂谷](#新增感染群系) · [盐晶之地](#盐晶之地与分支) · [孕怨之地](#孕怨之地与残冠竞技场)
 - **战斗**　[彼岸与新生](#彼岸与新生) · [分支](#分支的空战) · [士兵与灵](#士兵与灵) · [裁决母炉](#裁决母炉) · [技能时间轴](#技能时间轴) · [生物](#生物) · [状态效果](#状态效果)
-- **制作**　[方块](#方块) · [反应釜](#黯蚀反应釜) · [材料](#材料与物品) · [怨铸工具](#怨铸工具组) · [晶石镶嵌](#武器晶石镶嵌)
+- **制作**　[方块](#方块) · [反应釜](#黯蚀反应釜) · [材料](#材料与物品) · [怨铸工具](#怨铸工具组)
 - **查表**　[全部配方](#全部配方) · [进度条件](#进度条件一览) · [注册 ID](#注册-id-速查) · [基础属性](#实体与基础属性) · [标签与生成](#标签与世界生成索引)
 
 ## 基本信息
@@ -361,7 +361,7 @@
 - **EMI 适配**：反应釜的加工表硬编码在方块实体里（没有登记成原版 `RecipeType`），EMI 默认看不到它，因此模组写了一个 EMI 插件（`com.example.spd.compat.emi.SpdEmiPlugin`，用 `@EmiEntrypoint` 注册）把上表登记为独立类别——分类 ID `spd:reaction_vessel`、显示名语言键 `emi.category.spd.reaction_vessel`、工作台方块即反应釜（对着它按 R/U 可直接查配方）。每条配方都会把 13 种可能的副产物排成网格（钻石与下界合金锭排在最前面），每个产出格上标注它自己的概率与数量；普通配方第一个格子是标注「主产物（必定产出）」的主产物，下方写「另有 80% 的概率额外产出下列副产物中的 1 种」，黯金沉泥那一条则整条都是副产物，下方写「80% 出货」与「其余情况不产出」。
 - 往功能槽里放物品不需要额外适配：LDLib2 自己的 EMI 插件已为所有 ModularUI 界面注册了通用拖放处理器。
 - EMI 是**可选**依赖（`compileOnly` + 开发期 `localRuntime`，`neoforge.mods.toml` 里声明为 `optional`/`CLIENT`）：没装 EMI 时插件的类不会被加载，模组照常运行。
-- `data/spd/recipe/` 下的 12 个合成 / 高炉配方都是原版配方类型，EMI 会自动读取，无需任何适配代码。
+- `data/spd/recipe/` 下的合成 / 高炉配方都是原版配方类型，EMI 会自动读取，无需任何适配代码。
 
 反应釜加工表：
 
@@ -394,9 +394,9 @@
 | 怨骨柄 | `spd:grudge_bone_handle` | 两个留痕无序合成；怨骸僵尸掉落池 | 代替木棍制作怨铸工具；物品名称固定显示为橙色 |
 | 净水药水 | `spd:purifying_water` | 任意药水（通常是水瓶）+ 怨绒无序合成 | 饮下后清除溺怨，并免疫溺怨积累 90 秒；返还玻璃瓶 |
 | 怨骸骨片 | `spd:grudge_bone_shard` | 怨骸末影必掉 1～3 | 两个无序合成怨骨柄（代替「两个留痕」的高级路线） |
-| 镰刃残骸 | `spd:scythe_blade_remains` | 怨骸末影 25%、觉醒态 50% | 制作怨骸长矛、斩魂晶石等 |
-| 萎缩翼膜 | `spd:shrivelled_wing_membrane` | 怨骸末影 10%、觉醒态 25% | 与末影珍珠合成伏影晶石 |
-| 恨火核心 | `spd:hatefire_core` | 怨骸末影 5%、觉醒态 12% | 合成彼岸晶石、启动终局调谐 |
+| 镰刃残骸 | `spd:scythe_blade_remains` | 怨骸末影 25%、觉醒态 50% | 制作怨骸长矛、嗜血钩镰 |
+| 萎缩翼膜 | `spd:shrivelled_wing_membrane` | 怨骸末影 10%、觉醒态 25% | 暂无合成用途 |
+| 恨火核心 | `spd:hatefire_core` | 怨骸末影 5%、觉醒态 12% | 启动终局调谐 |
 
 ### 工作台配方
 
@@ -450,7 +450,7 @@
 
 **嗜血钩镰**在获得镰刃残骸后解锁配方。工作台顶行从左到右放两个镰刃残骸和一枚怨铸锭，中行靠右放一枚怨铸锭，底行靠右放一根怨骨柄。近战伤害 8。右击立即掷出，射程 32 格，不消耗投掷耐久。首击基础伤害为 `12 + floor(max(0, 20 − 距离))`。命中后会在 5 格内寻找还没打过的敌人，每次弹射增加 3 点伤害。成功命中获得 5 秒力量 I 和速度 II，随后回收。
 
-**怨铸剑**按住右键至少 0.5 秒再松开，释放沿地面推进的烈焰龙卷风。伤害半径约 2.4 格，每 5 刻造成 3 点基础伤害。释放时记录剑上晶石，之后切换手持物不会改变这次技能的镶嵌效果。
+**怨铸剑**按住右键至少 0.5 秒再松开，释放沿地面推进的烈焰龙卷风。伤害半径约 2.4 格，每 5 刻造成 3 点基础伤害。
 
 ### 怨骸长矛
 
@@ -459,23 +459,6 @@
 `spd:grudge_remains_spear`：主手攻击力 7，生存模式基础攻击距离 5 格，攻速 1.6，耐久 1561。工作台按一列从上到下摆放镰刃残骸、怨铸锭和怨骨柄即可合成。
 
 按住右键 0.5 秒后松手投掷。生存模式投掷会消耗长矛，掷出的长矛不能捡回。命中方块或实体后生成一个持续 5 秒的黑洞，把 8 格内的敌人拉向中心；进入核心后每游戏刻造成 3 点基础伤害。黑洞不吸引投掷者或友军，遵守服务器 PvP 设置，不传送玩家。
-
-### 武器晶石镶嵌
-
-晶石可以与怨铸剑或怨铸斧无序合成，镶嵌后的近战命中和烈焰龙卷风都可触发对应效果，龙卷风使用发射时的晶石。已镶嵌的武器无法再镶嵌。
-
-| 晶石 | 合成材料 | 效果 |
-| --- | --- | --- |
-| 汲血晶石 | 怨凝粒 + 恶魂之泪 | 命中回复伤害的 20%，最多 2 点生命，每秒最多触发一次。 |
-| 霜缚晶石 | 怨铸粉末 + 蓝冰 | 命中使目标获得缓慢 II，持续 3 秒。 |
-| 余烬晶石 | 怨铸粉末 + 烈焰粉 | 命中点燃目标 3 秒。 |
-| 蚀毒晶石 | 怨凝粒 + 蜘蛛眼 | 命中使未中毒的目标获得中毒 I，持续 4 秒。 |
-| 斩魂晶石 | 镰刃残骸 + 凋灵玫瑰 | 对生命不超过 30% 的目标，命中伤害提高 30%。 |
-| 伏影晶石 | 萎缩翼膜 + 末影珍珠 | 对生命至少 90% 的目标，命中伤害提高 25%。 |
-| 铁卫晶石 | 怨铸锭 + 铁块 | 击杀后获得抗性提升 I，持续 5 秒。 |
-| 疾风晶石 | 怨绒 + 风弹 | 命中后获得速度 I，持续 3 秒。 |
-| 衰颓晶石 | 怨骸骨片 + 发酵蛛眼 | 命中使目标获得虚弱 I，持续 4 秒。 |
-| 彼岸晶石 | 恨火核心 + 回响碎片 | 在彼岸维度，命中伤害提高 25%。 |
 
 ## 生物
 
@@ -1217,15 +1200,8 @@ spd:grudge_abyssal_deepslate
 
 | 成品 | 摆放与材料 | 配方ID |
 | --- | --- | --- |
-| 彼岸晶石 ×1 | 无序，恨火核心 + 回响碎片 | `spd:afterlife_crystal` |
-| 伏影晶石 ×1 | 无序，萎缩翼膜 + 末影珍珠 | `spd:ambush_crystal` |
-| 汲血晶石 ×1 | 无序，怨凝粒 + 恶魂之泪 | `spd:bloodleech_crystal` |
-| 余烬晶石 ×1 | 无序，怨铸粉末 + 烈焰粉 | `spd:cinder_crystal` |
 | 黯蚀液金 ×1 | 高炉，黯蚀液金粗品，5 秒，1 点经验 | `spd:dark_eroded_liquid_gold_from_blasting` |
 | 黯蚀反应釜 ×1 | `GGG/_B_/III`　G=玻璃，B=铁块，I=铁锭 | `spd:dark_erosion_reaction_vessel` |
-| 斩魂晶石 ×1 | 无序，镰刃残骸 + 凋灵玫瑰 | `spd:execution_crystal` |
-| 霜缚晶石 ×1 | 无序，怨铸粉末 + 蓝冰 | `spd:frostbind_crystal` |
-| 疾风晶石 ×1 | 无序，怨绒 + 风弹 | `spd:gale_crystal` |
 | 怨骨柄 ×1 | 无序，留痕 ×2 | `spd:grudge_bone_handle` |
 | 怨骨柄 ×1 | 无序，怨骸骨片 ×2 | `spd:grudge_bone_handle_from_shards` |
 | 怨凝粒 ×1 | 无序，遗恨 ×2 + 黯蚀液金 ×2 | `spd:grudge_condensate` |
@@ -1255,7 +1231,6 @@ spd:grudge_abyssal_deepslate
 | 怨髓木活板门 ×2 | `###/###`　#=怨髓木板 | `spd:grudge_marrow_planks_trapdoor` |
 | 怨髓木墙 ×6 | `###/###`　#=怨髓木板 | `spd:grudge_marrow_planks_wall` |
 | 怨骸 ×1 | `B/M/H`　B=镰刃残骸，M=怨铸锭，H=怨骨柄 | `spd:grudge_remains_spear` |
-| 铁卫晶石 ×1 | 无序，怨铸锭 + 铁块 | `spd:ironward_crystal` |
 | 苔藓玉砖台阶 ×6 | `###`　#=苔藓玉砖 | `spd:jade_fracture_slab` |
 | 苔藓玉砖楼梯 ×4 | `#__/##_/###`　#=苔藓玉砖 | `spd:jade_fracture_stairs` |
 | 苔藓碎矿台阶 ×6 | `###`　#=苔藓碎矿 | `spd:moss_ore_slab` |
@@ -1272,11 +1247,8 @@ spd:grudge_abyssal_deepslate
 | 盐晶头盔 ×1 | `BBB/B_B`　B=盐晶块 | `spd:salt_crystal_helmet` |
 | 盐晶护腿 ×1 | `BBB/B_B/B_B`　B=盐晶块 | `spd:salt_crystal_leggings` |
 | 无影宝珠 ×1 | 无序，启明宝珠 + `#spd:mob_drops` | `spd:shadowless_orb` |
-| 蚀毒晶石 ×1 | 无序，怨凝粒 + 蜘蛛眼 | `spd:venom_crystal` |
 | 脆弱的结构台阶 ×6 | `###`　#=脆弱的结构 | `spd:verdant_fracture_slab` |
 | 脆弱的结构楼梯 ×4 | `#__/##_/###`　#=脆弱的结构 | `spd:verdant_fracture_stairs` |
-| 镶嵌武器 | 无序，未镶嵌的怨铸剑或斧 + 一枚晶石 | `spd:weapon_socket` |
-| 衰颓晶石 ×1 | 无序，怨骸骨片 + 发酵蛛眼 | `spd:withering_crystal` |
 
 ## 注册 ID 速查
 
@@ -1370,22 +1342,15 @@ spd:grudge_abyssal_deepslate
 | --- | --- |
 | 怨渊溺尸刷怪蛋 | `spd:abyssal_drowned_spawn_egg` |
 | 怨蚀蠹虫刷怪蛋 | `spd:abyssal_eroded_silverfish_spawn_egg` |
-| 彼岸晶石 | `spd:afterlife_crystal` |
-| 伏影晶石 | `spd:ambush_crystal` |
 | 怨骸末影·觉醒态刷怪蛋 | `spd:awakened_grievewraith_spawn_egg` |
-| 汲血晶石 | `spd:bloodleech_crystal` |
 | 嗜血钩镰 | `spd:bloodthirst_sickle` |
 | 分支刷怪蛋 | `spd:branch_spawn_egg` |
-| 余烬晶石 | `spd:cinder_crystal` |
 | 赤臂裂口者刷怪蛋 | `spd:crimson_ripper_spawn_egg` |
 | 黯蚀液金 | `spd:dark_eroded_liquid_gold` |
 | 黯蚀液金粗品 | `spd:dark_eroded_liquid_gold_raw` |
 | 启明宝珠 | `spd:dawn_orb` |
-| 斩魂晶石 | `spd:execution_crystal` |
 | 液态金属畸变体刷怪蛋 | `spd:forge_spawn_spawn_egg` |
 | 司炉之瞳 · 裁决母炉刷怪蛋 | `spd:forging_gaze_spawn_egg` |
-| 霜缚晶石 | `spd:frostbind_crystal` |
-| 疾风晶石 | `spd:gale_crystal` |
 | 怨骸末影刷怪蛋 | `spd:grievewraith_spawn_egg` |
 | 怨骨柄 | `spd:grudge_bone_handle` |
 | 怨骸骨片 | `spd:grudge_bone_shard` |
@@ -1401,7 +1366,6 @@ spd:grudge_abyssal_deepslate
 | 怨骸爬噬者刷怪蛋 | `spd:grudge_remains_crawler_spawn_egg` |
 | 怨骸 | `spd:grudge_remains_spear` |
 | 恨火核心 | `spd:hatefire_core` |
-| 铁卫晶石 | `spd:ironward_crystal` |
 | 雷击盐晶 | `spd:lightning_salt_crystal` |
 | 留痕 | `spd:lingering_trace` |
 | 怨烬尸壳刷怪蛋 | `spd:mold_husk_spawn_egg` |
@@ -1420,8 +1384,6 @@ spd:grudge_abyssal_deepslate
 | 萎缩翼膜 | `spd:shrivelled_wing_membrane` |
 | 士兵刷怪蛋 | `spd:soldier_spawn_egg` |
 | 灵刷怪蛋 | `spd:spirit_spawn_egg` |
-| 蚀毒晶石 | `spd:venom_crystal` |
-| 衰颓晶石 | `spd:withering_crystal` |
 
 ### 实体与基础属性
 
@@ -1496,14 +1458,13 @@ spd:grudge_abyssal_deepslate
 | --- | --- |
 | sound_event | `spd:block.afterlife.water_step`、`spd:block.dark_erosion_reaction_vessel.processing`、`spd:entity.grievewraith.blink`、`spd:entity.grievewraith.death`、`spd:entity.grievewraith.gaze`、`spd:entity.grievewraith.idle`、`spd:entity.infected_mob.voice`、`spd:music.grudge_grove` |
 | block_entity_type | `spd:dark_erosion_reaction_vessel`、`spd:liquid_pipe`、`spd:liquid_storage_tank`、`spd:ruby_cluster` |
-| recipe_serializer | `spd:weapon_socket` |
 | worldgen/feature | `spd:cyst_highlands`、`spd:dark_gold_silt_layer`、`spd:grievetangle_kelp`、`spd:grievewraith_nest`、`spd:hatevein_sea_pickle`、`spd:quicksilver_vent`、`spd:salt_cave_rock`、`spd:salt_caverns`、`spd:sunken_grievetemple` |
 | worldgen/structure_placement | `spd:basin` |
 | worldgen/structure_piece | `spd:ruined_arena` |
 | worldgen/structure_type | `spd:ruined_arena` |
 | creative_mode_tab | `spd:spd_tab` |
 | armor_material | `spd:salt_crystal` |
-| data_component_type | `spd:socket_crystal` |
+| data_component_type | `spd:socket_crystal`（仅兼容旧存档） |
 
 ### 标签与世界生成索引
 
@@ -1519,7 +1480,6 @@ spd:grudge_abyssal_deepslate
 | item | `#spd:infectious_materials` | `spd:grudge_fleece`、`spd:grudge_condensate`、`spd:grudge_forged_powder`、`spd:grudge_bone_handle`、`spd:cyst`、`spd:blightgrit`、`spd:grudge_stigma`、`spd:grudge_soil`、`spd:grudge_eroded_rock`、`spd:grudge_abyssal_deepslate`、`spd:dark_eroded_liquid_gold_raw` |
 | item | `#spd:mob_drops` | `minecraft:rotten_flesh`、`minecraft:bone`、`minecraft:string`、`minecraft:spider_eye`、`minecraft:gunpowder`、`minecraft:arrow`、`minecraft:ender_pearl`、`minecraft:blaze_rod`、`minecraft:ghast_tear`、`minecraft:magma_cream`、`minecraft:slime_ball`、`minecraft:phantom_membrane`、`minecraft:shulker_shell`、`minecraft:prismarine_shard`、`minecraft:prismarine_crystals`、`minecraft:ink_sac`、`minecraft:glow_ink_sac`、`minecraft:feather`、`minecraft:leather`、`minecraft:rabbit_hide`、`minecraft:rabbit_foot`、`minecraft:rabbit`、`minecraft:beef`、`minecraft:porkchop`、`minecraft:chicken`、`minecraft:mutton`、`minecraft:cod`、`minecraft:salmon`、`minecraft:tropical_fish`、`minecraft:pufferfish`、`minecraft:nautilus_shell`、`minecraft:trident`、`minecraft:scute`、`minecraft:armadillo_scute`、`minecraft:iron_ingot`、`minecraft:copper_ingot`、`minecraft:gold_ingot`、`minecraft:gold_nugget`、`minecraft:carrot`、`minecraft:potato`、`minecraft:redstone`、`minecraft:sugar`、`minecraft:glass_bottle`、`minecraft:emerald`、`minecraft:totem_of_undying`、`minecraft:ominous_bottle`、`minecraft:trial_key`、`minecraft:ominous_trial_key`、`minecraft:breeze_rod`、`minecraft:wind_charge`、`minecraft:wither_skeleton_skull`、`minecraft:nether_star`、`minecraft:dragon_breath`、`minecraft:ominous_banner`、`minecraft:skeleton_skull`、`minecraft:creeper_head`、`minecraft:zombie_head`、`minecraft:piglin_head`、`#minecraft:creeper_drop_music_discs` |
 | item | `#spd:newborn_weapons` | `spd:grudge_forged_sword`、`spd:grudge_forged_axe`、`spd:grudge_remains_spear` |
-| item | `#spd:socketable_weapons` | `spd:grudge_forged_sword`、`spd:grudge_forged_axe` |
 | item | `#spd:stone_substitutes` | `minecraft:stone`、`#spd:infected_stones` |
 | worldgen/biome | `#spd:crimson_ripper_spawns` | `#minecraft:is_overworld` |
 | worldgen/biome | `#spd:grievewraith_spawns` | `#minecraft:is_overworld` |

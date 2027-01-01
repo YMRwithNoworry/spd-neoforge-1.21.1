@@ -1,6 +1,7 @@
 package com.example.spd;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import com.example.spd.block.HatefulGrassBlock;
 import com.example.spd.block.BlightGritBlock;
 import com.example.spd.block.DarkErodedLiquidGoldBlock;
@@ -82,8 +83,6 @@ import com.example.spd.item.SaltCrystalArmorItem;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
-import com.example.spd.item.SocketCrystalItem;
-import com.example.spd.item.WeaponSocket;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
@@ -110,6 +109,7 @@ import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -610,8 +610,6 @@ public final class Spd {
             ITEMS.registerSimpleItem("grudge_forged_powder", new Item.Properties());
     public static final DeferredItem<Item> GRUDGE_FORGED_INGOT =
             ITEMS.registerSimpleItem("grudge_forged_ingot", new Item.Properties());
-    private static final java.util.List<DeferredItem<SocketCrystalItem>> ADDITIONAL_CRYSTALS =
-            SocketCrystalItem.registerAdditional(ITEMS);
     public static final DeferredItem<Item> GRUDGE_FLEECE =
             ITEMS.registerSimpleItem("grudge_fleece", new Item.Properties());
     // 怨骸末影的专属掉落（设计稿第五节）。
@@ -1203,7 +1201,6 @@ public final class Spd {
                         output.accept(GRUDGE_CONDENSATE);
                         output.accept(GRUDGE_FORGED_POWDER);
                         output.accept(GRUDGE_FORGED_INGOT);
-                        ADDITIONAL_CRYSTALS.forEach(output::accept);
                         output.accept(GRUDGE_FLEECE);
                         output.accept(GRUDGE_BONE_SHARD);
                         output.accept(SCYTHE_BLADE_REMAINS);
@@ -1268,7 +1265,12 @@ public final class Spd {
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
-        WeaponSocket.register(modEventBus);
+        // 旧存档的剑斧以字符串保存晶石 ID。仅兼容读取，避免整个物品栈解码失败。
+        DeferredRegister<DataComponentType<?>> legacyComponents =
+                DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+        legacyComponents.register("socket_crystal", () -> DataComponentType.<String>builder()
+                .persistent(Codec.STRING).build());
+        legacyComponents.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         FEATURES.register(modEventBus);

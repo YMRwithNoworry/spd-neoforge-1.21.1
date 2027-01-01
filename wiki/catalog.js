@@ -7,40 +7,6 @@ const items = {
     "name": "怨蚀蠹虫刷怪蛋",
     "category": "刷怪蛋"
   },
-  "afterlife_crystal": {
-    "name": "彼岸晶石",
-    "category": "镶嵌晶石",
-    "effect": "在彼岸维度，命中伤害提高 25%。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "hatefire_core",
-            "minecraft:echo_shard"
-          ]
-        ],
-        1
-      ]
-    ]
-  },
-  "ambush_crystal": {
-    "name": "伏影晶石",
-    "category": "镶嵌晶石",
-    "effect": "对生命至少 90% 的目标，命中伤害提高 25%。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "shrivelled_wing_membrane",
-            "minecraft:ender_pearl"
-          ]
-        ],
-        1
-      ]
-    ]
-  },
   "awakened_grievewraith_spawn_egg": {
     "name": "怨骸末影·觉醒态刷怪蛋",
     "category": "刷怪蛋"
@@ -48,23 +14,6 @@ const items = {
   "blightgrit": {
     "name": "黯蚀黑砂",
     "category": "自然方块"
-  },
-  "bloodleech_crystal": {
-    "name": "汲血晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中回复伤害的 20%，最多 2 点生命，每秒最多触发一次。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_condensate",
-            "minecraft:ghast_tear"
-          ]
-        ],
-        1
-      ]
-    ]
   },
   "bloodmarrow_coral": {
     "name": "血髓珊瑚",
@@ -108,23 +57,6 @@ const items = {
   "branch_spawn_egg": {
     "name": "分支刷怪蛋",
     "category": "刷怪蛋"
-  },
-  "cinder_crystal": {
-    "name": "余烬晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中点燃目标 3 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_forged_powder",
-            "minecraft:blaze_powder"
-          ]
-        ],
-        1
-      ]
-    ]
   },
   "crimson_ripper_spawn_egg": {
     "name": "赤臂裂口者刷怪蛋",
@@ -214,23 +146,6 @@ const items = {
       "shadowless_orb"
     ]
   },
-  "execution_crystal": {
-    "name": "斩魂晶石",
-    "category": "镶嵌晶石",
-    "effect": "对生命不超过 30% 的目标，命中伤害提高 30%。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "scythe_blade_remains",
-            "minecraft:wither_rose"
-          ]
-        ],
-        1
-      ]
-    ]
-  },
   "forge_spawn_spawn_egg": {
     "name": "液态金属畸变体刷怪蛋",
     "category": "刷怪蛋"
@@ -238,40 +153,6 @@ const items = {
   "forging_gaze_spawn_egg": {
     "name": "司炉之瞳 · 裁决母炉刷怪蛋",
     "category": "刷怪蛋"
-  },
-  "frostbind_crystal": {
-    "name": "霜缚晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中使目标获得缓慢 II，持续 3 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_forged_powder",
-            "minecraft:blue_ice"
-          ]
-        ],
-        1
-      ]
-    ]
-  },
-  "gale_crystal": {
-    "name": "疾风晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中后获得速度 I，持续 3 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_fleece",
-            "minecraft:wind_charge"
-          ]
-        ],
-        1
-      ]
-    ]
   },
   "grievetangle_kelp": {
     "name": "怨绞藻",
@@ -332,8 +213,7 @@ const items = {
     "name": "怨骸骨片",
     "category": "材料与矿石",
     "uses": [
-      "grudge_bone_handle",
-      "withering_crystal"
+      "grudge_bone_handle"
     ]
   },
   "grudge_condensate": {
@@ -366,10 +246,8 @@ const items = {
       ]
     ],
     "uses": [
-      "bloodleech_crystal",
       "grudge_forged_powder",
-      "resonance_node",
-      "venom_crystal"
+      "resonance_node"
     ]
   },
   "grudge_entangling_vine": {
@@ -575,7 +453,6 @@ const items = {
     "name": "怨绒",
     "category": "材料与矿石",
     "uses": [
-      "gale_crystal",
       "purifying_water"
     ]
   },
@@ -655,8 +532,7 @@ const items = {
       "grudge_forged_pickaxe",
       "grudge_forged_shovel",
       "grudge_forged_sword",
-      "grudge_remains_spear",
-      "ironward_crystal"
+      "grudge_remains_spear"
     ]
   },
   "grudge_forged_pickaxe": {
@@ -701,8 +577,6 @@ const items = {
       ]
     ],
     "uses": [
-      "cinder_crystal",
-      "frostbind_crystal",
       "grudge_forged_ingot"
     ]
   },
@@ -1026,10 +900,7 @@ const items = {
   },
   "hatefire_core": {
     "name": "恨火核心",
-    "category": "材料与矿石",
-    "uses": [
-      "afterlife_crystal"
-    ]
+    "category": "材料与矿石"
   },
   "hateful_diamond_ore": {
     "name": "饱含恨意的钻石矿石",
@@ -1066,23 +937,6 @@ const items = {
   "hatevein_sea_pickle": {
     "name": "恨脉海刺",
     "category": "自然方块"
-  },
-  "ironward_crystal": {
-    "name": "铁卫晶石",
-    "category": "镶嵌晶石",
-    "effect": "击杀后获得抗性提升 I，持续 5 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_forged_ingot",
-            "minecraft:iron_block"
-          ]
-        ],
-        1
-      ]
-    ]
   },
   "jade_fracture": {
     "name": "苔藓玉砖",
@@ -1561,7 +1415,6 @@ const items = {
     "category": "材料与矿石",
     "uses": [
       "bloodthirst_sickle",
-      "execution_crystal",
       "grudge_remains_spear"
     ]
   },
@@ -1587,10 +1440,7 @@ const items = {
   },
   "shrivelled_wing_membrane": {
     "name": "萎缩翼膜",
-    "category": "材料与矿石",
-    "uses": [
-      "ambush_crystal"
-    ]
+    "category": "材料与矿石"
   },
   "soldier_spawn_egg": {
     "name": "士兵刷怪蛋",
@@ -1603,23 +1453,6 @@ const items = {
   "spirit_spawn_egg": {
     "name": "灵刷怪蛋",
     "category": "刷怪蛋"
-  },
-  "venom_crystal": {
-    "name": "蚀毒晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中使未中毒的目标获得中毒 I，持续 4 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_condensate",
-            "minecraft:spider_eye"
-          ]
-        ],
-        1
-      ]
-    ]
   },
   "verdant_fracture": {
     "name": "脆弱的结构",
@@ -1670,23 +1503,6 @@ const items = {
           ]
         ],
         4
-      ]
-    ]
-  },
-  "withering_crystal": {
-    "name": "衰颓晶石",
-    "category": "镶嵌晶石",
-    "effect": "命中使目标获得虚弱 I，持续 4 秒。",
-    "recipes": [
-      [
-        "无序合成",
-        [
-          [
-            "grudge_bone_shard",
-            "minecraft:fermented_spider_eye"
-          ]
-        ],
-        1
       ]
     ]
   }

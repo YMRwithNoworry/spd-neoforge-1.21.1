@@ -6,7 +6,7 @@ nav { gap: clamp(13px,1.9vw,30px); margin-left: 12px }
   width: 48px;
   aspect-ratio: 1;
   background: url(img/items.webp) no-repeat;
-  background-size: 1500% 1000%;
+  background-size: 1500% 900%;
   image-rendering: pixelated;
   flex: none;
 }

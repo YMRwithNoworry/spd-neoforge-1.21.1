@@ -1,4 +1,4 @@
-const categories = ['武器与装备','材料与矿石','镶嵌晶石','探索道具','工业设施','自然方块','建筑方块','刷怪蛋'];
+const categories = ['武器与装备','材料与矿石','探索道具','工业设施','自然方块','建筑方块','刷怪蛋'];
 const families = ['地面感染者','水下感染者','空中生物','伙伴与士兵','首领与强敌'];
 const itemIds = Object.keys(items);
 const creatureIds = Object.keys(creatures);
@@ -32,7 +32,7 @@ const groupsByGuide = {
   salt:['salt_crystal_block','salt_crystal','lightning_salt_crystal','branch'],
   sea:['purifying_water','abyssal_drowned','grudge_guardian','dark_gold_silt'],
   arena:['soldier','spirit','forge_spawn','forging_gaze'],
-  newborn:['newborn','dawn_orb','shadowless_orb','afterlife_crystal']
+  newborn:['newborn','dawn_orb','shadowless_orb']
 };
 function guideFor(id) {
   if (profiles[id]) return profiles[id][3];
@@ -42,13 +42,12 @@ function guideFor(id) {
   if (/resonance|hatefire/.test(id)) return 'survey';
   if (/orb|afterlife/.test(id)) return 'newborn';
   if (/coral|kelp|sea_|abyssal|purifying|silt/.test(id)) return 'sea';
-  if (['武器与装备','镶嵌晶石'].includes(items[id]?.category)) return 'weapon';
+  if (items[id]?.category==='武器与装备') return 'weapon';
   return items[id]?.category === '自然方块' ? 'infection' : 'craft';
 }
 function describe(id) {
   const item = items[id];
   const type = id.split('_').at(-1);
-  if (item.effect) return item.effect + ' 与一把未镶嵌的怨铸剑或怨铸斧无序合成，武器只接受一次镶嵌。';
   if (id.startsWith('grudge_forged_') && tools[type]) {
     const [damage,speed] = tools[type];
     return notes[id] + ` 主手攻击 ${damage}，攻击速度 ${speed}，耐久 250。`;
@@ -100,7 +99,7 @@ function annotate(text, current) {
 }
 function sprite(id) {
   const n = itemIds.indexOf(id);
-  return `<i class="sprite" style="background-position:${n%15*100/14}% ${Math.floor(n/15)*100/9}%"></i>`;
+  return `<i class="sprite" style="background-position:${n%15*100/14}% ${Math.floor(n/15)*100/8}%"></i>`;
 }
 function chip(id,extra='') {
   const obj = items[id] || creatures[id];
@@ -135,8 +134,6 @@ function itemPage(id) {
   const more = new Set();
   const add = ids => ids.forEach(k=>more.add(k));
   if (id.endsWith('_spawn_egg') && creatures[id.slice(0,-10)]) more.add(id.slice(0,-10));
-  if (item.effect) add(['grudge_forged_sword','grudge_forged_axe']);
-  if (['grudge_forged_sword','grudge_forged_axe'].includes(id)) add(itemIds.filter(k=>items[k].effect));
   if (id.startsWith('laboratory') || id==='server_block') add([...cardsByGrade,'laboratory_door','server_block']);
   if (item.recipes?.some(r=>r[1].flat().includes('stone_substitutes'))) add(stones);
   const guide = guideFor(id);
