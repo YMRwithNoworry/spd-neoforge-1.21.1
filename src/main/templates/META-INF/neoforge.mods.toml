@@ -91,7 +91,7 @@ config="spd.mixins.json"
 [[dependencies.${mod_id}]]
     modId="ldlib2"
     type="required"
-    versionRange="[${ldlib2_version},)"
+    versionRange="[${ldlib2_min_version},)"
     ordering="AFTER"
     side="BOTH"
 
@@ -105,7 +105,7 @@ config="spd.mixins.json"
 [[dependencies.${mod_id}]]
     modId="photon"
     type="required"
-    versionRange="[${photon2_version},)"
+    versionRange="[${photon_version},)"
     ordering="AFTER"
     side="CLIENT"
 

@@ -13,6 +13,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import org.joml.Vector3f;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class BallLightningFx {
@@ -46,7 +47,10 @@ public final class BallLightningFx {
             if (orb.bursting()) {
                 double progress = Math.min(1, (double)orb.burstTicks() / BallLightning.BURST_DURATION);
                 float size = 1 + 7 * (float)Math.sin(Math.PI * progress);
-                executor.setScale(size, size, size);
+                var runtime = executor.getRuntime();
+                if (runtime != null && runtime.isValid()) {
+                    runtime.root.updateScale(new Vector3f(size));
+                }
             }
             return false;
         });

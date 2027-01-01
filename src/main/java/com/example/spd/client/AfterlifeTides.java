@@ -51,7 +51,7 @@ public final class AfterlifeTides {
             public void updateFXObjectFrame(IFXObject object, float partialTick) {
                 if (getRuntime() == null || object != getRuntime().root) return;
                 var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-                object.updatePos(eye.toVector3f());
+                object.setWorldPosition(eye.x, eye.y, eye.z);
                 // Hold the crest near infinity, then sweep inward and recede.
                 float scale = (float) Math.exp(-2.48 * swell(level.getGameTime(), partialTick));
                 object.updateScale(new Vector3f(scale, 1, scale));

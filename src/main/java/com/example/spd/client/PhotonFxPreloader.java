@@ -14,43 +14,26 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PhotonFxPreloader {
-    private static final List<ResourceLocation> OPTIONAL_EFFECTS = List.of(
-            ResourceLocation.fromNamespaceAndPath("trailer", "trailer"),
-            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "bloodthirst_sickle_trail"));
+    private static final ResourceLocation TRAILER = ResourceLocation.fromNamespaceAndPath("trailer", "fx/trailer.fx");
 
     private PhotonFxPreloader() {}
 
     @SubscribeEvent
     public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(new SimplePreparableReloadListener<Void>() {
+        event.registerReloadListener(new SimplePreparableReloadListener<List<ResourceLocation>>() {
             @Override
-            protected Void prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
-                return null;
+            protected List<ResourceLocation> prepare(ResourceManager manager, ProfilerFiller profiler) {
+                return manager.listResources("fx", file -> file.equals(TRAILER)
+                                || (file.getNamespace().equals(Spd.MOD_ID) && file.getPath().endsWith(".fx")))
+                        .keySet().stream()
+                        .map(file -> file.withPath(path -> path.substring("fx/".length(), path.length() - ".fx".length())))
+                        .toList();
             }
 
             @Override
-            protected void apply(Void prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
-                resourceManager.listResources("fx", location -> location.getNamespace().equals(Spd.MOD_ID)
-                                && location.getPath().startsWith("fx/") && location.getPath().endsWith(".fx"))
-                        .keySet().forEach(PhotonFxPreloader::preloadResource);
-                OPTIONAL_EFFECTS.stream()
-                        .filter(id -> resourceManager.getResource(toFileLocation(id)).isPresent())
-                        .forEach(PhotonFxPreloader::preload);
+            protected void apply(List<ResourceLocation> effects, ResourceManager manager, ProfilerFiller profiler) {
+                FXHelper.keepPreloaded(effects);
             }
         });
-    }
-
-    private static void preload(ResourceLocation id) {
-        FXHelper.getFX(id);
-    }
-
-    private static void preloadResource(ResourceLocation file) {
-        String path = file.getPath();
-        String effectPath = path.substring("fx/".length(), path.length() - ".fx".length());
-        preload(ResourceLocation.fromNamespaceAndPath(file.getNamespace(), effectPath));
-    }
-
-    private static ResourceLocation toFileLocation(ResourceLocation id) {
-        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "fx/" + id.getPath() + ".fx");
     }
 }

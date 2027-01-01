@@ -109,7 +109,8 @@ public final class RainWeatherClient {
                     if (!storm()) {
                         super.updateFXObjectFrame(object, partialTick);
                     } else if (getRuntime() != null && object == getRuntime().root) {
-                        object.updatePos(previousEye.lerp(eye, partialTick).toVector3f());
+                        var position = previousEye.lerp(eye, partialTick);
+                        object.setWorldPosition(position.x, position.y, position.z);
                     }
                 }
             };

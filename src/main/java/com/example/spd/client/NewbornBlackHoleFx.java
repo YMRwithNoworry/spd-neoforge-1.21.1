@@ -14,6 +14,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.joml.Vector3f;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
 public final class NewbornBlackHoleFx {
@@ -33,7 +34,7 @@ public final class NewbornBlackHoleFx {
         if (fx == null) {
             if (!missingLogged) {
                 missingLogged = true;
-                Spd.LOGGER.warn("Missing Photon2 effect {}", FX_ID);
+                Spd.LOGGER.warn("Missing Photon effect {}", FX_ID);
             }
             return;
         }
@@ -57,7 +58,10 @@ public final class NewbornBlackHoleFx {
             }
             if (blackHole.isFromSpear()) {
                 float scale = blackHole.getSpearVisualScale();
-                entry.getValue().setScale(scale, scale, scale);
+                var runtime = entry.getValue().getRuntime();
+                if (runtime != null && runtime.isValid()) {
+                    runtime.root.updateScale(new Vector3f(scale));
+                }
             }
             return false;
         });
