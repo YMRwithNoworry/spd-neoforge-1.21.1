@@ -73,6 +73,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private static final double GAZE_FLIGHT_HEIGHT = 4.0D;
     private static final double GAZE_APPROACH_DISTANCE_SQR = 9.0D;
     // 怨潮回响会先锁定目标脚下的位置，再给目标 24 tick 躲开范围。
+    private static final int PURSUIT_RANGE = 24;
+    private static final double RUSH_SPEED = 3.1D;
+    private static final int RALLY_BLINKS = 3;
+    private static final int BLINK_INTERVAL = 12;
     private static final int RESONANCE_WINDUP_TICKS = 24;
     private static final int RESONANCE_COOLDOWN_TICKS = 160;
     private static final int RESONANCE_CANCEL_COOLDOWN_TICKS = 80;
@@ -90,6 +94,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private int attackCooldown;
     private int attackAnimationCooldown;
+    private boolean rushing;
+    private boolean rallyTriggered;
+    private int blinksLeft;
+    private int blinkDelay;
     private int reinforcementCooldown;
     private int gazeFlightTicks;
     private int resonanceCooldown;
@@ -127,6 +135,11 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (!isGazeVariant()) {
+            tag.putBoolean("RallyTriggered", rallyTriggered);
+            tag.putInt("RallyBlinks", blinksLeft);
+            tag.putInt("RallyDelay", blinkDelay);
+        }
         tag.putBoolean("GazeVariant", isGazeVariant());
         tag.putInt("GazeFlightPhase", getGazeFlightPhase());
         tag.putInt("GazeFlightTicks", gazeFlightTicks);
@@ -141,6 +154,10 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(DATA_GAZE_VARIANT, tag.getBoolean("GazeVariant"));
+        rushing = false;
+        rallyTriggered = !isGazeVariant() && tag.getBoolean("RallyTriggered");
+        blinksLeft = rallyTriggered ? Math.clamp(tag.getInt("RallyBlinks"), 0, RALLY_BLINKS) : 0;
+        blinkDelay = Math.clamp(tag.getInt("RallyDelay"), 0, BLINK_INTERVAL);
         int phase = tag.contains("GazeFlightPhase") ? tag.getInt("GazeFlightPhase") : GAZE_PHASE_WALKING;
         phase = Math.max(GAZE_PHASE_WALKING, Math.min(GAZE_PHASE_LANDING, phase));
         if (!isGazeVariant()) phase = GAZE_PHASE_WALKING;
@@ -150,6 +167,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         resonanceCooldown = Math.max(0, tag.getInt("ResonanceCooldown"));
         resonanceWindupTicks = Math.max(0, Math.min(RESONANCE_WINDUP_TICKS,
                 tag.getInt("ResonanceWindupTicks")));
+        if (!isGazeVariant()) resonanceWindupTicks = 0;
         resonanceX = tag.getDouble("ResonanceX");
         resonanceY = tag.getDouble("ResonanceY");
         resonanceZ = tag.getDouble("ResonanceZ");
@@ -215,6 +233,9 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
 
         LivingEntity target = getTarget();
         double followRange = getAttributeValue(Attributes.FOLLOW_RANGE);
+        if (!isGazeVariant() && (rushing || blinksLeft > 0)) {
+            followRange = Math.max(followRange, PURSUIT_RANGE);
+        }
         if (target != null && (!isHuntTarget(target) || distanceToSqr(target) > followRange * followRange)) {
             setTarget(null);
             target = null;
@@ -227,12 +248,62 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
                 target = getTarget();
             }
         }
+        if (!isGazeVariant()) {
+            tickGroundHunt((ServerLevel) level(), target);
+            return;
+        }
         if (tickGazeFlight(target)) return;
         if (tickResonance(target)) return;
         if (target == null) return;
         if (reinforcementCooldown <= 0 && target instanceof Player player && level() instanceof ServerLevel server) {
             InfectedReinforcements.recruit(server, this, player);
             reinforcementCooldown = 160 + random.nextInt(160);
+        }
+    }
+
+    private void tickGroundHunt(ServerLevel server, LivingEntity target) {
+        // Check health, not the attacker: fall damage and other mobs can trigger the same rally.
+        if (!rallyTriggered && getHealth() < getMaxHealth() * .5F) {
+            rallyTriggered = true;
+            blinksLeft = RALLY_BLINKS;
+        }
+        if (blinkDelay > 0) blinkDelay--;
+        if (blinksLeft > 0 && !(target instanceof Player) && blinkDelay == 0) {
+            Player player = server.getNearestPlayer(getX(), getY(), getZ(), PURSUIT_RANGE,
+                    e -> e instanceof Player p && isHuntTarget(p));
+            if (player != null) {
+                setTarget(player);
+                target = getTarget();
+            } else {
+                blinkDelay = 10;
+            }
+        }
+        if (target == null) {
+            if (rushing) {
+                rushing = false;
+                setAggressive(false);
+                getNavigation().stop();
+            }
+            return;
+        }
+        if (!rushing) {
+            if (!DreamerCombat.acquireTeleportBudget(server)) return;
+            getNavigation().stop();
+            DreamerCombat.blinkAround(server, this, target, 10);
+            lookAt(target, 360, 360);
+            rushing = true;
+            setAggressive(true);
+            playSound(SpdSounds.GRIEVEWRAITH_GAZE.get(), .9F, 1.15F);
+            server.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getEyeY(), getZ(), 5, .3, .2, .3, 0);
+            if (blinksLeft > 0) blinkDelay = BLINK_INTERVAL;
+            return;
+        }
+        if (blinksLeft > 0 && blinkDelay == 0 && target instanceof Player player
+                && DreamerCombat.acquireTeleportBudget(server)) {
+            DreamerCombat.blinkAround(server, this, player, 5);
+            InfectedReinforcements.blinkAlly(server, this, player);
+            blinksLeft--;
+            blinkDelay = BLINK_INTERVAL;
         }
     }
 
@@ -446,6 +517,8 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             if (isGazeFlightActive()) {
                 return state.setAndContinue(getGazeFlightPhase() == GAZE_PHASE_TAKEOFF ? WING_SPREAD : WING_FLAP);
             }
+            state.getController().setAnimationSpeed(!isGazeVariant() && isAggressive() && state.isMoving()
+                    ? RUSH_SPEED / 1.2D : 1.0D);
             return state.setAndContinue(state.isMoving() ? WALK : IDLE);
         }));
         controllers.add(new AnimationController<>(this, ATTACK_ANIMATION_CONTROLLER, 0, state ->
@@ -469,6 +542,7 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
         @Override public void tick() {
             LivingEntity target = dreamer.getTarget();
             if (target == null) return;
+            if (!dreamer.isGazeVariant() && !dreamer.rushing) return;
             if (dreamer.resonanceWindupTicks > 0) {
                 dreamer.getNavigation().stop();
                 dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
@@ -483,7 +557,13 @@ public class GrievewraithEntity extends Monster implements GeoEntity {
             dreamer.getLookControl().setLookAt(target, 360.0F, 360.0F);
             if (--pathCooldown <= 0) {
                 pathCooldown = 8;
-                dreamer.getNavigation().moveTo(target, 1.2D);
+                if (dreamer.isGazeVariant()) {
+                    dreamer.getNavigation().moveTo(target, 1.2D);
+                } else {
+                    // Pathfinding normally stops at the six-block detection radius.
+                    var navigation = dreamer.getNavigation();
+                    navigation.moveTo(navigation.createPath(target.blockPosition(), 1, PURSUIT_RANGE), RUSH_SPEED);
+                }
             }
             dreamer.attackTarget(target);
         }

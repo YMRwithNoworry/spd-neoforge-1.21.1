@@ -316,6 +316,10 @@ public final class NewbornSummons {
         return a == null || b == null || a.equals(b);
     }
 
+    public static boolean isBoundAlly(Mob mob) {
+        return protectedPlayer(mob) != null || mob.getPersistentData().hasUUID(OWNER);
+    }
+
     static boolean isProtectedTarget(Mob mob, Entity target) {
         if (target == null) return false;
         var data = mob.getPersistentData();

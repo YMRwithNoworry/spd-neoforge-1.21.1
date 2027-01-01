@@ -1,6 +1,9 @@
 package com.example.spd.entity.ai;
 
+import com.example.spd.sound.SpdSounds;
 import java.util.Map;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -102,6 +105,26 @@ public final class DreamerCombat {
     private static boolean dangerous(net.minecraft.world.level.block.state.BlockState state) {
         return state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE) || state.is(Blocks.CACTUS)
                 || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.WITHER_ROSE);
+    }
+
+    /** A failed search leaves the mob in place. The caller budgets each search separately. */
+    public static boolean blinkAround(ServerLevel level, Mob mob, LivingEntity target, double radius) {
+        double start = mob.getRandom().nextDouble() * Math.PI * 2;
+        for (int i = 0; i < MAX_CANDIDATES; i++) {
+            double angle = start + i * Math.PI * 2 / MAX_CANDIDATES;
+            Vec3 raw = target.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            Vec3 point = findStandingPosition(mob, raw);
+            if (point == null || mob.distanceToSqr(point) < 1) continue;
+            AABB box = mob.getBoundingBox().move(point.subtract(mob.position()));
+            if (!level.getEntitiesOfClass(LivingEntity.class, box, e -> e != mob && e.isAlive()).isEmpty()) continue;
+            level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY(0.5), mob.getZ(), 18, .3, .6, .3, .15);
+            moveExistingMob(level, mob, point);
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, point.x, mob.getY(0.5), point.z, 22, .4, .8, .4, .08);
+            level.playSound(null, point.x, point.y, point.z, SpdSounds.GRIEVEWRAITH_BLINK.get(),
+                    SoundSource.HOSTILE, .8F, 1F);
+            return true;
+        }
+        return false;
     }
 
     public static void moveExistingMob(ServerLevel level, Mob mob, Vec3 destination) {

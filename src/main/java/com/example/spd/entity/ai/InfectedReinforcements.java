@@ -3,6 +3,11 @@ package com.example.spd.entity.ai;
 import com.example.spd.entity.GrievewraithEntity;
 import com.example.spd.Spd;
 import com.example.spd.entity.OriginEntity;
+import com.example.spd.entity.BranchEntity;
+import com.example.spd.entity.NewbornEntity;
+import com.example.spd.entity.NewbornSummons;
+import com.example.spd.entity.gaze.ForgingGazeEntity;
+import com.example.spd.entity.gaze.ForgeSpawnEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
@@ -61,6 +66,26 @@ public final class InfectedReinforcements {
             recruited++;
         }
         return recruited;
+    }
+
+    /** Move one existing hostile ally per pulse. Never pull bosses, bound minions or player allies. */
+    public static void blinkAlly(ServerLevel level, GrievewraithEntity caller, Player player) {
+        long now = level.getGameTime();
+        Mob closest = null;
+        double best = 24 * 24;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, caller.getBoundingBox().inflate(24, 8, 24))) {
+            double distance = caller.distanceToSqr(mob);
+            if (distance > best || !isRecruitable(mob) || mob instanceof ForgingGazeEntity
+                    || mob instanceof NewbornEntity || mob instanceof BranchEntity || mob instanceof ForgeSpawnEntity
+                    || NewbornSummons.isBoundAlly(mob) || mob.isAlliedTo(player)
+                    || mob.getPersistentData().getLong(AID_UNTIL) > now) continue;
+            closest = mob;
+            best = distance;
+        }
+        if (closest != null && DreamerCombat.acquireTeleportBudget(level)
+                && DreamerCombat.blinkAround(level, closest, player, 3)) {
+            assignAlly(closest, player, now + RECRUITMENT_DURATION_TICKS);
+        }
     }
 
     private static boolean isRecruitable(Mob mob) {
