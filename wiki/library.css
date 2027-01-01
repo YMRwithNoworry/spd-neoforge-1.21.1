@@ -1,0 +1,111 @@
+nav { gap: clamp(13px,1.9vw,30px); margin-left: 12px }
+.bar { gap: 18px }
+.logo { white-space: nowrap }
+.sprite {
+  display: inline-block;
+  width: 48px;
+  aspect-ratio: 1;
+  background: url(img/items.webp) no-repeat;
+  background-size: 1500% 1000%;
+  image-rendering: pixelated;
+  flex: none;
+}
+.portals,.portraits,.chips,.specimen,dl,.pattern { display: grid; gap: 14px }
+.portals { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 16px 0 28px }
+.portals a,.chip,.formula,.identity,.tabs { display: flex; align-items: center; gap: 14px }
+.portals a,.chip,.portraits a,.formula,.tabs a {
+  border: 1px solid #343347;
+  background: #171823;
+  border-radius: 12px;
+}
+.portals a {
+  position: relative;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 22px 26px;
+  background: linear-gradient(110deg,#1b1a2d, #29234c);
+}
+.portals a:last-child {
+  background: linear-gradient(90deg,#1b1825 35%,#261c2cc7 64%,#15132126),url(img/mobs/grievewraith.webp) 117% 33% / 57% auto no-repeat;
+}
+.portals strong { font-size: 23px }
+.portals small,.portraits small,.entry small { display: block; color: #b4b3c7; font-size: 14px }
+.portals div { display: flex; align-items: center; gap: 8px; transform: rotate(-9deg); mix-blend-mode: lighten }
+.portals i { mix-blend-mode: lighten; width: 58px }
+.portals i:nth-child(2) { width: 72px }
+.portals a:hover,.tabs a:hover,.tabs .on,.portraits a:hover,.chip:hover { border-color: var(--accent); color: var(--accent) }
+.tabs { flex-wrap: wrap; gap: 9px; margin-bottom: 26px }
+.tabs a { font-size: 14px; padding: 7px 14px; border-radius: 8px }
+.tabs .on { background: #27233b }
+.chips { grid-template-columns: repeat(auto-fill,minmax(min(242px,100%),1fr)); gap: 10px }
+.chip { padding: 10px 13px; font-size: 15px; font-weight: 500; min-width: 0 }
+.chip img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px }
+#results a.chip { display: flex; padding: 5px 10px; border: none }
+.portraits { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.portraits a { overflow: hidden; padding-bottom: 12px }
+.portraits img { width: 100%; aspect-ratio: 1.24; object-fit: cover; display: block; margin-bottom: 12px }
+.portraits strong,.portraits small { margin-left: 14px; margin-right: 10px }
+.identity { margin: 24px 0; gap: 25px }
+.identity .sprite { width: 112px; border: 10px solid #171823; border-radius: 12px }
+.entry h1 { margin: 0 0 6px; line-height: 1.36; font-size: clamp(26px,3vw,36px) }
+.entry code { color: var(--dim); word-break: break-all }
+.entry p { max-width: 830px; color: #d1d3df; line-height: 2; font-size: 17px }
+.term { color: #c6b5ff; border-bottom: 1px dotted #8377af }
+.term:hover { color: #f0eaff; border-bottom-style: solid }
+.specimen { grid-template-columns: 44% 1fr; align-items: center; gap: 5%; margin: 25px 0 14px }
+.specimen .zoom img { aspect-ratio: auto; max-height: 440px }
+.specimen .zoom { background: #131320 }
+dl { grid-template-columns: 1fr 1fr; gap: 2px 20px }
+dl div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line) }
+dt { color: var(--dim) }
+dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600 }
+dl div:first-child dd { color: #ff879e }
+.formula { padding: 18px; margin-bottom: 10px; gap: 28px; flex-wrap: wrap }
+.formula .chips { display: flex; align-items: center; flex-wrap: wrap; margin-top: 13px }
+.formula .chip,.formula .chips>span { font-size: 14px; padding: 5px 10px; gap: 6px }
+.formula .sprite { width: 35px }
+.pattern { grid-template-columns: repeat(var(--columns),56px); gap: 3px }
+.pattern>* { display: grid; place-items: center; height: 56px; background: #10111b; border-radius: 5px; font-size: 13px; text-align: center }
+.pattern a:hover { outline: 1px solid var(--accent) }
+@media(max-width:1150px) {
+  #search { width: auto }
+  .portals i { width: 42px }
+  .portals i:nth-child(2) { width: 54px }
+}
+@media(max-width:1050px) {
+  .bar { flex-wrap: wrap; height: auto; padding-top: 12px; row-gap: 4px }
+  nav { order: 5; margin: 0; width: 100%; justify-content: space-between; gap: 10px; height: 46px }
+  .portraits { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .specimen { grid-template-columns: 39% 1fr; gap: 4% }
+  dl div { padding: 7px 0; font-size: 14px }
+  .portals i:nth-child(3) { display: none }
+}
+@media(max-width:800px) {
+  .portals a { padding: 16px }
+  .portals small { font-size: 12px }
+  .portals i:first-child { display: none }
+  .specimen { display: flex; flex-direction: column; align-items: stretch; gap: 20px }
+  .specimen .zoom img { max-height: 340px }
+}
+@media(max-width:640px) {
+  nav { overflow-x: auto; gap: 21px; scrollbar-width: none }
+  .portals { gap: 9px }
+  .portals a { padding: 12px 11px; min-height: 117px; align-items: end }
+  .portals strong { font-size: 17px }
+  .portals small { font-size: 11px }
+  .portals a:last-child { background: linear-gradient(transparent,#1c192a 68%),url(img/mobs/grievewraith.webp) center 20% / cover }
+  .portals div { position: absolute; top: 6px; left: 12px; transform: none; gap: 4px }
+  .portals i,.portals i:first-child,.portals i:nth-child(2),.portals i:nth-child(3) { width: 36px; display: inline-block }
+  .chips,.portraits { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .chip { padding: 9px 6px; font-size: 13px; gap: 6px }
+  .chip .sprite { width: 36px }
+  .portraits strong,.portraits small { font-size: 13px; margin-left: 8px; margin-right: 4px }
+  .identity { gap: 14px }
+  .identity .sprite { width: 80px }
+  .entry h1 { font-size: 23px }
+  .entry p { font-size: 16px }
+  .tabs a { font-size: 13px; padding: 6px 9px }
+  .formula { padding: 12px; gap: 15px }
+  dl { column-gap: 12px }
+  dl div { font-size: 13px }
+}

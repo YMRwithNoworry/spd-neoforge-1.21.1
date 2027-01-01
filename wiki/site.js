@@ -31,6 +31,7 @@ function home() {
     </div>
   </section>
   <div class="wrap home">
+    ${portals()}
     <h2>精选指南 <a href="#index">全部词条 ${arrow}</a></h2>
     ${cards(['weapon','lab','salt','arena'])}
     <h2>机制速查</h2>
@@ -40,7 +41,7 @@ function home() {
 function section([heading, body, image, caption], i) {
   const paragraphs = body.split('\n').map(line => line.startsWith('/')
     ? `<button class="command"><code>${line}</code><span>复制</span></button>`
-    : `<p>${line}</p>`).join('');
+    : `<p>${annotate(line)}</p>`).join('');
   const figure = image ? `<figure><button class="zoom" aria-label="放大截图"><img loading="lazy" src="img/${image}.webp" alt="${caption}"></button><figcaption>${caption}</figcaption></figure>` : '';
   return `<section id="part${i}"><h2>${heading}</h2>${paragraphs}${figure}</section>`;
 }
@@ -49,7 +50,7 @@ function article(id, g) {
   return `<div class="wrap page"><a class="back" href="#home">← 首页</a>
     <div class="article"><article><h1><img src="img/${g.icon}.png" alt="">${g.title}</h1>
     <p class="intro">${g.intro}</p>${g.sections.map(section).join('')}</article>
-    <aside><strong>本页目录</strong>${toc}</aside></div><h2>继续阅读</h2>${links(g.next)}</div>`;
+    <aside><strong>本页目录</strong>${toc}</aside></div>${related('相关图鉴',groupsByGuide[id])}<h2>继续阅读</h2>${links(g.next)}</div>`;
 }
 function render() {
   finder.close();
@@ -57,26 +58,51 @@ function render() {
   const [id, index] = location.hash.slice(1).split('/');
   const g = Object.hasOwn(guides, id) && guides[id];
   const group = Object.hasOwn(groups, id) && groups[id];
-  const active = g ? g.group : group ? id : 'home';
+  const inItems = id === 'items' || id === 'item';
+  const inMobs = id === 'bestiary' || id === 'mob';
+  const active = inItems ? 'items' : inMobs ? 'bestiary' : g ? g.group : group ? id : 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.hash === '#' + active));
-  if (g) {
+  if (id==='item' && Object.hasOwn(items,index)) {
+    main.innerHTML = itemPage(index);
+  } else if (id==='mob' && Object.hasOwn(creatures,index)) {
+    main.innerHTML = creaturePage(index);
+  } else if (inItems || inMobs) {
+    main.innerHTML = library(inMobs,index);
+  } else if (g) {
     main.innerHTML = article(id, g);
   } else if (group || id === 'index') {
     const ids = Object.keys(guides).filter(key => !group || guides[key].group === id);
     main.innerHTML = `<div class="wrap page"><a class="back" href="#home">← 首页</a><h1>${group ? group[0] : '全部词条'}</h1>
-      ${group ? '<p class="intro">' + group[1] + '</p>' + cards(ids) : links(ids)}</div>`;
+      ${group ? '<p class="intro">' + group[1] + '</p>' + cards(ids) : portals()+links(ids)}</div>`;
   } else {
     main.innerHTML = home();
   }
   document.title = main.querySelector('h1').textContent + ' · SPD Wiki';
   main.focus({preventScroll:true});
-  const part = document.getElementById('part' + index);
+  const part = g && document.getElementById('part' + index);
   if (part) part.scrollIntoView();
   else window.scrollTo(0,0);
 }
 function search() {
   const term = query.value.trim().toLowerCase();
   results.replaceChildren();
+  if (term) {
+    const key = term.replace(/^spd:/,'');
+    const hits = [];
+    for (const id of [...creatureIds,...itemIds]) {
+      const name = (items[id] || creatures[id]).name.toLowerCase();
+      const category = items[id]?.category || profiles[id][0];
+      const aliases = id==='grudge_remains_spear' ? '怨骸长矛' : '';
+      const direct = id===key || name===key || aliases===key;
+      const partial = name.includes(key) || id.includes(key) || aliases.includes(key) || category.includes(key);
+      const detail = items[id] ? describe(id) : profiles[id].join(' ');
+      if (direct || partial || detail.toLowerCase().includes(key)) {
+        hits.push({id,category,rank:direct ? 0 : partial ? 1 : 2,length:name.length});
+      }
+    }
+    hits.sort((a,b) => a.rank-b.rank || a.length-b.length);
+    for (const {id,category} of hits) results.insertAdjacentHTML('beforeend',chip(id,' · '+category));
+  }
   for (const [id,g] of Object.entries(guides)) {
     const part = g.sections.findIndex(s => s.join(' ').toLowerCase().includes(term));
     const direct = (g.title + g.intro).toLowerCase().includes(term);
@@ -112,7 +138,7 @@ for (const dialog of [finder, viewer]) {
   };
 }
 main.onclick = async event => {
-  const picture = event.target.closest('.zoom img');
+  const picture = event.target.closest('.zoom')?.querySelector('img');
   if (picture) {
     const img = viewer.querySelector('img');
     img.src = picture.src;
