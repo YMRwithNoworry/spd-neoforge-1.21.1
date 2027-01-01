@@ -41,6 +41,7 @@ import com.example.spd.effect.MindErosionEffect;
 import com.example.spd.effect.PurifiedEffect;
 import com.example.spd.effect.ThirstEffect;
 import com.example.spd.effect.WorshipEffect;
+import com.example.spd.effect.CorrosionEffect;
 import com.example.spd.difficulty.SpdDifficultyGameRules;
 import com.example.spd.entity.AbyssalDrownedEntity;
 import com.example.spd.entity.BloodHandEntity;
@@ -89,7 +90,6 @@ import com.example.spd.item.ResonanceProbeItem;
 import com.example.spd.infection.EntityInfectionState;
 import com.example.spd.infection.InfectionEvidence;
 import com.example.spd.infection.WorldInfectionData;
-import com.example.spd.weather.BloodRainGameplay;
 import com.example.spd.worldgen.SpdOverworldRegion;
 import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
@@ -191,6 +191,8 @@ public final class Spd {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ACID_RAIN =
+            ATTACHMENTS.register("acid_rain", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SALT_SHIELD =
             ATTACHMENTS.register("salt_shield", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
@@ -715,6 +717,8 @@ public final class Spd {
     public static final DeferredHolder<MobEffect, BrainHerniaEffect> BRAIN_HERNIA = MOB_EFFECTS.register(
             "brain_hernia",
             BrainHerniaEffect::new);
+    public static final DeferredHolder<MobEffect, CorrosionEffect> CORROSION =
+            MOB_EFFECTS.register("corrosion", CorrosionEffect::new);
     public static final DeferredHolder<MobEffect, WorshipEffect> WORSHIP = MOB_EFFECTS.register(
             "worship",
             WorshipEffect::new);
@@ -1463,12 +1467,5 @@ public final class Spd {
             EntityInfectionState.addExposure(victim, Math.max(1, (int) Math.ceil(event.getAmount())),
                     victim.level().getGameTime());
         }
-
-        if (attackerEntity instanceof LivingEntity attacker
-                && attacker != event.getEntity()
-                && event.getEntity() instanceof LivingEntity victim) {
-            BloodRainGameplay.reflectPlayerAttack(victim, attacker, event.getAmount());
-        }
-
     }
 }

@@ -1,6 +1,12 @@
 package com.example.spd.entity;
 
-import com.example.spd.weather.BloodRainGrowth;
+import com.example.spd.Spd;
+import com.example.spd.worldgen.SpdBiomes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -13,8 +19,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 /**
  * SPD 地面怪共用的自然生成判据。
  *
- * <p>非感染地形沿用原版的黑暗要求，让主世界夜间和黑暗区域能自然生成 SPD 怪。感染地形保留白天生成，
- * 继续与血雨疯长共用 {@link BloodRainGrowth#isInfectedTerrain} 判定。</p>
+ * <p>非感染地形沿用原版的黑暗要求，让主世界夜间和黑暗区域能自然生成 SPD 怪。感染地形保留白天生成。</p>
  *
  * <p>其余沿用原版规则：和平难度不生成，落点必须是合法地面（{@link Mob#checkMobSpawnRules}）。
  * 「位置本身合不合法」与碰撞箱检查由 {@code NaturalSpawner} 提前完成。刷怪蛋、刷怪笼和 {@code /summon}
@@ -43,7 +48,7 @@ public final class SpdSpawnRules {
             return false;
         }
         if (MobSpawnType.ignoresLightRequirements(spawnType)
-                || BloodRainGrowth.isInfectedTerrain(level, pos)) {
+                || isInfectedTerrain(level, pos)) {
             return true;
         }
         return Monster.isDarkEnoughToSpawn(level, pos, random);
@@ -58,5 +63,20 @@ public final class SpdSpawnRules {
             RandomSource random) {
         return monsterSpawnRules(entityType, level, spawnType, pos, random)
                 && (MobSpawnType.isSpawner(spawnType) || level.canSeeSky(pos));
+    }
+
+    private static final TagKey<Block> INFECTED_TERRAIN =
+            BlockTags.create(ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "infected_terrain"));
+
+    public static boolean isInfectedTerrain(LevelReader level, BlockPos pos) {
+        if (level.getBlockState(pos.below()).is(INFECTED_TERRAIN)) {
+            return true;
+        }
+        return level.getBiome(pos).is(SpdBiomes.GRUDGE_GROVE)
+                || level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA)
+                || level.getBiome(pos).is(SpdBiomes.GRUDGE_CINDER_WASTE)
+                || level.getBiome(pos).is(SpdBiomes.BLOODMARROW_MIRE)
+                || level.getBiome(pos).is(SpdBiomes.INVERSE_GRUDGE_RIFT)
+                || level.getBiome(pos).is(SpdBiomes.CYST_HIGHLANDS);
     }
 }

@@ -71,7 +71,7 @@ function describe(id) {
   if (id.startsWith('bloodmarrow')) return '怨渊海的珊瑚群落成员，适合搭配恨脉海刺布置水下观察室。';
   if (id.startsWith('grievetangle')) return '怨渊海海床上的水下植被。藻林遮挡视线，穿行时留意怨渊溺尸。';
   if (id === 'hatevein_sea_pickle') return '水下可叠放 1 至 4 株，亮度依次为 6、9、12、15。脱水后停止发光。用骨粉可在附近海床增殖。';
-  if (id.endsWith('_grass')) return '感染地表常见的低矮植物。血雨会加速周围感染植被的蔓延。';
+  if (id.endsWith('_grass')) return '感染地表常见的低矮植物。';
   if (id.startsWith('grudge_marrow')) return '怨髓木系列，可用斧采集。原料来自怨林中的怨髓原木。';
   if (id.startsWith('grudge_eroded')) return '怨蚀石建筑构件，可用镐采集。配方中的石材可选石头或下方列出的感染石材。';
   return '残冠竞技场风格的建筑构件。可搭配同材质的整块、楼梯和台阶修筑看台。';

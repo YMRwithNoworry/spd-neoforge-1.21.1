@@ -4,6 +4,7 @@
   "package": "com.example.spd.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AcidWeatherMixin",
     "CreateWorldScreenGameTabMixin"
   ],
   "injectors": {

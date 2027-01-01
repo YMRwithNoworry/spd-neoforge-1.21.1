@@ -3,7 +3,6 @@ package com.example.spd.entity;
 import com.example.spd.Spd;
 import com.example.spd.entity.ai.DreamerCombat;
 import com.example.spd.entity.ai.SpdPrey;
-import com.example.spd.weather.BloodRainGrowth;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -105,7 +104,7 @@ public final class OriginEntity extends Monster implements GeoEntity {
             return false;
         }
         // 普通地形只接受夜间地表采样，避免地下多个高度重复贡献空中刷怪机会。
-        return BloodRainGrowth.isInfectedTerrain(level, pos)
+        return SpdSpawnRules.isInfectedTerrain(level, pos)
                 || (pos.getY() == surface && level.getLevel().isNight());
     }
 

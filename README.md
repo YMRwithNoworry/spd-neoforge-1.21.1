@@ -50,15 +50,15 @@ SPD 有独立于原版和平、简单、普通和困难的五档难度。它会�
 /spd difficulty set <档位>
 ```
 
-### 血雨
+### 酸雨
 
-血雨是 SPD 的独立天气系统。它只在主世界自然发生，也可以用命令手动触发。
+酸雨是 SPD 的独立天气系统。它只在主世界自然发生，也可以用命令手动触发。
 
-血雨期间，感染地形上的模组植物会加速生长和扩散。客户端会播放压低音调的循环雨声，并偶尔响起闷雷。血雨结束时会提示当前天气已经恢复平静。
+酸雨期间，天空变为暗黄绿色。玩家附近随机落下的酸雨每次击中露天方块时，有 50% 概率令它消失。液体和不可破坏的方块除外。SPD 生物命中目标时额外施加 30 秒「腐蚀」，每 5 秒使每件护甲损失 2 点耐久。再次命中会刷新持续时间。
 
 ```mcfunction
 /spd weather
-/spd weather bloodrain 60
+/spd weather acidrain 60
 /spd weather clear
 ```
 
@@ -143,9 +143,9 @@ Ageratum 是可选的手册框架。安装后可以使用 `spd:guidebook` 打开
 # 查看感染战役状态
 /spd infection status
 
-# 查看与控制血雨
+# 查看与控制酸雨
 /spd weather
-/spd weather bloodrain [秒]
+/spd weather acidrain [秒]
 /spd weather clear
 
 # 直接获取模组内容

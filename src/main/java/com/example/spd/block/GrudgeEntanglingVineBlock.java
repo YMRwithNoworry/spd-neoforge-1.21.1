@@ -65,17 +65,6 @@ public final class GrudgeEntanglingVineBlock extends BushBlock {
         // 会重新排程，所以“等空间空出来再长”的行为保留，但每根藤不再挂一个永不释放的方块刻。
     }
 
-    /**
-     * 往上长一格（方块刻与"血雨疯长"共用的唯一实现）。
-     *
-     * <p>为什么要单独暴露出来：血雨里想让藤蔓长得快，<b>不能</b>靠反复
-     * {@code level.scheduleTick(pos, vine, 1)} —— 原版的方块刻调度对同一格会去重（已经排了一个
-     * 更晚的刻时，再排一个更早的会被丢掉），实测排 6 次只长了 1 格。所以血雨直接调这里，
-     * 而方块刻走的也是同一条路径，规则只有一份。</p>
-     *
-     * @param pos 必须是这一列的<b>最上面一节</b>：下面各节的上方已经是自己，本来就不会长
-     * @return 是否真的长出了一格
-     */
     public static boolean growOne(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof GrudgeEntanglingVineBlock vine)) {

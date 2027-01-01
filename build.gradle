@@ -99,8 +99,7 @@ neoForge {
             if (project.hasProperty('vineSelfTest')) {
                 systemProperty 'spd.vine.selfTest', 'true'
             }
-            // 开发期用：血雨天气自检（见 weather/BloodRainSelfTest）。会自己在测试点铺一块感染地，
-            // 先干等 20 秒确认不长，再开一小时血雨确认疯长，最后验 /spd weather 的开关。
+            // 开发期用：酸雨落点、护甲腐蚀与天气命令自检（见 weather/AcidRainSelfTest）。
             if (project.hasProperty('weatherSelfTest')) {
                 systemProperty 'spd.weather.selfTest', 'true'
             }

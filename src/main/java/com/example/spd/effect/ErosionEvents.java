@@ -1,6 +1,7 @@
 package com.example.spd.effect;
 
 import com.example.spd.Spd;
+import com.example.spd.weather.SpdAcidRain;
 import com.example.spd.entity.ai.SpdPrey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -36,6 +37,9 @@ public final class ErosionEvents {
                 && attacker != null
                 && attacker != victim
                 && SpdPrey.isSpdEntity(attacker)) {
+            if (SpdAcidRain.isActive(victim.level())) {
+                CorrosionEffect.inflict(victim);
+            }
             victim.addEffect(new MobEffectInstance(Spd.EROSION, ErosionEffect.DURATION_TICKS));
         }
     }

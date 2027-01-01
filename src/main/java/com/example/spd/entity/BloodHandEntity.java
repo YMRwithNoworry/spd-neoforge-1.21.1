@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 import java.util.UUID;
 
 /**
- * 血雨中从湿地面升起的血手。实体本身只负责时序与惩罚，外观由客户端方块渲染器组合成手掌和手指。
+ * 从地面升起的血手。实体本身只负责时序与惩罚，外观由客户端方块渲染器组合成手掌和手指。
  */
 public final class BloodHandEntity extends Entity {
     private static final EntityDataAccessor<Integer> AGE =
