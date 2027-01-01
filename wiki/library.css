@@ -151,3 +151,12 @@ a.slot:hover,a.slot:focus-visible { background: #bcbcbc; outline: 2px solid #fff
   dl { column-gap: 12px }
   dl div { font-size: 13px }
 }
+
+article .recipe-grid { margin-top: 16px }
+.more-recipes { margin-bottom: 18px }
+.more-recipes summary {
+  cursor: pointer; color: var(--accent); padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.more-recipes summary:hover { background: #27233b }
+.more-recipes[open] summary { margin-bottom: 16px }

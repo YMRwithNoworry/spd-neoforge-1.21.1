@@ -139,8 +139,6 @@ function itemPage(id) {
   if (['grudge_forged_sword','grudge_forged_axe'].includes(id)) add(itemIds.filter(k=>items[k].effect));
   if (id.startsWith('laboratory') || id==='server_block') add([...cardsByGrade,'laboratory_door','server_block']);
   if (item.recipes?.some(r=>r[1].flat().includes('stone_substitutes'))) add(stones);
-  if (stones.includes(id)) add(itemIds.filter(k=>k.startsWith('grudge_eroded_rock_')));
-  if (id==='dark_erosion_reaction_vessel') add(itemIds.filter(k=>items[k].recipes?.some(r=>r[0]==='黯蚀反应釜')));
   const guide = guideFor(id);
   add(groupsByGuide[guide]);
   more.delete(id);
@@ -150,7 +148,7 @@ function itemPage(id) {
   <p>${annotate(describe(id),id)}</p>
   ${drops.length?'<h2>生物掉落</h2><div class="chips">'+drops.join('')+'</div>':''}
   ${itemRecipes(id)}
-  ${related('可用于制作',item.uses)}${related('相关图鉴',[...more])}
+  ${related('相关图鉴',[...more])}
   <h2>相关攻略</h2>${links([guide])}</div>`;
 }
 function creaturePage(id) {
@@ -170,5 +168,6 @@ function creaturePage(id) {
     ${spawn?`<small>群系追加生成权重 ${spawn[0]} · 每组 ${spawn[1]===spawn[2]?spawn[1]:spawn[1]+'–'+spawn[2]} 只。权重用于候选生物间的抽选，实际出现还受环境和额外判定影响。</small>`:''}
     <h2>能力与应对</h2><p>${annotate(skills,id)}</p>
     ${drops?.length?'<h2>基础掉落表</h2><div class="chips">'+drops.map(([k,n,rate])=>chip(k,` ×${n} · ${rate}`)).join('')+'</div>':''}
+    ${dropRecipes(drops)}
     ${related('相关图鉴',[...more])}<h2>相关攻略</h2>${links([guide])}</div>`;
 }

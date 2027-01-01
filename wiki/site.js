@@ -38,12 +38,12 @@ function home() {
     ${links(['infection','mobs','craft','newborn','survey','sea'])}
   </div>`;
 }
-function section([heading, body, image, caption], i) {
+function section([heading, body, image, caption, outputs], i) {
   const paragraphs = body.split('\n').map(line => line.startsWith('/')
     ? `<button class="command"><code>${line}</code><span>复制</span></button>`
     : `<p>${annotate(line)}</p>`).join('');
   const figure = image ? `<figure><button class="zoom" aria-label="放大截图"><img loading="lazy" src="img/${image}.webp" alt="${caption}"></button><figcaption>${caption}</figcaption></figure>` : '';
-  return `<section id="part${i}"><h2>${heading}</h2>${paragraphs}${figure}</section>`;
+  return `<section id="part${i}"><h2>${heading}</h2>${paragraphs}${guideRecipes(outputs)}${figure}</section>`;
 }
 function article(id, g) {
   const toc = g.sections.map(([title],i) => `<a href="#${id}/${i}">${title}</a>`).join('');
@@ -107,7 +107,7 @@ function search() {
     for (const {id,category} of hits) results.insertAdjacentHTML('beforeend',chip(id,' · '+category));
   }
   for (const [id,g] of Object.entries(guides)) {
-    const part = g.sections.findIndex(s => s.join(' ').toLowerCase().includes(term));
+    const part = g.sections.findIndex(s => s.slice(0,4).join(' ').toLowerCase().includes(term));
     const direct = (g.title + g.intro).toLowerCase().includes(term);
     if (!direct && part < 0) continue;
     const a = document.createElement('a');

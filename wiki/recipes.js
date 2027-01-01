@@ -91,14 +91,46 @@ function recipe({id,station,rows,count,shaped}) {
 function recipeGrid(list) {
   return '<div class="recipe-grid">'+list.map(recipe).join('')+'</div>';
 }
+function recipeSection(title,list) {
+  if (!list.length) return '';
+  const heading = `<h2>${title}<a href="#craft">全部配方 →</a></h2>`;
+  if (list.length<=3) return heading+recipeGrid(list);
+  return heading+recipeGrid(list.slice(0,3))+
+    `<details class="more-recipes"><summary>其余 ${list.length-3} 条${title}</summary>${recipeGrid(list.slice(3))}</details>`;
+}
+function usesIngredient(recipe,ids) {
+  return recipe.rows.some(row=>row.some(k=>ids.includes(k)));
+}
 function itemRecipes(id) {
-  const list = recipes.filter(r=>r.station==='socket' ? r.rows[0][1]===id :
-    r.id===id || (id==='dark_gold_silt' && r.id==='random'));
-  const links = [];
-  if (id===vesselId || list.some(r=>r.station==='vessel')) links.push('<a class="term" href="#craft/vessel">反应釜配方与副产物概率 →</a>');
-  if (['grudge_forged_sword','grudge_forged_axe'].includes(id)) links.push('<a class="term" href="#craft/socket">查看镶嵌配方 →</a>');
-  const heading = id==='dark_gold_silt' ? '加工用途' : '制作方式';
-  return (list.length?`<h2>${heading}<a href="#craft">全部配方 →</a></h2>`+recipeGrid(list):'')+links.join('');
+  const made = recipes.filter(r=>r.station!=='socket' && r.id===id);
+  const uses = recipes.filter(r=>r.station!=='socket' && usesIngredient(r,[id]));
+  const sockets = recipes.filter(r=>r.station==='socket' && usesIngredient(r,[id]));
+  let html = recipeSection('制作方式',made)+recipeSection('材料用途',uses)+recipeSection('镶嵌配方',sockets);
+  if (stones.includes(id)) {
+    const alternatives = recipes.filter(r=>usesIngredient(r,['stone_substitutes'])).map(r=>({
+      ...r, rows:r.rows.map(row=>row.map(k=>k==='stone_substitutes' ? id : k))
+    }));
+    html += recipeSection('可替代石头的配方',alternatives);
+  }
+  if (id===vesselId) {
+    html += recipeSection('釜内加工',recipes.filter(r=>r.station==='vessel'));
+  }
+  if (id===vesselId || [...made,...uses].some(r=>r.station==='vessel')) {
+    html += '<a class="term" href="#craft/vessel">反应釜副产物概率 →</a>';
+  }
+  return html;
+}
+function dropRecipes(drops) {
+  if (!drops?.length) return '';
+  const ids = drops.map(([id])=>id);
+  const uses = recipes.filter(r=>usesIngredient(r,ids));
+  uses.sort((a,b)=>Number(b.id==='grudge_remains_spear')-Number(a.id==='grudge_remains_spear'));
+  return recipeSection('掉落物用途',uses);
+}
+function guideRecipes(outputs) {
+  if (!outputs) return '';
+  const list = outputs.flatMap(id=>recipes.filter(r=>r.id===id && r.station!=='socket'));
+  return recipeGrid(list);
 }
 function recipeBook(index) {
   const active = Object.hasOwn(stations,index) ? index : 'all';
