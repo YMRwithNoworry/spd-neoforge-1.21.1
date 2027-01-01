@@ -42,6 +42,13 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<org.joml.Vector3f> SECOND =
             SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.VECTOR3);
+    public static final int WAVE_INTERVAL = 24;
+    public static final int WAVE_TICKS = 61;
+    public static final float WAVE_SPEED = .8F;
+    public static final int MAX_WAVES = 3;
+    private static final EntityDataAccessor<Long> WAVE_START =
+            SynchedEntityData.defineId(ForgingGazeEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> WAVE_COUNT = integer();
     public static final byte SHOCK = 71;
     public int lastShock = -100;
     private static final EntityDataAccessor<Long> START =
@@ -94,6 +101,7 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(WAVE_START, 0L).define(WAVE_COUNT, 0);
         builder.define(ACTION, 0).define(FLAGS, 0).define(START, 0L).define(ANGLE, 0F);
         builder.define(AIM, new org.joml.Vector3f()).define(SECOND, new org.joml.Vector3f());
     }
@@ -165,6 +173,18 @@ public final class ForgingGazeEntity extends Monster implements GeoEntity {
     public Phase phase() {
         float hp = getHealth() / getMaxHealth();
         return hp > .65F ? Phase.FORGING : hp > .30F ? Phase.PRESSURE : Phase.DESPAIR;
+    }
+
+    // 只同步成功释放的波列。蓄力被打断时不产生波，后续动作也不会截断已释放的波。
+    void releaseWaves(int count) {
+        entityData.set(WAVE_START, level().getGameTime());
+        entityData.set(WAVE_COUNT, count);
+    }
+
+    public int waveAge(int index) {
+        if (index >= entityData.get(WAVE_COUNT)) return -1;
+        long age = level().getGameTime() - entityData.get(WAVE_START) - (long) index * WAVE_INTERVAL;
+        return age >= 0 && age <= WAVE_TICKS ? (int) age : -1;
     }
 
     public Action action() { return ACTIONS[entityData.get(ACTION)]; }

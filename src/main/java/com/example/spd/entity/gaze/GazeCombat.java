@@ -40,9 +40,9 @@ final class GazeCombat {
     private final Map<UUID, Integer> residue = new HashMap<>();
     private List<UUID> locks = List.of();
     private Vec3 impact = Vec3.ZERO, facing = Vec3.ZERO;
-    private int hammer = 60, hook = 140, shears = 200, press = 100, triple = 80, beam;
+    private int hammer = 45, hook = 105, shears = 150, press = 75, triple = 60, beam;
     private final Map<Action, Integer> readySince = new java.util.EnumMap<>(Action.class);
-    private int scan = 360, drip = 600, recovery, repeats;
+    private int scan = 280, drip = 460, recovery, repeats;
     private UUID combo;
     private final Map<UUID, Integer> pulls = new HashMap<>();
     private record Focus(int first, int last, int hits) {}
@@ -145,7 +145,7 @@ final class GazeCombat {
             if (boss.phase() != Phase.FORGING && press > 0) press--;
             if (boss.phase() == Phase.DESPAIR && triple > 0) triple--;
             if (boss.exposed == 0 && --scan <= 0) {
-                scan = 360;
+                scan = 280;
                 boss.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 4, 1.6F);
                 for (ServerPlayer p : players) {
                     if (!visible(level, boss.eye(), p)) continue;
@@ -154,7 +154,7 @@ final class GazeCombat {
                 }
             }
             if (boss.phase() == Phase.FORGING && --drip <= 0) {
-                drip = 600;
+                drip = 460;
                 summon(boss, target, 2 + boss.getRandom().nextInt(2));
             }
             if (boss.action() == Action.IDLE) {
@@ -193,7 +193,6 @@ final class GazeCombat {
             level.sendParticles(debris, p.x, p.y, p.z, 12, .65, .32, .65, .35);
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, 1, .4, .1, .4, .04);
         }
-        if (t >= 84) circle(level, origin.add(0, .2, 0), r + (t - 84) * .7, HOT);
     }
 
     static void summon(ForgingGazeEntity boss, ServerPlayer player, int count) {
@@ -258,17 +257,17 @@ final class GazeCombat {
             case BEAM -> {
                 locks = List.of(beamTarget.getUUID());
                 focus.remove(beamTarget.getUUID());
-                beam = 240;
+                beam = 180;
                 start(Action.BEAM);
             }
             case PRESS -> {
-                press = 480;
-                repeats = 2 + boss.getRandom().nextInt(2);
+                press = 360;
+                repeats = phase == Phase.DESPAIR ? ForgingGazeEntity.MAX_WAVES : 2 + boss.getRandom().nextInt(2);
                 start(Action.PRESS);
             }
             case TRIPLE, HAMMER -> {
-                if (next == Action.TRIPLE) triple = 360;
-                else hammer = 240;
+                if (next == Action.TRIPLE) triple = 260;
+                else hammer = 180;
                 impact = ground(level, target);
                 boss.aim(impact, impact);
                 start(next);
@@ -280,7 +279,7 @@ final class GazeCombat {
                     readySince.remove(Action.HOOK);
                     hook = 10;
                 } else {
-                    hook = 280;
+                    hook = 210;
                     start(Action.HOOK);
                 }
             }
@@ -299,7 +298,7 @@ final class GazeCombat {
 
     private void cut(ServerPlayer target) {
         combo = null;
-        shears = 320;
+        shears = 240;
         Vec3 point = target.position().add(0, 1, 0);
         boss.aim(point, point);
         facing = target.position().subtract(boss.orb()).multiply(1, 0, 1).normalize();
@@ -377,15 +376,12 @@ final class GazeCombat {
                 if (t >= 32) finish(12);
             }
             case PRESS -> {
-                if (t < 60 && t % 2 == 0) {
-                    circle(level, boss.orb(), 5 - t / 15., HOT);
-                    level.sendParticles(ParticleTypes.SQUID_INK, boss.orb().x, boss.orb().y, boss.orb().z, 8, 2, 2, 2, .1);
-                }
-                if (t == 60) {
+                if (t == Action.PRESS.windup) {
+                    boss.releaseWaves(repeats);
                     boss.overload = 120;
                     boss.playSound(SoundEvents.WARDEN_SONIC_BOOM, 4, .65F);
                     for (int i = 0; i < repeats; i++) waves.add(new Wave(boss.position().add(0, .25, 0),
-                            boss.tickCount + i * 24, new HashSet<>()));
+                            boss.tickCount + i * ForgingGazeEntity.WAVE_INTERVAL, new HashSet<>()));
                     finish(35);
                 }
             }
@@ -397,7 +393,7 @@ final class GazeCombat {
                     line(level, boss.eye(), player.getEyePosition(), t < 20 ? RED : INK);
                     if (t >= 20 && t % 20 == 0 && t < 100) {
                         boss.playSound(SoundEvents.WARDEN_SONIC_BOOM, 3, 1.5F);
-                        damage(player, 10);
+                        damage(player, 12);
                     }
                 }
                 if (t >= 100) finish(15);
@@ -416,7 +412,7 @@ final class GazeCombat {
             if (!player.onGround() || Math.abs(player.getY() - impact.y) > 2
                     || horizontal(player.position(), impact) > 10) continue;
             shock(player);
-            if (damage(player, 14 + boss.getRandom().nextInt(5))) {
+            if (damage(player, 16 + boss.getRandom().nextInt(5))) {
                 player.push(0, .85, 0);
                 player.hurtMarked = true;
             }
@@ -431,7 +427,7 @@ final class GazeCombat {
             hook = 100;
             return;
         }
-        if (damage(player, 8)) {
+        if (damage(player, 9)) {
             pulls.put(player.getUUID(), boss.tickCount + 28);
             if (boss.phase() != Phase.FORGING && shears == 0 && !boss.disabled(Kind.SHEARS)) combo = player.getUUID();
         }
@@ -452,7 +448,7 @@ final class GazeCombat {
                         old.getAmplifier(), old.isAmbient(), old.isVisible(), old.showIcon()));
             }
         }
-        damage(player, 12);
+        damage(player, 14);
     }
 
     private void shock(ServerPlayer player) {
@@ -494,18 +490,17 @@ final class GazeCombat {
             if (boss.tickCount % 10 == 0) player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1));
             if (boss.tickCount % 20 == 0) pollute(player);
         }
-        waves.removeIf(wave -> boss.tickCount - wave.start > 61);
+        waves.removeIf(wave -> boss.tickCount - wave.start > ForgingGazeEntity.WAVE_TICKS);
         for (Wave wave : waves) {
             int age = boss.tickCount - wave.start;
             if (age < 0) continue;
             if (age == 0) boss.playSound(SoundEvents.WARDEN_SONIC_BOOM, 4, .65F);
-            double radius = age * .8;
-            if (age % 2 == 0) circle(level, wave.point, radius, RED);
+            double radius = age * ForgingGazeEntity.WAVE_SPEED;
             for (var player : players) {
                 if (Math.abs(horizontal(player.position(), wave.point) - radius) <= 1
                         && Math.abs(player.getY() - wave.point.y) < 3 && wave.hit.add(player.getUUID())) {
                     shock(player);
-                    damage(player, 18);
+                    damage(player, 20);
                     GazeResentment.add(boss, player, 1);
                 }
             }

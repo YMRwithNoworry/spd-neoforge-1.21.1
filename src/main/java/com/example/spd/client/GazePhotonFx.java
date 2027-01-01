@@ -3,7 +3,9 @@ package com.example.spd.client;
 import com.example.spd.Spd;
 import com.example.spd.entity.gaze.ForgingGazeEntity;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
+import com.lowdragmc.photon.client.gameobject.IFXObject;
 import com.lowdragmc.photon.client.light.DynamicLightManager;
 import com.lowdragmc.photon.client.light.FogProvider;
 import com.lowdragmc.photon.client.light.FogSink;
@@ -23,6 +25,9 @@ final class GazePhotonFx implements FogProvider, LightProvider {
     private static final ResourceLocation SEAL = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "forge_seal");
     private static final ResourceLocation TIMER = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "forge_timer");
 
+    private static final ResourceLocation WAVE = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "forge_wave");
+    private final WaveEffect[] waves = new WaveEffect[ForgingGazeEntity.MAX_WAVES];
+    private WaveEffect charge;
     private final ForgingGazeEntity boss;
     private EntityEffectExecutor seal, timer;
     private Vec3 center;
@@ -41,6 +46,7 @@ final class GazePhotonFx implements FogProvider, LightProvider {
         fx.seen = true;
         fx.fog = Mth.approach(fx.fog, boss.phase() == ForgingGazeEntity.Phase.DESPAIR ? strength : 0, .025F);
         fx.warning();
+        fx.updateWaves();
     }
 
     static void finishTick() {
@@ -61,8 +67,71 @@ final class GazePhotonFx implements FogProvider, LightProvider {
 
     private void close() {
         stopWarning();
+        stop(charge);
+        for (var wave : waves) stop(wave);
         DynamicLightManager.removeProvider(boss.level(), this);
         DynamicLightManager.removeFogProvider(boss.level(), this);
+    }
+
+    private static void stop(EntityEffectExecutor effect) {
+        if (valid(effect)) effect.getRuntime().destroy(true);
+    }
+
+    private void updateWaves() {
+        int t = boss.elapsed();
+        boolean pressing = boss.action() == ForgingGazeEntity.Action.PRESS;
+        boolean rising = boss.action() == ForgingGazeEntity.Action.RISE && t >= 84;
+        if (pressing || rising) {
+            charge = wave(charge, pressing ? boss.orb() : boss.position().add(0, .25, 0));
+            if (charge != null) {
+                if (pressing) charge.expand(9 - t / 14F, -1 / 14F);
+                else charge.expand(8.625F + (t - 84) * .7F, .7F);
+            }
+        } else {
+            stop(charge);
+            charge = null;
+        }
+        for (int i = 0; i < waves.length; i++) {
+            int age = boss.waveAge(i);
+            if (age < 0) {
+                stop(waves[i]);
+                waves[i] = null;
+                continue;
+            }
+            waves[i] = wave(waves[i], boss.position().add(0, .25, 0));
+            if (waves[i] != null) waves[i].expand(age * ForgingGazeEntity.WAVE_SPEED, ForgingGazeEntity.WAVE_SPEED);
+        }
+    }
+
+    private WaveEffect wave(WaveEffect current, Vec3 point) {
+        if (valid(current)) return current;
+        var effect = FXHelper.getFX(WAVE);
+        if (effect == null) return null;
+        var executor = new WaveEffect(effect, boss, point);
+        executor.start();
+        return executor;
+    }
+
+    private static final class WaveEffect extends EntityEffectExecutor {
+        private float radius, speed;
+
+        WaveEffect(FX effect, ForgingGazeEntity boss, Vec3 point) {
+            super(effect, boss.level(), boss, AutoRotate.NONE);
+            setAllowMulti(true);
+            setOffset(point.subtract(boss.getEyePosition()).toVector3f());
+        }
+
+        void expand(float radius, float speed) {
+            this.radius = radius;
+            this.speed = speed;
+        }
+
+        @Override
+        public void updateFXObjectFrame(IFXObject object, float partialTick) {
+            if (getRuntime() == null || object != getRuntime().root) return;
+            float scale = Math.max(.05F, radius + speed * partialTick);
+            object.updateScale(new Vector3f(scale, 1, scale));
+        }
     }
 
     private void warning() {
@@ -115,6 +184,16 @@ final class GazePhotonFx implements FogProvider, LightProvider {
 
     @Override
     public void submitLights(LightSink sink, float partial) {
+        for (var wave : waves) {
+            if (!valid(wave)) continue;
+            // Four red light pools sweep across the floor with each front.
+            for (int i = 0; i < 4; i++) {
+                double angle = i * Math.PI / 2 + wave.radius * .055;
+                double r = wave.radius + wave.speed * partial;
+                sink.next().point().at(boss.getX() + r * Math.cos(angle), boss.getY() + 1, boss.getZ() + r * Math.sin(angle))
+                        .color(1, .07F, .018F).intensity(5).range(10).sourceRadius(2).shadows(false);
+            }
+        }
         if (center == null) return;
         float charge = 1 - (remaining - partial) / duration;
         sink.next().point().at(center.x, center.y + 1.4, center.z)
