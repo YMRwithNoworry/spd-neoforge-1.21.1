@@ -80,7 +80,30 @@ const items = {
   },
   "bloodthirst_sickle": {
     "name": "嗜血钩镰",
-    "category": "武器与装备"
+    "category": "武器与装备",
+    "recipes": [
+      [
+        "工作台",
+        [
+          [
+            "scythe_blade_remains",
+            "scythe_blade_remains",
+            "grudge_forged_ingot"
+          ],
+          [
+            "",
+            "",
+            "grudge_forged_ingot"
+          ],
+          [
+            "",
+            "",
+            "grudge_bone_handle"
+          ]
+        ],
+        1
+      ]
+    ]
   },
   "branch_spawn_egg": {
     "name": "分支刷怪蛋",
@@ -296,6 +319,7 @@ const items = {
       ]
     ],
     "uses": [
+      "bloodthirst_sickle",
       "grudge_forged_axe",
       "grudge_forged_hoe",
       "grudge_forged_pickaxe",
@@ -625,6 +649,7 @@ const items = {
       ]
     ],
     "uses": [
+      "bloodthirst_sickle",
       "grudge_forged_axe",
       "grudge_forged_hoe",
       "grudge_forged_pickaxe",
@@ -1535,6 +1560,7 @@ const items = {
     "name": "镰刃残骸",
     "category": "材料与矿石",
     "uses": [
+      "bloodthirst_sickle",
       "execution_crystal",
       "grudge_remains_spear"
     ]

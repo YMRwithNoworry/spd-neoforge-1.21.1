@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_blade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "spd:scythe_blade_remains" }] }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "spd:bloodthirst_sickle" }
+    }
+  },
+  "requirements": [["has_blade", "has_recipe"]],
+  "rewards": { "recipes": ["spd:bloodthirst_sickle"] }
+}
