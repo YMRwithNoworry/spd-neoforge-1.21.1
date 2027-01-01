@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "spd:salt_shield",
     "spd:fire_tornado",
     "spd:sickle_return",
     "spd:tornado_impact",

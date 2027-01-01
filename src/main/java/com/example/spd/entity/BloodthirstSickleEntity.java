@@ -197,7 +197,10 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
     private void hitTarget(ServerLevel level, Player owner, Entity target) {
         if (!hitTargets.isEmpty()) bounceCount++;
         hitTargets.add(victim(target).getUUID());
-        damageTarget(owner, target, owner.damageSources().playerAttack(owner), 1.0F);
+        DamageSource source = victim(target) instanceof Player
+                ? level.damageSources().thrown(this, owner)
+                : owner.damageSources().playerAttack(owner);
+        damageTarget(owner, target, source, 1.0F);
 
         chainTarget = findNextTarget(level, target.getBoundingBox().getCenter(), owner);
         if (chainTarget == null) {

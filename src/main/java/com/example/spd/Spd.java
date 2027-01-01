@@ -82,6 +82,7 @@ import com.example.spd.item.GrudgeRemainsSpearItem;
 import com.example.spd.item.PureClusterItem;
 import com.example.spd.item.BloodthirstSickleItem;
 import com.example.spd.item.SaltCrystalArmorItem;
+import com.example.spd.item.SaltCrystalShield;
 import com.example.spd.item.GrudgeToolTier;
 import com.example.spd.item.PurifyingWaterItem;
 import com.example.spd.item.ResonanceProbeItem;
@@ -114,6 +115,7 @@ import java.util.Map;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -167,10 +169,12 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import terrablender.api.Regions;
@@ -185,6 +189,10 @@ public final class Spd {
     public static final String MOD_ID = "spd";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SALT_SHIELD =
+            ATTACHMENTS.register("salt_shield", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
@@ -1270,6 +1278,7 @@ public final class Spd {
         SpdDifficultyGameRules.register();
         BLOCKS.register(modEventBus);
         ARMOR_MATERIALS.register(modEventBus);
+        ATTACHMENTS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
@@ -1397,7 +1406,13 @@ public final class Spd {
             return;
         }
 
-        if (event.getEntity() instanceof Player player && SpiritEntity.intercept(player, event.getSource())) {
+        if (event.getSource().is(SaltCrystalShield.CONTACT)) {
+            // Contact pulses must not give the mob a fresh melee invulnerability window.
+            event.setInvulnerabilityTicks(event.getEntity().invulnerableTime);
+            return;
+        }
+        if (event.getEntity() instanceof Player player && (SpiritEntity.intercept(player, event.getSource())
+                || SaltCrystalShield.intercept(player, event.getSource()))) {
             event.setCanceled(true);
             return;
         }

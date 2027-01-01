@@ -320,7 +320,7 @@ public final class NewbornSummons {
         return protectedPlayer(mob) != null || mob.getPersistentData().hasUUID(OWNER);
     }
 
-    static boolean isProtectedTarget(Mob mob, Entity target) {
+    public static boolean isProtectedTarget(Mob mob, Entity target) {
         if (target == null) return false;
         var data = mob.getPersistentData();
         if (data.hasUUID(OWNER) && target.getUUID().equals(data.getUUID(OWNER))) return true;
