@@ -98,6 +98,7 @@ public final class SpdAcidRain {
             sampleSurface(overworld);
             return;
         }
+        if (StormDisaster.active()) return;
         if (nextRollTicks > 0) {
             nextRollTicks--;
             return;
@@ -171,6 +172,7 @@ public final class SpdAcidRain {
         if (server == null) {
             return;
         }
+        StormDisaster.stop(server);
         active = true;
         remainingTicks = Math.max(20, ticks);
         totalEvents++;

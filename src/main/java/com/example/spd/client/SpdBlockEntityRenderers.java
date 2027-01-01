@@ -135,6 +135,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.BRANCH.get(), BranchRenderer::new);
         event.registerEntityRenderer(Spd.ORIGIN.get(), OriginRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN_CAGE.get(), NewbornCageRenderer::new);
+        event.registerEntityRenderer(Spd.BALL_LIGHTNING.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN_BLACK_HOLE.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_BLACK_HOLE.get(), NoopRenderer::new);
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_SPEAR_PROJECTILE.get(), GrudgeRemainsSpearRenderer::new);

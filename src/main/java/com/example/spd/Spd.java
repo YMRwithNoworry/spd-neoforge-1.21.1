@@ -112,6 +112,11 @@ import com.example.spd.worldgen.QuicksilverVentFeature;
 import com.example.spd.worldgen.SunkenGrievetempleFeature;
 import java.util.List;
 import java.util.Map;
+import com.example.spd.weather.BallLightning;
+import com.example.spd.weather.StormDisaster;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -191,6 +196,10 @@ public final class Spd {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Vec3>> STORM_CENTER =
+            ATTACHMENTS.register("storm_center", () -> AttachmentType.builder(() -> StormDisaster.CLEAR)
+                    .sync((holder, player) -> holder == player,
+                            StreamCodec.of(FriendlyByteBuf::writeVec3, FriendlyByteBuf::readVec3)).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ACID_RAIN =
             ATTACHMENTS.register("acid_rain", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SALT_SHIELD =
@@ -946,6 +955,10 @@ public final class Spd {
                             .noSave()
                             .noSummon()
                             .build("bloodthirst_sickle_projectile"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BallLightning>> BALL_LIGHTNING =
+            ENTITY_TYPES.register("ball_lightning", () -> EntityType.Builder.of(BallLightning::new, MobCategory.MISC)
+                    .sized(1.5F, 1.5F).eyeHeight(.75F).clientTrackingRange(12).updateInterval(2)
+                    .noSave().build("ball_lightning"));
     public static final DeferredHolder<EntityType<?>, EntityType<GrudgeFlameTornadoEntity>> GRUDGE_FLAME_TORNADO =
             ENTITY_TYPES.register(
                     "grudge_flame_tornado",

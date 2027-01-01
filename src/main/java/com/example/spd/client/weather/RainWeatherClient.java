@@ -1,6 +1,9 @@
 package com.example.spd.client.weather;
 
 import com.example.spd.Spd;
+import com.example.spd.weather.StormDisaster;
+import com.lowdragmc.photon.client.gameobject.IFXObject;
+import net.minecraft.world.phys.Vec3;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -20,8 +23,12 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID, value = Dist.CLIENT)
-public final class AcidRainClient {
+public final class RainWeatherClient {
     private static final ResourceLocation CLOUDS = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "acid_clouds");
+    private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "storm_vortex");
+    private static Vec3 center = StormDisaster.CLEAR;
+    private static Vec3 previousEye;
+    private static Vec3 eye;
     private static final int RADIUS = 13;
     private static final int SIDE = 2 * RADIUS + 1;
     private static final int[] FLOOR = new int[SIDE * SIDE];
@@ -30,11 +37,21 @@ public final class AcidRainClient {
     private static AcidRainSound rain;
     private static int originX, originZ;
 
-    private AcidRainClient() {}
+    private RainWeatherClient() {}
 
     public static boolean active(Minecraft mc) {
         return mc.level != null && mc.level.dimension() == Level.OVERWORLD && mc.player != null
-                && mc.player.hasData(Spd.ACID_RAIN) && mc.player.getData(Spd.ACID_RAIN);
+                && ((mc.player.hasData(Spd.ACID_RAIN) && mc.player.getData(Spd.ACID_RAIN))
+                || !stormCenter(mc).equals(StormDisaster.CLEAR));
+    }
+
+    private static Vec3 stormCenter(Minecraft mc) {
+        return mc.player != null && mc.player.hasData(Spd.STORM_CENTER)
+                ? mc.player.getData(Spd.STORM_CENTER) : StormDisaster.CLEAR;
+    }
+
+    private static boolean storm() {
+        return !center.equals(StormDisaster.CLEAR);
     }
 
     private static void clear() {
@@ -46,16 +63,25 @@ public final class AcidRainClient {
         clouds = null;
         rain = null;
         observer = null;
+        center = StormDisaster.CLEAR;
     }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (observer != mc.player || !active(mc)) {
-            clear();
-            if (!active(mc)) return;
+        if (!active(mc)) {
+            if (observer != null) clear();
+            return;
         }
         if (mc.isPaused()) return;
+        Vec3 target = stormCenter(mc);
+        if (observer != mc.player || center.distanceToSqr(target) > 256) {
+            clear();
+            eye = target;
+        }
+        center = target;
+        previousEye = eye;
+        eye = eye.lerp(target, .35);
         var camera = mc.gameRenderer.getMainCamera().getBlockPosition();
         if (observer == null || camera.getX() != originX + RADIUS || camera.getZ() != originZ + RADIUS
                 || mc.level.getGameTime() % 5 == 0) {
@@ -75,9 +101,19 @@ public final class AcidRainClient {
         }
         rain.update(camera.getY() >= FLOOR[FLOOR.length / 2] ? 1 : .32F);
         if (clouds == null || clouds.getRuntime() == null || !clouds.getRuntime().isValid()) {
-            var fx = FXHelper.getFX(CLOUDS);
+            var fx = FXHelper.getFX(storm() ? STORM : CLOUDS);
             if (fx == null) return;
-            clouds = new EntityEffectExecutor(fx, mc.level, observer, EntityEffectExecutor.AutoRotate.NONE);
+            clouds = new EntityEffectExecutor(fx, mc.level, observer, EntityEffectExecutor.AutoRotate.NONE) {
+                @Override
+                public void updateFXObjectFrame(IFXObject object, float partialTick) {
+                    if (!storm()) {
+                        super.updateFXObjectFrame(object, partialTick);
+                    } else if (getRuntime() != null && object == getRuntime().root) {
+                        object.updatePos(previousEye.lerp(eye, partialTick).toVector3f());
+                    }
+                }
+            };
+            if (storm()) clouds.setOffset(eye.subtract(observer.getEyePosition()).toVector3f());
             clouds.setForcedDeath(true);
             clouds.start();
         }
@@ -86,18 +122,30 @@ public final class AcidRainClient {
     @SubscribeEvent
     public static void fog(ViewportEvent.ComputeFogColor event) {
         if (!active(Minecraft.getInstance()) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
+        if (storm()) {
+            event.setRed(event.getRed() * .33F);
+            event.setGreen(event.getGreen() * .40F);
+            event.setBlue(event.getBlue() * .48F);
+            return;
+        }
         event.setRed(event.getRed() * .51F);
         event.setGreen(event.getGreen() * .53F);
         event.setBlue(event.getBlue() * .17F);
     }
 
     // One batch of camera-facing streaks. World-space phases keep rain fixed as the camera moves.
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || observer == null) return;
+        if (observer == null) return;
+        var stage = storm() ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_WEATHER;
+        if (event.getStage() != stage) return;
         var mc = Minecraft.getInstance();
         if (!active(mc)) return;
         var camera = event.getCamera().getPosition();
+        if (storm()) {
+            event.getPoseStack().pushPose();
+            event.getPoseStack().mulPose(event.getModelViewMatrix());
+        }
         var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer out = buffers.getBuffer(RenderType.debugQuads());
         var matrix = event.getPoseStack().last().pose();
@@ -116,7 +164,8 @@ public final class AcidRainClient {
             float dx = -z * width;
             float dz = x * width;
             int alpha = (int)(162 * (1 - distance / RADIUS));
-            int color = (alpha << 24) | 0xCBFF38;
+            int color = (alpha << 24) | (storm() ? 0x92B2DA : 0xCBFF38);
+            int tip = storm() ? 0x0090B8FF : 0x00E7FF76;
             float phase = (seed >>> 16) / 65536F - time * .0625F;
             float y = Mth.frac(phase - (float)(camera.y / 10)) * 10;
             for (int j = -2; j <= 0; j++) {
@@ -126,10 +175,12 @@ public final class AcidRainClient {
                 bottom = Math.max(ground, bottom);
                 out.addVertex(matrix, x - dx, bottom, z - dz).setColor(color);
                 out.addVertex(matrix, x + dx, bottom, z + dz).setColor(color);
-                out.addVertex(matrix, x + dx, top, z + dz).setColor(0x00E7FF76);
-                out.addVertex(matrix, x - dx, top, z - dz).setColor(0x00E7FF76);
+                float drift = storm() ? (top - bottom) * .23F : 0;
+                out.addVertex(matrix, x + dx + drift, top, z + dz).setColor(tip);
+                out.addVertex(matrix, x - dx + drift, top, z - dz).setColor(tip);
             }
         }
         buffers.endBatch(RenderType.debugQuads());
+        if (storm()) event.getPoseStack().popPose();
     }
 }
