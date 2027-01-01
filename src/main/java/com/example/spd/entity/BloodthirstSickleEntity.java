@@ -6,6 +6,11 @@ import com.example.spd.entity.gaze.GazePart;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -38,12 +43,15 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
     private static final double RETURN_REACH = 0.8D;
     private static final int MAX_LIFETIME_TICKS = 20 * 12;
     private static final int BUFF_DURATION_TICKS = 5 * 20;
+    private static final ResourceKey<DamageType> RETURN_DAMAGE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "sickle_return"));
 
     private final Set<UUID> hitTargets = new HashSet<>();
     private Vec3 launchOrigin;
     private Entity chainTarget;
     private int bounceCount;
     private boolean returning;
+    private Vec3 returnStart;
     private int returnSlot = -2;
     private boolean returnItemPending;
 
@@ -105,7 +113,12 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        if (level().isClientSide || returning || entity == getOwner() || entity instanceof ForgingGazeEntity
+        // 回程单独扫描整段轨迹，避免原版投射物只处理最近的一个碰撞。
+        return !level().isClientSide && !returning && isFreshTarget(entity);
+    }
+
+    private boolean isFreshTarget(Entity entity) {
+        if (entity == getOwner() || entity instanceof ForgingGazeEntity
                 || !(victim(entity) instanceof LivingEntity living)) return false;
         return living.isAlive() && !hitTargets.contains(living.getUUID()) && super.canHitEntity(entity);
     }
@@ -129,10 +142,6 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
         if (returning) {
             steerToward(owner.getEyePosition(), RETURN_SPEED);
-            if (distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
-                finishAndRecover(owner, serverLevel);
-                return;
-            }
         } else if (chainTarget != null) {
             // 部位没有单独注册到 UUID 索引，弹射期间直接跟踪目标部位。
             if (chainTarget.level() == serverLevel && canHitEntity(chainTarget)) {
@@ -156,9 +165,13 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             }
         }
 
+        returnStart = position();
         super.tick();
-        if (!isRemoved() && returning && distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
-            finishAndRecover(owner, serverLevel);
+        if (!isRemoved() && returning) {
+            hitOnReturn(serverLevel, owner, returnStart, position());
+            if (distanceToSqr(owner.getEyePosition()) <= RETURN_REACH * RETURN_REACH) {
+                finishAndRecover(owner, serverLevel);
+            }
         }
     }
 
@@ -168,10 +181,13 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
             return;
         }
         if (hit instanceof EntityHitResult entityHit && canHitEntity(entityHit.getEntity())) {
+            // 原版会在碰撞回调后立即按新速度移动，从实际接触点开始计算回程。
+            setPos(hit.getLocation());
             hitTarget(serverLevel, owner, entityHit.getEntity());
         } else if (hit instanceof BlockHitResult) {
             if (returning) {
-                finishAndRecover(owner, (ServerLevel) level());
+                hitOnReturn(serverLevel, owner, position(), hit.getLocation());
+                finishAndRecover(owner, serverLevel);
             } else {
                 beginReturning(owner);
             }
@@ -179,22 +195,39 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
     }
 
     private void hitTarget(ServerLevel level, Player owner, Entity target) {
-        int extraBounceDamage = hitTargets.isEmpty() ? 0 : 3 * ++bounceCount;
+        if (!hitTargets.isEmpty()) bounceCount++;
         hitTargets.add(victim(target).getUUID());
-
-        double distance = owner.distanceTo(target);
-        int distanceBonus = (int) Math.floor(Math.max(0.0D, 20.0D - distance));
-        float damage = 12.0F + distanceBonus + extraBounceDamage;
-        if (target.hurt(owner.damageSources().playerAttack(owner), damage)) {
-            owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_DURATION_TICKS, 0));
-            owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_DURATION_TICKS, 1));
-        }
+        damageTarget(owner, target, owner.damageSources().playerAttack(owner), 1.0F);
 
         chainTarget = findNextTarget(level, target.getBoundingBox().getCenter(), owner);
         if (chainTarget == null) {
             beginReturning(owner);
         } else {
             steerToward(chainTarget.getBoundingBox().getCenter(), FLIGHT_SPEED);
+        }
+    }
+
+    private void hitOnReturn(ServerLevel level, Player owner, Vec3 start, Vec3 end) {
+        double radius = getBbWidth() * 0.5D + ENTITY_HITBOX_INFLATION;
+        AABB path = new AABB(start, end).inflate(radius);
+        for (Entity target : level.getEntities(this, path)) {
+            Entity living = victim(target);
+            if (!(living instanceof Enemy) || !isFreshTarget(target)
+                    || living.isAlliedTo(owner) || owner.isAlliedTo(living)) continue;
+            AABB bounds = target.getBoundingBox().inflate(radius);
+            if (!bounds.contains(start) && bounds.clip(start, end).isEmpty()) continue;
+            hitTargets.add(living.getUUID());
+            damageTarget(owner, target, level.damageSources().source(RETURN_DAMAGE, this, owner), 0.5F);
+        }
+    }
+
+    private void damageTarget(Player owner, Entity target, DamageSource source, float multiplier) {
+        double distance = owner.distanceTo(target);
+        int distanceBonus = (int) Math.floor(Math.max(0.0D, 20.0D - distance));
+        float damage = (12.0F + distanceBonus + 3 * bounceCount) * multiplier;
+        if (target.hurt(source, damage)) {
+            owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_DURATION_TICKS, 0));
+            owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_DURATION_TICKS, 1));
         }
     }
 
@@ -242,6 +275,8 @@ public final class BloodthirstSickleEntity extends ThrowableItemProjectile {
 
     private void beginReturning(Player owner) {
         returning = true;
+        returnStart = position();
+        hitTargets.clear();
         chainTarget = null;
         steerToward(owner.getEyePosition(), RETURN_SPEED);
     }
