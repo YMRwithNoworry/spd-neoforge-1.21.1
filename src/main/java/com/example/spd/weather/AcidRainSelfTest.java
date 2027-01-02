@@ -40,7 +40,7 @@ public final class AcidRainSelfTest {
                 level.setBlockAndUpdate(top.below(), Blocks.STONE.defaultBlockState());
                 for (var block : java.util.List.of(Spd.LABORATORY_BLOCK.get(), Spd.LAB_STAIRS.get(),
                         Spd.LAB_SLAB.get(), Spd.LAB_DOOR.get(), Spd.SERVER_BLOCK.get(),
-                        Spd.RUSTED_WALL.get(), Spd.HAZARD_BLOCK.get())) {
+                        Spd.RUSTED_WALL.get(), Spd.HAZARD_BLOCK.get(), Spd.MILITARY_WIRE.get())) {
                     level.setBlockAndUpdate(top, block.defaultBlockState());
                     for (int i = 0; i < 32; i++) {
                         check(!SpdAcidRain.strike(level, top.getX(), top.getZ()), "corroded " + block);

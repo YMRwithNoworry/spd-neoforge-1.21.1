@@ -157,6 +157,7 @@ import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.GlowLichenBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
@@ -499,6 +500,11 @@ public final class Spd {
             "hazard_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
     public static final DeferredItem<BlockItem> HAZARD_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("hazard_block", HAZARD_BLOCK);
+    public static final DeferredBlock<IronBarsBlock> MILITARY_WIRE = BLOCKS.register(
+            "military_wire", () -> new IronBarsBlock(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())
+                    .noOcclusion().sound(SoundType.METAL)));
+    public static final DeferredItem<BlockItem> MILITARY_WIRE_ITEM =
+            ITEMS.registerSimpleBlockItem("military_wire", MILITARY_WIRE);
     public static final DeferredBlock<Block> LABORATORY_BLOCK = BLOCKS.register(
             "laboratory_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
@@ -1244,6 +1250,7 @@ public final class Spd {
                         output.accept(LABORATORY_BLOCK_ITEM);
                         output.accept(RUSTED_WALL_ITEM);
                         output.accept(HAZARD_BLOCK_ITEM);
+                        output.accept(MILITARY_WIRE_ITEM);
                         output.accept(NEWBORN_MOLD_ITEM);
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);
