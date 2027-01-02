@@ -33,7 +33,7 @@
     "minecraft:pufferfish",
     "minecraft:nautilus_shell",
     "minecraft:trident",
-    "minecraft:scute",
+    "minecraft:turtle_scute",
     "minecraft:armadillo_scute",
     "minecraft:iron_ingot",
     "minecraft:copper_ingot",
@@ -54,13 +54,27 @@
     "minecraft:wither_skeleton_skull",
     "minecraft:nether_star",
     "minecraft:dragon_breath",
-    "minecraft:ominous_banner",
     "minecraft:skeleton_skull",
     "minecraft:creeper_head",
     "minecraft:zombie_head",
     "minecraft:piglin_head",
-    {
-      "tag": "minecraft:creeper_drop_music_discs"
-    }
+    "#minecraft:creeper_drop_music_discs",
+    "minecraft:blaze_powder",
+    "minecraft:flint",
+    "minecraft:glowstone_dust",
+    "minecraft:iron_nugget",
+    "spd:dark_eroded_liquid_gold",
+    "spd:grudge_bone_handle",
+    "spd:grudge_bone_shard",
+    "spd:grudge_condensate",
+    "spd:grudge_fleece",
+    "spd:grudge_forged_ingot",
+    "spd:grudge_forged_powder",
+    "spd:grudge_stigma",
+    "spd:hatefire_core",
+    "spd:lingering_trace",
+    "spd:salt_crystal",
+    "spd:scythe_blade_remains",
+    "spd:shrivelled_wing_membrane"
   ]
 }
