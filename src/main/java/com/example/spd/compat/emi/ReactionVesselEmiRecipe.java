@@ -9,8 +9,6 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -49,7 +47,7 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
     private final ResourceLocation id;
     private final EmiRecipeCategory category;
-    private final EmiIngredient input;
+    private final List<EmiIngredient> inputs;
     private final List<EmiStack> outputs;
     private final boolean hasMainOutput;
 
@@ -64,13 +62,13 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
     private ReactionVesselEmiRecipe(
             ResourceLocation id,
             EmiRecipeCategory category,
-            EmiIngredient input,
+            List<EmiIngredient> inputs,
             List<EmiStack> outputs,
             boolean hasMainOutput,
             List<Component> outputTooltips) {
         this.id = id;
         this.category = category;
-        this.input = input;
+        this.inputs = List.copyOf(inputs);
         this.outputs = List.copyOf(outputs);
         this.hasMainOutput = hasMainOutput;
         this.outputTooltips = List.copyOf(outputTooltips);
@@ -81,82 +79,22 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
      */
     public static List<EmiRecipe> createAll(EmiRecipeCategory category) {
         List<EmiRecipe> recipes = new ArrayList<>();
-        recipes.add(single(
-                category,
-                "dark_eroded_liquid_gold",
-                Spd.DARK_ERODED_LIQUID_GOLD_RAW.get(),
-                1,
-                Spd.DARK_ERODED_LIQUID_GOLD.get()));
-        recipes.add(single(
-                category,
-                "grudge_forged_powder",
-                Spd.GRUDGE_CONDENSATE.get(),
-                1,
-                Spd.GRUDGE_FORGED_POWDER.get()));
-        recipes.add(single(
-                category,
-                "lightning_salt_crystal",
-                Spd.SALT_CRYSTAL.get(),
-                DarkErosionReactionVesselBlockEntity.SALT_PER_LIGHTNING_CRYSTAL,
-                Spd.LIGHTNING_SALT_CRYSTAL.get()));
-        recipes.add(single(
-                category,
-                "grudge_condensate",
-                Spd.GRUDGE_THORNS_ITEM.get(),
-                DarkErosionReactionVesselBlockEntity.THORNS_PER_CONDENSATE,
-                Spd.GRUDGE_CONDENSATE.get()));
-        // 原版粗矿物：粗铁 / 粗铜 / 粗金 → 对应锭。顺序与概率都从方块实体那张表来，
-        // 配方 id 直接用原版注册名（spd:/reaction_vessel/raw_iron 等），加新粗矿物不用改这里。
-        for (Map.Entry<Item, Item> rawOre : DarkErosionReactionVesselBlockEntity.vanillaRawOres()) {
-            recipes.add(single(
-                    category,
-                    BuiltInRegistries.ITEM.getKey(rawOre.getKey()).getPath(),
-                    rawOre.getKey(),
-                    1,
-                    rawOre.getValue()));
+        for (var process : DarkErosionReactionVesselBlockEntity.processes()) {
+            List<EmiIngredient> inputs = new ArrayList<>();
+            for (var material : process.inputs()) {
+                inputs.add(EmiStack.of(material.item(), material.count()));
+            }
+            List<EmiStack> outputs = new ArrayList<>();
+            List<Component> tooltips = new ArrayList<>();
+            if (process.hasMainOutput()) {
+                outputs.add(EmiStack.of(process.output(), process.count()));
+                tooltips.add(Component.translatable("emi.spd.reaction_vessel.main_output"));
+            }
+            appendByproducts(outputs, tooltips);
+            recipes.add(new ReactionVesselEmiRecipe(id(process.id()), category, inputs, outputs,
+                    process.hasMainOutput(), tooltips));
         }
-        recipes.add(byproductRoll(category));
         return recipes;
-    }
-
-    /**
-     * 一种输入 → 一种主产出的普通配方。
-     *
-     * <p>主产物是必出的，但反应釜的<b>所有配方</b>都会额外掷一次副产物（见
-     * {@link DarkErosionReactionVesselBlockEntity#BYPRODUCT_CHANCE}），所以产出格里主产物排第一、
-     * 后面跟着 13 种可能的副产物，靠逐格提示区分"必定产出"与"附赠"。</p>
-     */
-    private static EmiRecipe single(
-            EmiRecipeCategory category, String slug, Item input, int inputCount, Item output) {
-        List<EmiStack> outputs = new ArrayList<>();
-        List<Component> outputTooltips = new ArrayList<>();
-        outputs.add(EmiStack.of(output));
-        outputTooltips.add(Component.translatable("emi.spd.reaction_vessel.main_output"));
-        appendByproducts(outputs, outputTooltips);
-
-        return new ReactionVesselEmiRecipe(
-                id(slug), category, EmiStack.of(input, inputCount), outputs, true, outputTooltips);
-    }
-
-    /**
-     * 黯金沉泥：80% 概率产出下列副产物中的 1 种，20% 无产出。
-     *
-     * <p>出货之后再分三档：钻石 5%、下界合金锭 1%（两种都只出 1 个），其余 74% 由 11 种常见副产物
-     * 平分（每种约 6.7%，每次 1～2 个）。稀有那两种排在最前面，概率与常见档不同，因此每个产出格
-     * 挂自己的提示，而不是整条配方共用一条。</p>
-     */
-    private static EmiRecipe byproductRoll(EmiRecipeCategory category) {
-        List<EmiStack> outputs = new ArrayList<>();
-        List<Component> outputTooltips = new ArrayList<>();
-        appendByproducts(outputs, outputTooltips);
-
-        return new ReactionVesselEmiRecipe(
-                id("dark_gold_silt"),
-                category,
-                EmiStack.of(Spd.DARK_GOLD_SILT_ITEM.get()),
-                outputs,
-                false,
-                outputTooltips);
     }
 
     /**
@@ -217,7 +155,7 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
     @Override
     public List<EmiIngredient> getInputs() {
-        return List.of(this.input);
+        return inputs;
     }
 
     /** 煤炭是燃料，不随配方消耗，因此按“催化剂”呈现。 */
@@ -249,9 +187,11 @@ public final class ReactionVesselEmiRecipe implements EmiRecipe {
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
-        int arrowX = PAD + SLOT + GAP;
+        int arrowX = PAD + inputs.size() * (SLOT + GAP);
         int centerY = PAD + gridHeight(2) / 2;
-        widgets.addSlot(input, PAD, PAD);
+        for (int i = 0; i < inputs.size(); i++) {
+            widgets.addSlot(inputs.get(i), PAD + i * (SLOT + GAP), PAD);
+        }
         widgets.addSlot(EmiStack.of(Items.COAL), PAD, PAD + SLOT + GAP).catalyst(true)
                 .appendTooltip(Component.translatable("emi.spd.reaction_vessel.fuel"));
         widgets.addFillingArrow(arrowX, centerY - ARROW_HEIGHT / 2,

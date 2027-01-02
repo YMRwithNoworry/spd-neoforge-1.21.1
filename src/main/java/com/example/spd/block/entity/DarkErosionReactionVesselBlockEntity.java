@@ -4,6 +4,7 @@ import com.example.spd.Spd;
 import com.example.spd.advancement.SpdAdvancements;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.SupplierDataSource;
+import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -17,7 +18,12 @@ import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 import com.lowdragmc.lowdraglib2.syncdata.holder.blockentity.ISyncPersistRPCBlockEntity;
 import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
 import dev.vfyjxf.taffy.style.FlexDirection;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,7 +51,10 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     public static final int FUEL_SLOT = 1;
     public static final int OUTPUT_START = 2;
     public static final int OUTPUT_SLOTS = 16;
-    public static final int SLOT_COUNT = OUTPUT_START + OUTPUT_SLOTS;
+    private static final int OUTPUT_END = OUTPUT_START + OUTPUT_SLOTS;
+    // 旧存档的原料、燃料和产物仍占 0、1、2..17，新增原料格追加在末尾。
+    private static final int[] INPUTS = {INPUT_SLOT, 18, 19, 20, 21, 22, 23, 24, 25};
+    public static final int SLOT_COUNT = OUTPUT_END + INPUTS.length - 1;
     public static final int PROCESS_TIME = 200;
     private static final int COAL_BURN_TIME = 1600;
 
@@ -132,12 +141,6 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         return VANILLA_RAW_ORES;
     }
 
-    /**
-     * 输入若是原版粗矿物，返回它该炼成的锭；不是则返回 {@code null}。
-     *
-     * <p>白名单（{@link #canPlaceItem}）与加工结果（{@link #getProcessResult()}）都走这里 ——
-     * 两边各写一遍的话，很容易出现"能放进去但不加工"或者反过来"加工得了但放不进去"。</p>
-     */
     @Nullable
     public static Item rawOreSmeltingResult(ItemStack stack) {
         for (java.util.Map.Entry<Item, Item> rawOre : VANILLA_RAW_ORES) {
@@ -147,6 +150,61 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         }
         return null;
     }
+
+    public record Material(Item item, int count) {}
+
+    public record Process(String id, List<Material> inputs, Item output, int count) {
+        private Process(String id, Item input, int amount, Item output, int count) {
+            this(id, List.of(new Material(input, amount)), output, count);
+        }
+
+        public boolean hasMainOutput() {
+            return output != Items.AIR;
+        }
+    }
+
+    private static final List<Process> PROCESSES = buildProcesses();
+    private static final Map<Item, Process> BY_INPUT = new HashMap<>();
+
+    static {
+        for (Process process : PROCESSES) {
+            for (Material input : process.inputs()) {
+                BY_INPUT.put(input.item(), process);
+            }
+        }
+    }
+
+    public static List<Process> processes() {
+        return PROCESSES;
+    }
+
+    private static List<Process> buildProcesses() {
+        List<Process> recipes = new ArrayList<>();
+        recipes.add(new Process("dark_eroded_liquid_gold", Spd.DARK_ERODED_LIQUID_GOLD_RAW.get(), 1,
+                Spd.DARK_ERODED_LIQUID_GOLD.get(), 1));
+        recipes.add(new Process("grudge_forged_powder", Spd.GRUDGE_CONDENSATE.get(), 1,
+                Spd.GRUDGE_FORGED_POWDER.get(), 1));
+        recipes.add(new Process("lightning_salt_crystal", Spd.SALT_CRYSTAL.get(), SALT_PER_LIGHTNING_CRYSTAL,
+                Spd.LIGHTNING_SALT_CRYSTAL.get(), 1));
+        recipes.add(new Process("grudge_condensate", Spd.GRUDGE_THORNS_ITEM.get(), THORNS_PER_CONDENSATE,
+                Spd.GRUDGE_CONDENSATE.get(), 1));
+        for (var ore : vanillaRawOres()) {
+            recipes.add(new Process(BuiltInRegistries.ITEM.getKey(ore.getKey()).getPath(),
+                    ore.getKey(), 1, ore.getValue(), 1));
+        }
+        recipes.add(new Process("steel_plate", Items.IRON_INGOT, 1, Spd.STEEL_PLATE.get(), 4));
+        recipes.add(new Process("nut_bolt", List.of(
+                new Material(Items.IRON_NUGGET, 8), new Material(Spd.DARK_ERODED_LIQUID_GOLD.get(), 1)),
+                Spd.NUT_BOLT.get(), 1));
+        recipes.add(new Process("battery_pack", List.of(
+                new Material(Spd.LINGERING_TRACE.get(), 1), new Material(Items.COPPER_INGOT, 4)),
+                Spd.BATTERY_PACK.get(), 1));
+        recipes.add(new Process("dark_gold_silt", Spd.DARK_GOLD_SILT_ITEM.get(), 1, Items.AIR, 0));
+        return List.copyOf(recipes);
+    }
+
+    @Persisted
+    private String activeProcess = "";
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -178,10 +236,16 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     }
 
     private void tickProcessing() {
+        if (!processing && progress == 0 && fuelTime == 0 && getItem(FUEL_SLOT).isEmpty()) return;
         int previousProgress = progress;
         int previousFuelTime = fuelTime;
         boolean previousProcessing = processing;
-        boolean canProcess = canProcess();
+        Process process = findProcess();
+        boolean canProcess = process != null && hasOutputSpace(process);
+        if (canProcess && !process.id().equals(activeProcess)) {
+            if (!activeProcess.isEmpty()) progress = 0;
+            activeProcess = process.id();
+        }
         if (fuelTime <= 0 && canProcess && getItem(FUEL_SLOT).is(Items.COAL)) {
             fuelTime = COAL_BURN_TIME;
             getItem(FUEL_SLOT).shrink(1);
@@ -191,7 +255,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         if (processing) {
             progress++;
             if (progress >= PROCESS_TIME) {
-                completeProcess();
+                completeProcess(process);
                 progress = 0;
             }
         } else if (!canProcess) {
@@ -206,80 +270,63 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         }
     }
 
-    /**
-     * 能否开始 / 继续一轮加工。
-     *
-     * <p><b>所有配方都可能附赠副产物</b>（见 {@link #completeProcess()}），而副产物需要一个空槽位落袋，
-     * 所以这里统一要求"至少有一个空输出槽"——这条判据原本只有黯金沉泥在用，现在推广到全部配方。</p>
-     *
-     * <p>主产物若没法并入已有的同类堆，它自己也要占一个空槽，那就得留两个（一个给主产物、一个给副产物），
-     * 否则副产物掷中了却没地方放，会被白白丢掉。代价是输出区只剩一个空槽、且主产物又不能合并时，
-     * 反应釜会停下来等玩家取货——这是刻意的：宁可停，也不要悄悄吞掉产出。</p>
-     */
-    private boolean canProcess() {
-        ItemStack input = getItem(INPUT_SLOT);
-        if (input.isEmpty()) {
-            return false;
+    @Nullable
+    private Process findProcess() {
+        // 按格子顺序选择配方，缺料的组合不会阻塞后面的完整配方。
+        Process first = null;
+        for (int slot : INPUTS) {
+            ItemStack stack = getItem(slot);
+            if (stack.isEmpty()) continue;
+            Process process = BY_INPUT.get(stack.getItem());
+            if (process == null) continue;
+            // 加料时优先完成已开始的批次，不把进度转给另一种配方。
+            if (progress > 0 && process.id().equals(activeProcess) && hasMaterials(process)) return process;
+            if (first == null && hasMaterials(process)) {
+                first = process;
+                if (progress == 0) break;
+            }
         }
-        if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-            // 黯金沉泥没有主产物，整轮就是一次副产物掷骰，一个空槽足够。
-            return countEmptyOutputSlots(1) > 0;
-        }
-        ItemStack result = getProcessResult();
-        if (result.isEmpty()) {
-            return false;
-        }
-        return canMergeInto(result)
-                ? countEmptyOutputSlots(1) > 0
-                : countEmptyOutputSlots(2) >= 2;
+        return first;
     }
 
-    /**
-     * 一轮加工结算，两条路：
-     *
-     * <ul>
-     *   <li><b>黯金沉泥</b>没有主产物，整轮就是一次副产物掷骰（消耗输入 → 掷骰 → 80% 出 1 种）。</li>
-     *   <li><b>其余配方</b>先出主产物，再额外附赠一次同样的副产物掷骰
-     *       （需求："让反应釜加工所有物品都有副产物"）。</li>
-     * </ul>
-     */
-    private void completeProcess() {
-        ItemStack input = getItem(INPUT_SLOT);
-        if (input.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-            // 黯金沉泥：消耗输入之后才掷骰 —— 80% 出 1 种副产物（钻石 5%、下界合金锭 1%、
-            // 其余 74% 由 11 种常见副产物平分，常见的那档每次 1～2 个），20% 无产出。
-            input.shrink(1);
-            if (input.isEmpty()) {
-                setItem(INPUT_SLOT, ItemStack.EMPTY);
+    private boolean hasMaterials(Process process) {
+        for (Material material : process.inputs()) {
+            int needed = material.count();
+            for (int slot : INPUTS) {
+                ItemStack stack = getItem(slot);
+                if (stack.is(material.item())) needed -= stack.getCount();
+                if (needed <= 0) break;
             }
-            setChanged();
-            ItemStack rolled = rollByproduct();
-            if (rolled != null && insertOutput(rolled)) {
-                SpdAdvancements.awardNearby(
-                        level,
-                        worldPosition.getX() + 0.5D,
-                        worldPosition.getY() + 0.5D,
-                        worldPosition.getZ() + 0.5D,
-                        8.0D,
-                        SpdAdvancements.SILT_GAMBLE);
+            if (needed > 0) return false;
+        }
+        return true;
+    }
+
+    private boolean hasOutputSpace(Process process) {
+        // 所有配方都为随机副产物留一个空格，黯金沉泥只产副产物。
+        int empty = countEmptyOutputSlots(2);
+        if (empty == 0) return false;
+        return empty == 2 || !process.hasMainOutput()
+                || canMergeInto(new ItemStack(process.output(), process.count()));
+    }
+
+    private void completeProcess(Process process) {
+        if (process.hasMainOutput() && !insertOutput(new ItemStack(process.output(), process.count()))) return;
+        for (Material material : process.inputs()) {
+            int needed = material.count();
+            for (int slot : INPUTS) {
+                ItemStack stack = getItem(slot);
+                if (!stack.is(material.item())) continue;
+                int amount = Math.min(needed, stack.getCount());
+                stack.shrink(amount);
+                needed -= amount;
+                if (needed == 0) break;
             }
-            return;
         }
-        ItemStack result = getProcessResult();
-        int requiredInputCount = getRequiredInputCount();
-        if (result.isEmpty() || getItem(INPUT_SLOT).getCount() < requiredInputCount) {
-            return;
-        }
-        // 主产物优先：放不下就整轮作废、输入不消耗（canProcess() 已保证正常情况下放得下）。
-        if (!insertOutput(result)) {
-            return;
-        }
-        getItem(INPUT_SLOT).shrink(requiredInputCount);
-        // 所有配方都附赠副产物（需求："让反应釜加工所有物品都有副产物"）。
-        // 掷中但输出区恰好被主产物占满时只能丢掉 —— 这是刻意的：主产物绝不能因为副产物而丢失。
-        ItemStack byproduct = rollByproduct();
-        if (byproduct != null) {
-            insertOutput(byproduct);
+        ItemStack bonus = rollByproduct();
+        if (bonus != null && insertOutput(bonus) && !process.hasMainOutput()) {
+            SpdAdvancements.awardNearby(level, worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D,
+                    worldPosition.getZ() + 0.5D, 8.0D, SpdAdvancements.SILT_GAMBLE);
         }
         setChanged();
     }
@@ -287,7 +334,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     /** 输出区还剩几个空槽；只统计到当前判定所需的上限。 */
     private int countEmptyOutputSlots(int limit) {
         int empty = 0;
-        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
             if (getItem(slot).isEmpty() && ++empty >= limit) {
                 return empty;
             }
@@ -297,7 +344,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     /** 输出区里有没有能再吃下这一摞的同类堆。 */
     private boolean canMergeInto(ItemStack stack) {
-        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
             ItemStack output = getItem(slot);
             if (!output.isEmpty()
                     && ItemStack.isSameItemSameComponents(output, stack)
@@ -311,13 +358,13 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
     /**
      * 把一摞产物放进输出区：优先并入已有的同类堆，其次占用空槽。
      *
-     * <p>抽出来是因为现在有两个调用方（主产物与副产物），而且 {@link #canProcess()} 的判据也要问
+     * <p>抽出来是因为现在有两个调用方（主产物与副产物），而且 {@link #hasOutputSpace(Process)} 的判据也要问
      * 同样的问题（"还塞得下吗"）—— 三处必须用同一套规则，否则会出现"判据说放得下、实际放不下"。</p>
      *
      * @return 是否放下了；返回 {@code false} 表示输出区已满
      */
     private boolean insertOutput(ItemStack stack) {
-        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
             ItemStack output = getItem(slot);
             if (!output.isEmpty()
                     && ItemStack.isSameItemSameComponents(output, stack)
@@ -327,7 +374,7 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
                 return true;
             }
         }
-        for (int slot = OUTPUT_START; slot < SLOT_COUNT; slot++) {
+        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
             if (getItem(slot).isEmpty()) {
                 setItem(slot, stack.copy());
                 setChanged();
@@ -368,39 +415,6 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
         return null;
     }
 
-    private ItemStack getProcessResult() {
-        // 原版粗矿物：粗铁 → 铁锭、粗铜 → 铜锭、粗金 → 金锭（1:1，与原版熔炉一致）。
-        Item smelted = rawOreSmeltingResult(getItem(INPUT_SLOT));
-        if (smelted != null) {
-            return smelted.getDefaultInstance();
-        }
-        if (getItem(INPUT_SLOT).is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())) {
-            return Spd.DARK_ERODED_LIQUID_GOLD.get().getDefaultInstance();
-        }
-        if (getItem(INPUT_SLOT).is(Spd.GRUDGE_CONDENSATE.get())) {
-            return Spd.GRUDGE_FORGED_POWDER.get().getDefaultInstance();
-        }
-        if (getItem(INPUT_SLOT).is(Spd.SALT_CRYSTAL.get())
-                && getItem(INPUT_SLOT).getCount() >= SALT_PER_LIGHTNING_CRYSTAL) {
-            return Spd.LIGHTNING_SALT_CRYSTAL.get().getDefaultInstance();
-        }
-        if (getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get())
-                && getItem(INPUT_SLOT).getCount() >= THORNS_PER_CONDENSATE) {
-            return Spd.GRUDGE_CONDENSATE.get().getDefaultInstance();
-        }
-        // 改动点 3：黯金沉泥只在这里给一个“代表物”（金锭），保证旧路径不会因为结果为空而失效；
-        // 实际产出由 completeProcess() 的掷骰分支接管（PLAN §5.3 改动点 3）。
-        if (getItem(INPUT_SLOT).is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-            return COMMON_BYPRODUCTS[0].getDefaultInstance();
-        }
-        return ItemStack.EMPTY;
-    }
-
-    private int getRequiredInputCount() {
-        if (getItem(INPUT_SLOT).is(Spd.SALT_CRYSTAL.get())) return SALT_PER_LIGHTNING_CRYSTAL;
-        return getItem(INPUT_SLOT).is(Spd.GRUDGE_THORNS_ITEM.get()) ? THORNS_PER_CONDENSATE : 1;
-    }
-
     public int getProgress() {
         return progress;
     }
@@ -417,11 +431,19 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
         UIElement machineRow = new UIElement()
                 .layout(layout -> layout.widthPercent(100).height(78).flexDirection(FlexDirection.ROW).gapAll(8));
-        UIElement inputs = new UIElement()
-                .layout(layout -> layout.width(20).flexDirection(FlexDirection.COLUMN).gapAll(6));
-        inputs.addChildren(
-                new ItemSlot(inputSlot(INPUT_SLOT)),
-                new ItemSlot(inputSlot(FUEL_SLOT)));
+        UIElement inputs = new UIElement().layout(layout -> layout.width(58).gapAll(2));
+        for (int row = 0; row < 3; row++) {
+            UIElement inputRow = new UIElement()
+                    .layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(2));
+            for (int col = 0; col < 3; col++) {
+                inputRow.addChild(new ItemSlot(inputSlot(INPUTS[row * 3 + col])));
+            }
+            inputs.addChild(inputRow);
+        }
+        ItemSlot fuel = new ItemSlot(inputSlot(FUEL_SLOT)).slotStyle(style -> style
+                .slotOverlay(SpriteTexture.of("minecraft:textures/item/coal.png").setColor(0x88FFFFFF))
+                .showSlotOverlayOnlyEmpty(true));
+        inputs.addChild(fuel.layout(layout -> layout.marginLeft(20)));
         machineRow.addChild(inputs);
         ProgressBar progressBar = new ProgressBar()
                 .setRange(0, PROCESS_TIME)
@@ -530,17 +552,8 @@ public final class DarkErosionReactionVesselBlockEntity extends BlockEntity
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) {
-            // 改动点 2：输入白名单（黯蚀液金粗品 / 怨凝粒 / 怨棘 / 黯金沉泥）……
-            if (stack.is(Spd.DARK_ERODED_LIQUID_GOLD_RAW.get())
-                    || stack.is(Spd.GRUDGE_CONDENSATE.get())
-                    || stack.is(Spd.SALT_CRYSTAL.get())
-                    || stack.is(Spd.GRUDGE_THORNS_ITEM.get())
-                    || stack.is(Spd.DARK_GOLD_SILT_ITEM.get())) {
-                return true;
-            }
-            // ……再加上原版粗矿物。白名单漏了它的话，加工表里写了也白写：GUI 压根不让放进去。
-            return rawOreSmeltingResult(stack) != null;
+        if (slot == INPUT_SLOT || (slot >= OUTPUT_END && slot < SLOT_COUNT)) {
+            return BY_INPUT.containsKey(stack.getItem());
         }
         return slot == FUEL_SLOT && stack.is(Items.COAL);
     }
