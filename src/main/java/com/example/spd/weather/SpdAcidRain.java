@@ -1,14 +1,19 @@
 package com.example.spd.weather;
 
 import com.example.spd.Spd;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.levelgen.Heightmap;
+import com.example.spd.worldgen.SpdBiomes;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -18,6 +23,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = Spd.MOD_ID)
 public final class SpdAcidRain {
+
+    private static final TagKey<Block> ACID_RAIN_IMMUNE = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "acid_rain_immune"));
 
     /** 抽签间隔（tick）。 */
     private static final int ROLL_INTERVAL_TICKS = 600;
@@ -162,6 +170,7 @@ public final class SpdAcidRain {
         BlockPos pos = new BlockPos(x, y, z);
         var state = level.getBlockState(pos);
         if (state.isAir() || state.liquid() || state.getDestroySpeed(level, pos) < 0) return false;
+        if (state.is(ACID_RAIN_IMMUNE) || level.getBiome(pos).is(SpdBiomes.CYST_HIGHLANDS)) return false;
         return level.random.nextBoolean() && level.removeBlock(pos, false);
     }
 
