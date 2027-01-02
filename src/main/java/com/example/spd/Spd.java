@@ -490,6 +490,11 @@ public final class Spd {
             "newborn_mold", () -> new GlowLichenBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLOW_LICHEN)));
     public static final DeferredItem<BlockItem> NEWBORN_MOLD_ITEM =
             ITEMS.registerSimpleBlockItem("newborn_mold", NEWBORN_MOLD);
+    public static final DeferredBlock<Block> RUSTED_WALL = BLOCKS.register(
+            "rusted_wall", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+                    .noLootTable()));
+    public static final DeferredItem<BlockItem> RUSTED_WALL_ITEM =
+            ITEMS.registerSimpleBlockItem("rusted_wall", RUSTED_WALL);
     public static final DeferredBlock<Block> LABORATORY_BLOCK = BLOCKS.register(
             "laboratory_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
@@ -1233,6 +1238,7 @@ public final class Spd {
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
+                        output.accept(RUSTED_WALL_ITEM);
                         output.accept(NEWBORN_MOLD_ITEM);
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);

@@ -1,6 +1,7 @@
 {
   "values": [
     "spd:laboratory_block",
+    "spd:rusted_wall",
     "spd:laboratory_stairs",
     "spd:laboratory_slab",
     "spd:laboratory_door",
