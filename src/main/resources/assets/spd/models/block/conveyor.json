@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "spd:block/rusted_wall",
+    "bottom": "spd:block/rusted_wall",
+    "top": "spd:block/conveyor"
+  }
+}

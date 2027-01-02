@@ -66,7 +66,7 @@ public final class LaboratoryStructure extends Structure {
         return Spd.LABORATORY.get();
     }
 
-    private static final class Tile extends TemplateStructurePiece {
+    static final class Tile extends TemplateStructurePiece {
         Tile(StructureTemplateManager manager, ResourceLocation id, BlockPos pos) {
             super(Spd.LABORATORY_PIECE.get(), 0, manager, id, id.toString(), settings(), pos);
         }
@@ -85,6 +85,7 @@ public final class LaboratoryStructure extends Structure {
                                 RandomSource random, BoundingBox bounds, ChunkPos chunk, BlockPos origin) {
             super.postProcess(level, manager, generator, random, bounds, chunk, origin);
 
+            if (!templateName.startsWith("spd:laboratory/")) return;
             // Underground templates share a floor at local y=3.
             int y = templatePosition.getY() + 4;
             BlockState mold = Spd.NEWBORN_MOLD.get().defaultBlockState()

@@ -100,6 +100,9 @@ import com.example.spd.worldgen.SaltCrystalRegion;
 import com.example.spd.worldgen.SpdSurfaceRules;
 import com.example.spd.worldgen.CystHighlandsFeature;
 import com.example.spd.worldgen.RuinedArenaStructure;
+import com.example.spd.bunker.BunkerControlBlock;
+import com.example.spd.bunker.BunkerControlEntity;
+import com.example.spd.worldgen.BunkerStructure;
 import com.example.spd.worldgen.LaboratoryStructure;
 import com.example.spd.block.LaboratoryDoorBlock;
 import com.example.spd.block.ServerRackBlock;
@@ -152,7 +155,9 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.block.BaseCoralFanBlock;
 import net.minecraft.world.level.block.BaseCoralPlantBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -234,6 +239,8 @@ public final class Spd {
             STRUCTURE_TYPES.register("ruined_arena", () -> () -> RuinedArenaStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> RUINED_ARENA_PIECE =
             STRUCTURE_PIECES.register("ruined_arena", () -> RuinedArenaStructure.PIECE_TYPE);
+    public static final DeferredHolder<StructureType<?>, StructureType<BunkerStructure>> BUNKER =
+            STRUCTURE_TYPES.register("bunker", () -> () -> BunkerStructure.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<LaboratoryStructure>> LABORATORY =
             STRUCTURE_TYPES.register("laboratory", () -> () -> LaboratoryStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> LABORATORY_PIECE =
@@ -504,6 +511,17 @@ public final class Spd {
                     .noLootTable()));
     public static final DeferredItem<BlockItem> RUSTED_WALL_ITEM =
             ITEMS.registerSimpleBlockItem("rusted_wall", RUSTED_WALL);
+    public static final DeferredBlock<BunkerControlBlock> BUNKER_CONTROL = BLOCKS.register("bunker_control",
+            () -> new BunkerControlBlock(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get()).lightLevel(state -> 7)));
+    public static final DeferredBlock<Block> LIFT_GATE = BLOCKS.register("lift_gate",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
+    public static final DeferredBlock<BarrelBlock> SUPPLY_CRATE = BLOCKS.register("supply_crate",
+            () -> new BarrelBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL).noLootTable()));
+    public static final DeferredBlock<Block> CONVEYOR = BLOCKS.register("conveyor",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
+    public static final DeferredItem<Item> FIELD_VOUCHER = ITEMS.registerSimpleItem("field_voucher");
+    public static final DeferredItem<Item> TECH_VOUCHER = ITEMS.registerSimpleItem("tech_voucher");
+    public static final DeferredItem<Item> RESERVE_VOUCHER = ITEMS.registerSimpleItem("reserve_voucher");
     public static final DeferredBlock<Block> HAZARD_BLOCK = BLOCKS.register(
             "hazard_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
     public static final DeferredItem<BlockItem> HAZARD_BLOCK_ITEM =
@@ -1193,6 +1211,9 @@ public final class Spd {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubyClusterBlockEntity>> RUBY_CLUSTER_BE =
             BLOCK_ENTITY_TYPES.register("ruby_cluster",
                     () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get(), PURE_CLUSTER_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BunkerControlEntity>> BUNKER_CONTROL_BE =
+            BLOCK_ENTITY_TYPES.register("bunker_control",
+                    () -> BlockEntityType.Builder.of(BunkerControlEntity::new, BUNKER_CONTROL.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE =
             BLOCK_ENTITY_TYPES.register("generator",
                     () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
@@ -1275,6 +1296,9 @@ public final class Spd {
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);
                         output.accept(LAB_DOOR_ITEM);
+                        output.accept(FIELD_VOUCHER);
+                        output.accept(TECH_VOUCHER);
+                        output.accept(RESERVE_VOUCHER);
                         output.accept(LAB_KEYCARD);
                         output.accept(LAB_KEYCARD_C);
                         output.accept(LAB_KEYCARD_B);
@@ -1389,6 +1413,8 @@ public final class Spd {
         STRUCTURE_PIECES.register(modEventBus);
         STRUCTURE_PLACEMENTS.register(modEventBus);
         SpdSounds.register(modEventBus);
+        modEventBus.addListener((BlockEntityTypeAddBlocksEvent event) ->
+                event.modify(BlockEntityType.BARREL, SUPPLY_CRATE.get()));
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerSpawnPlacements);

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "line=0": {
+      "model": "spd:block/console_0"
+    },
+    "line=1": {
+      "model": "spd:block/console_1"
+    },
+    "line=2": {
+      "model": "spd:block/console_2"
+    },
+    "line=3": {
+      "model": "spd:block/console_3"
+    }
+  }
+}
