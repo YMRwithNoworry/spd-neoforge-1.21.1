@@ -2,6 +2,7 @@ package com.example.spd.client;
 
 import com.example.spd.Spd;
 import com.example.spd.entity.NewbornCageEntity;
+import com.example.spd.entity.NewbornEntity;
 import com.example.spd.network.NewbornCageStruggle;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FXHelper;
@@ -43,9 +44,12 @@ public final class NewbornCageClient {
             for (var entity : level.entitiesForRendering()) {
                 if (entity instanceof NewbornCageEntity cage && !cage.isRemoved()) {
                     EFFECTS.computeIfAbsent(cage, NewbornCageClient::startEffect);
+                } else if (entity instanceof NewbornEntity boss && boss.isAlive() && !boss.isCompanion()) {
+                    NewbornCombatFx.update(boss);
                 }
             }
         }
+        NewbornCombatFx.finishTick();
     }
 
     private static ActiveEffect startEffect(NewbornCageEntity cage) {
@@ -66,6 +70,7 @@ public final class NewbornCageClient {
         if (event.getLevel().isClientSide()) {
             EFFECTS.values().forEach(ActiveEffect::stop);
             EFFECTS.clear();
+            NewbornCombatFx.clear();
         }
     }
 

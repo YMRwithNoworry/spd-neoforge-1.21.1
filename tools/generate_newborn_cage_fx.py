@@ -26,16 +26,29 @@ def texture(name, width, height, pixel):
 def sigil_pixel(x, y):
     x, y = x - 63.5, y - 63.5
     radius, angle = math.hypot(x, y), math.atan2(y, x)
-    spoke = abs(math.remainder(angle, math.pi / 6))
-    diamond = abs(abs(x) + abs(y) - 49) < 1.4
-    rotated = abs(math.sqrt(2) * max(abs(x), abs(y)) - 49) < 1.4
-    if abs(radius - 59) < 1.8 or (49 < radius < 59 and spoke < 0.032):
-        return (252, 87, 101, 255)
-    if abs(radius - 49) < 1.3 or diamond or rotated or abs(radius - 12) < 1.35:
-        return (193, 29, 53, 245)
-    if radius < 62:
-        return (65, 4, 19, 98 if radius > 46 else 45)
+    # A slit pupil surrounded by six broken, branching veins and a toothed outer seal.
+    sector = math.remainder(angle, math.pi / 3)
+    vein = abs(sector + .065 * math.sin(radius * .44) + .025 * math.cos(radius)) * radius
+    branch = abs(vein - .52 * (radius - 32))
+    eye = abs(abs(y) + .016 * x * x - 10)
+    if (abs(x) < 2 and abs(y) < 8) or abs(radius - 59) < 1 or (eye < 1.25 and abs(x) < 26):
+        return (255, 203, 190, 255)
+    tooth = abs(math.remainder(angle, math.pi / 12))
+    if (radius < 57 and radius > 48 + tooth * 75) or (22 < radius < 53 and min(vein, branch) < 1.3):
+        return (255, 30, 60, 255)
+    if 56 < radius < 62 or (radius < 48 and abs(radius - 40) < 1 and tooth < .09):
+        return (149, 4, 37, 240)
+    if radius < 56:
+        return (35, 2, 16, 110 if vein > 3 else 190)
     return (0, 0, 0, 0)
+
+
+def flare_pixel(x, y):
+    x, y = abs(x - 15.5), abs(y - 15.5)
+    d = math.hypot(x, y)
+    if d < 3 or min(x, y) < 1 and d < 11:
+        return (255, 243, 217, 255)
+    return (255, 16, 52, round(255 * max(0, 1 - d / 16) ** 2))
 
 
 def liquid_pixel(x, y):
@@ -47,9 +60,11 @@ def liquid_pixel(x, y):
             return (126, 26, 44, 215)
         return (0, 0, 0, 0)
     if offset == -width + 1:
-        return (105, 34, 53, 255)
+        return (250, 22, 50, 255)
     if offset < -1 and (x + y * 2) % 17 < 4:
-        return (133, 91, 109, 255)
+        return (174, 15, 42, 255)
+    if abs(offset + round(2 * math.sin(y * .55))) <= 1:
+        return (255, 166, 139, 255) if y % 12 < 3 else (211, 6, 31, 255)
     if offset == width - 1:
         return (54, 11, 27, 255)
     return (10 + (x * 7 + y * 3) % 9, 6, 15, 255)
@@ -61,7 +76,7 @@ def seal_pixel(x, y):
     angle = math.atan2(y, x)
     rim = 55.5 + 1.6 * math.sin(13 * angle) + 0.8 * math.sin(27 * angle)
     if abs(r - rim) < 0.85:
-        return (170, 41, 59, 255)
+        return (255, 91, 85, 255)
     if abs(r - rim) < 4.1 or abs(r - 48) < 1.1:
         return (22, 8, 19, 250)
     if abs(r - rim + 2) < 5.6:
@@ -100,7 +115,10 @@ def renderer(texture_name, mode):
 
 
 def emitter(name, position, size, sprite, *, mode="Horizontal", delay=0, speed=0.0,
-            radius=0.0, rate=1.0, lifetime=24, count=1, color=0xFFFFFFFF):
+            radius=0.0, rate=1.0, lifetime=24, count=1, color=0xFFFFFFFF, space="Local"):
+    # Photon horizontal quads extend from -size to +size. Author them in block diameters.
+    if mode == "Horizontal":
+        size = (size[0] / 2, size[1] / 2, size[2])
     transform = compound({
         "_childrenId": list_tag(8, []), "_parentId": string(str(uuid.UUID(int=0))),
         "localRotation": list_tag(5, [0, 0, 0, 1]), "localScale": list_tag(5, [1, 1, 1]),
@@ -108,7 +126,7 @@ def emitter(name, position, size, sprite, *, mode="Horizontal", delay=0, speed=0
         "localPosition": list_tag(5, position),
     })
     config = compound({
-        "duration": integer(100), "looping": byte(1), "simulationSpace": string("Local"),
+        "duration": integer(100), "looping": byte(1), "simulationSpace": string(space),
         "startDelay": number_function(delay, integer_value=True),
         "startLifetime": number_function(lifetime, integer_value=True), "startSpeed": number_function(speed),
         "startSize": number_function3(*size), "startRotation": number_function3(0, 0, 0),
@@ -136,6 +154,34 @@ def main():
     texture("newborn_cage_seal", 128, 128, seal_pixel)
     for name in ("newborn_sigil", "newborn_liquid", "newborn_cage_seal"):
         save_material(name)
+    texture("newborn_flare", 32, 32, flare_pixel)
+    save_material("newborn_flare")
+    save("newborn_pulse", [
+        emitter("iris", [0, .06, 0], (13, 13, 1), "newborn_sigil", lifetime=40),
+        emitter("blood_rim", [0, .12, 0], (.17, .72, .17), "newborn_flare",
+                mode="VerticalBillboard", radius=6, rate=4, lifetime=9, count=36, speed=.85),
+    ])
+    save("newborn_ripple", [
+        emitter("rupture", [0, .14, 0], (2.28, 2.28, 1), "newborn_cage_seal", lifetime=40),
+        emitter("edge", [0, .22, 0], (.045, .45, .045), "newborn_flare",
+                mode="VerticalBillboard", radius=1, rate=7, lifetime=6, count=42, speed=.65),
+    ])
+    save("newborn_lock", [
+        emitter("target", [0, .09, 0], (1.95, 1.95, 1), "newborn_sigil", lifetime=36),
+        emitter("beacon", [0, .72, 0], (.6, 2.8, .6), "newborn_flare", mode="VerticalBillboard"),
+    ])
+    save("newborn_thread", [
+        emitter(f"nerve_{i}", [i / 24, 0, 0], (.056, .23, .16), "newborn_flare",
+                mode="VerticalBillboard", lifetime=36) for i in range(1, 24)
+    ])
+    save("newborn_dash", [
+        emitter("afterimage", [0, 1.1, 0], (.78, 2.25, .78), "newborn_liquid",
+                mode="VerticalBillboard", lifetime=5, count=5, space="World", color=0xACFFFFFF),
+        emitter("streak", [0, .93, 0], (.96, 1.75, .96), "newborn_flare",
+                mode="VerticalBillboard", lifetime=4, count=4, space="World"),
+        emitter("shreds", [0, .28, 0], (.22, .72, .22), "newborn_flare",
+                mode="VerticalBillboard", radius=.65, rate=5, lifetime=8, count=40, speed=2, space="World"),
+    ])
     save("newborn_sigil", [
         emitter("warning_sigil", [0, 0.036, 0], (3.62, 3.62, 1), "newborn_sigil", lifetime=76),
         emitter("rising_embers", [0, 0.04, 0], (0.055, 0.12, 0.055), "newborn_liquid",

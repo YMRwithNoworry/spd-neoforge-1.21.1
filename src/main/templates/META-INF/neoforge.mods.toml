@@ -107,7 +107,14 @@ config="spd.mixins.json"
     type="required"
     versionRange="[${photon_version},)"
     ordering="AFTER"
-    side="CLIENT"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="es"
+    type="required"
+    versionRange="[${entitystudio_version},)"
+    ordering="AFTER"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="terrablender"

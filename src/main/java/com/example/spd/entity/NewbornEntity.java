@@ -5,7 +5,6 @@ import com.example.spd.difficulty.SpdDifficultyEvents;
 import com.example.spd.dimension.AfterlifeCommands;
 import com.example.spd.entity.ai.SpdPrey;
 import com.example.spd.item.DawnOrbItem;
-import java.util.EnumSet;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -19,8 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -84,10 +82,20 @@ public final class NewbornEntity extends Monster implements GeoEntity {
             ResourceLocation.fromNamespaceAndPath(Spd.MOD_ID, "newborn_afterlife_health"),
             0.9D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final int DODGE_ANIMATION_TICKS = 23;
-    private static final int CAST_INTERVAL = 100;
-    private static final double CAST_RANGE = 24.0D;
-    private static final int RAID_MIN_INTERVAL = 5 * 20;
-    private static final int RAID_MAX_INTERVAL = 10 * 20;
+    public enum Action { IDLE, PURSUE, CAGE, PULSE, IMPACT, LOCK, DASH, RECOVER }
+
+    private static final Action[] ACTIONS = Action.values();
+    public static final int PULSE_DELAY = 26;
+    public static final int PULSE_RADIUS = 6;
+    private static final EntityDataAccessor<Integer> ACTION =
+            SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> START =
+            SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<BlockPos> ANCHOR =
+            SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> MARK =
+            SynchedEntityData.defineId(NewbornEntity.class, EntityDataSerializers.VECTOR3);
+    private static final int CAST_RANGE_SQR = 24 * 24;
     private static final int RAID_DURATION = 16;
     private static final int RAID_WINDUP = 3;
     private static final int RAID_MOVE_END = 13;
@@ -99,13 +107,13 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     final NewbornSummons summons = new NewbornSummons(this);
     private boolean encounterSpawn;
     private int dodgeTicks;
-    private long nextCastAt;
+    private NewbornCombat combat;
+    private LivingEntity opponent;
+    private long nextCage, nextPulse, nextDash, nextDodge;
     private NewbornCageEntity cage;
-    private int raidChargeTicks;
     private Raid raid;
-    private long cageAnimationUntil;
-    private boolean pendingCageAnimation;
-    private DamageSource pendingDodge;
+    private boolean repeatDash;
+    private int lockDuration;
     private UUID companionOwner;
     private int companionOwnerHurtTimestamp;
     private int companionOwnerAttackTimestamp;
@@ -155,7 +163,6 @@ public final class NewbornEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new CageGoal());
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true,
@@ -173,7 +180,9 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SHOW_SOULS, false).define(COMPANION, false);
+        builder.define(SHOW_SOULS, false).define(COMPANION, false)
+                .define(ACTION, Action.IDLE.ordinal()).define(START, 0L).define(ANCHOR, BlockPos.ZERO)
+                .define(MARK, new org.joml.Vector3f());
     }
 
     void setShowingSouls(boolean showing) {
@@ -189,6 +198,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     }
 
     public void configureCompanion(ServerPlayer owner) {
+        stopCombat();
         companionOwner = owner.getUUID();
         entityData.set(COMPANION, true);
         enforceCompanionAttributes();
@@ -245,7 +255,21 @@ public final class NewbornEntity extends Monster implements GeoEntity {
             dodgeTicks--;
         }
         if (level() instanceof ServerLevel level) {
-            tickRaid(level, combatTarget(level));
+            LivingEntity target = combatTarget(level);
+            // A newly spotted mob must not cancel a telegraphed strike or skip recovery.
+            if (target != null && opponent != null && action() != Action.PURSUE
+                    && opponent.level() == level && opponent.isAlive() && canAttack(opponent)) {
+                target = opponent;
+            }
+            if (target != opponent) {
+                stopCombat();
+                if (target != null) {
+                    opponent = target;
+                    combat = new NewbornCombat(this);
+                }
+            } else if (combat != null) {
+                combat.tick();
+            }
         }
     }
 
@@ -256,6 +280,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
             if (isCompanion()) {
                 tickCompanionEffects(level);
             } else {
+                if (isNoAi()) stopCombat();
                 summons.tick(level, isNoAi() ? null : combatTarget(level));
                 bossBar.setProgress(getHealth() / getMaxHealth());
             }
@@ -450,6 +475,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
                 rewardPlayer = player;
             }
         }
+        stopCombat();
         bossBar.removeAllPlayers();
         summons.clear();
         super.die(source);
@@ -491,6 +517,7 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide()) {
+            stopCombat();
             summons.clear();
         }
         super.remove(reason);
@@ -500,12 +527,10 @@ public final class NewbornEntity extends Monster implements GeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         boolean reduced = amount > 0.0F && !source.is(DamageTypes.GENERIC_KILL) && !isSpdWeaponDamage(source);
         boolean hurt = super.hurt(source, reduced ? amount * OTHER_DAMAGE_MULTIPLIER : amount);
-        if (hurt && reduced && !level().isClientSide && isAlive() && dodgeTicks == 0) {
-            if (raid == null) {
-                dodge(source);
-            } else {
-                pendingDodge = source;
-            }
+        if (hurt && reduced && !level().isClientSide && isAlive()
+                && (isCompanion() ? dodgeTicks == 0 : action() == Action.PURSUE && tickCount >= nextDodge)) {
+            dodge(source);
+            nextDodge = tickCount + 80;
         }
         return hurt;
     }
@@ -539,39 +564,127 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         }
     }
 
-    private void tickRaid(ServerLevel level, LivingEntity target) {
-        long now = level.getGameTime();
-        if (target != null && raidChargeTicks < RAID_MAX_INTERVAL) {
-            raidChargeTicks++;
-        }
-        if (raid != null) {
-            long elapsed = now - raid.startedAt;
-            if (elapsed >= RAID_DURATION || level.getDifficulty() == Difficulty.PEACEFUL) {
-                raid = null;
-            } else {
-                tickRaidMovement(level, elapsed);
-                return;
+    public Action action() {
+        return ACTIONS[entityData.get(ACTION)];
+    }
+
+    public int actionAge() {
+        return (int) (level().getGameTime() - entityData.get(START));
+    }
+
+    public Vec3 markOffset() {
+        return Vec3.atLowerCornerOf(entityData.get(ANCHOR)).add(new Vec3(entityData.get(MARK))).subtract(position());
+    }
+
+    private void stopCombat() {
+        if (combat == null) return;
+        if (cage != null && !cage.isActive()) cage.discard();
+        combat.stop();
+        combat = null;
+        opponent = null;
+        raid = null;
+        repeatDash = false;
+        getNavigation().stop();
+        entityData.set(ACTION, Action.IDLE.ordinal());
+    }
+
+    boolean ready(Action action) {
+        if (dodgeTicks > 0 || !getSensing().hasLineOfSight(opponent)) return false;
+        double distance = distanceToSqr(opponent);
+        return switch (action) {
+            case PULSE -> distance <= 25 && tickCount >= nextPulse;
+            case DASH -> repeatDash && distance >= 9 && distance <= CAST_RANGE_SQR;
+            case LOCK -> distance >= 16 && distance <= CAST_RANGE_SQR && tickCount >= nextDash;
+            case CAGE -> distance <= CAST_RANGE_SQR && tickCount >= nextCage && (cage == null || cage.isRemoved());
+            default -> false;
+        };
+    }
+
+    private boolean enraged() {
+        return getHealth() <= getMaxHealth() * .5F;
+    }
+
+    void enterAction(Action action) {
+        entityData.set(ACTION, action.ordinal());
+        entityData.set(START, level().getGameTime());
+        if (action != Action.PURSUE) getNavigation().stop();
+        switch (action) {
+            case CAGE -> {
+                cage = NewbornCageEntity.cast((ServerLevel) level(), this, opponent);
+                nextCage = tickCount + (cage == null ? 40 : 200);
+                triggerAnim(ANIMATION_CONTROLLER, "attack");
             }
+            case PULSE -> {
+                nextPulse = tickCount + 100;
+                triggerAnim(ANIMATION_CONTROLLER, "attack");
+                playSound(SoundEvents.WARDEN_HEARTBEAT, 2, .75F);
+            }
+            case IMPACT -> pulse();
+            case LOCK -> {
+                lockDuration = enraged() ? 16 : 24;
+                repeatDash = enraged() && !repeatDash;
+                nextDash = tickCount + 130;
+                raid = new Raid(opponent, opponent.position());
+                entityData.set(ANCHOR, blockPosition());
+                entityData.set(MARK, raid.destination.subtract(Vec3.atLowerCornerOf(blockPosition())).toVector3f());
+                playSound(SoundEvents.SCULK_SHRIEKER_SHRIEK, 1, 1.6F);
+            }
+            case DASH -> {
+                triggerAnim(ANIMATION_CONTROLLER, "raid");
+                playSound(SoundEvents.PHANTOM_SWOOP, 2, .8F);
+            }
+            case RECOVER -> {
+                raid = null;
+                repeatDash = false;
+            }
+            default -> {}
         }
-        if (pendingCageAnimation) {
-            pendingCageAnimation = false;
-            playCageAnimation(now);
+    }
+
+    boolean advanceAction(Action action) {
+        int age = actionAge();
+        if (action != Action.DASH) getLookControl().setLookAt(opponent, 30, 30);
+        switch (action) {
+            case PURSUE -> {
+                if (dodgeTicks > 0) getNavigation().stop();
+                else if (age == 1) getNavigation().moveTo(opponent, 1.1);
+                return age >= 10;
+            }
+            case CAGE -> {
+                return cage == null || cage.isRemoved() || age >= NewbornCageEntity.WARNING_TICKS;
+            }
+            case PULSE -> {
+                return age >= PULSE_DELAY;
+            }
+            case IMPACT -> {
+                return age >= 8;
+            }
+            case LOCK -> {
+                return age >= lockDuration;
+            }
+            case DASH -> {
+                tickRaidMovement((ServerLevel) level(), age);
+                return age >= RAID_DURATION;
+            }
+            case RECOVER -> {
+                return age >= (enraged() ? 18 : 28);
+            }
+            default -> throw new IllegalStateException("Unexpected combat action " + action);
         }
-        if (now < cageAnimationUntil) {
-            return;
-        }
-        if (pendingDodge != null) {
-            dodge(pendingDodge);
-            pendingDodge = null;
-        }
-        int interval = Mth.lerpInt(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F),
-                RAID_MIN_INTERVAL, RAID_MAX_INTERVAL);
-        if (target != null && raidChargeTicks >= interval && distanceToSqr(target) <= CAST_RANGE * CAST_RANGE
-                && getSensing().hasLineOfSight(target)) {
-            raidChargeTicks = 0;
-            raid = new Raid(target, target.position(), now);
-            triggerAnim(ANIMATION_CONTROLLER, "raid");
-            tickRaidMovement(level, 0);
+    }
+
+    private void pulse() {
+        playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.3F, .7F);
+        var area = getBoundingBox().inflate(PULSE_RADIUS, 1, PULSE_RADIUS);
+        for (var victim : level().getEntitiesOfClass(LivingEntity.class, area)) {
+            if (victim == this || !canAttack(victim) || isAlliedTo(victim)
+                    || !(victim instanceof Player || SpdPrey.isValidPrey(victim))
+                    || !hasLineOfSight(victim)) continue;
+            Vec3 offset = victim.position().subtract(position());
+            if (Math.abs(offset.y) <= .65 && offset.horizontalDistanceSqr() <= PULSE_RADIUS * PULSE_RADIUS
+                    && victim.hurt(damageSources().mobAttack(this), 7)) {
+                victim.knockback(.9, -offset.x, -offset.z);
+            }
         }
     }
 
@@ -625,11 +738,6 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         }
     }
 
-    private void playCageAnimation(long now) {
-        cageAnimationUntil = now + 26;
-        triggerAnim(ANIMATION_CONTROLLER, "attack");
-    }
-
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, ANIMATION_CONTROLLER, 3, state -> state.setAndContinue(IDLE))
@@ -645,76 +753,15 @@ public final class NewbornEntity extends Monster implements GeoEntity {
         return animationCache;
     }
 
-    private final class CageGoal extends Goal {
-        private int pathRefresh;
-
-        private CageGoal() {
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            LivingEntity target = getTarget();
-            return !isCompanion() && level().getDifficulty() != Difficulty.PEACEFUL
-                    && target != null && canAttack(target);
-        }
-
-        @Override
-        public boolean requiresUpdateEveryTick() {
-            return true;
-        }
-
-        @Override
-        public void tick() {
-            LivingEntity target = getTarget();
-            if (target == null || !(level() instanceof ServerLevel level)) {
-                return;
-            }
-            getLookControl().setLookAt(target, 30, 30);
-            if (dodgeTicks > 0 && raid == null) {
-                getNavigation().stop();
-                return;
-            }
-            if (distanceToSqr(target) > CAST_RANGE * CAST_RANGE || !getSensing().hasLineOfSight(target)) {
-                if (raid == null && pathRefresh-- <= 0) {
-                    getNavigation().moveTo(target, 1.1);
-                    pathRefresh = 10;
-                }
-                return;
-            }
-            getNavigation().stop();
-            long now = level.getGameTime();
-            if (now >= nextCastAt && (cage == null || cage.isRemoved())) {
-                cage = NewbornCageEntity.cast(level, NewbornEntity.this, target);
-                nextCastAt = now + (cage != null ? CAST_INTERVAL : 10);
-                if (cage != null) {
-                    if (raid == null) {
-                        playCageAnimation(now);
-                    } else {
-                        pendingCageAnimation = true;
-                    }
-                }
-            }
-        }
-
-        @Override
-        public void stop() {
-            getNavigation().stop();
-            pathRefresh = 0;
-        }
-    }
-
     private static final class Raid {
         private final LivingEntity target;
         private final Vec3 destination;
-        private final long startedAt;
         private boolean hit;
         private boolean stopped;
 
-        private Raid(LivingEntity target, Vec3 destination, long startedAt) {
+        private Raid(LivingEntity target, Vec3 destination) {
             this.target = target;
             this.destination = destination;
-            this.startedAt = startedAt;
         }
     }
 }
