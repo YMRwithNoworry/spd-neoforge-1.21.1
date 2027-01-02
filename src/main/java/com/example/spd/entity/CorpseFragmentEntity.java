@@ -84,6 +84,12 @@ public final class CorpseFragmentEntity extends Entity {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
                 || !SpdPrey.isSpdEntity(mob)) return;
 
+        if (mob instanceof CloningChamber) return;
+        if (mob.hasData(Spd.CLONE_SOURCE)) {
+            CloneEnergy.release(level, mob);
+            return;
+        }
+
         // 只抽取一次候选池，不扣除正常掉落，也不复制装备栏里的物品。
         List<ItemStack> drops = List.of();
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {

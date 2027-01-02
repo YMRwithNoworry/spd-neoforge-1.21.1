@@ -61,7 +61,10 @@ import com.example.spd.entity.CrimsonSpitEntity;
 import com.example.spd.entity.GrudgeFlameTornadoEntity;
 import com.example.spd.entity.MoldHuskEntity;
 import com.example.spd.entity.GrudgeGuardianEntity;
+import com.example.spd.entity.CloningChamber;
+import com.example.spd.entity.CloneEnergy;
 import com.example.spd.entity.CorpseFragmentEntity;
+import com.example.spd.item.CloningChamberItem;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
 import com.example.spd.entity.StrangeMosquitoEntity;
@@ -210,6 +213,9 @@ public final class Spd {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<java.util.UUID>> CLONE_SOURCE =
+            ATTACHMENTS.register("clone_source", () -> AttachmentType.builder(() -> net.minecraft.Util.NIL_UUID)
+                    .serialize(net.minecraft.core.UUIDUtil.CODEC).sync(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Vec3>> STORM_CENTER =
             ATTACHMENTS.register("storm_center", () -> AttachmentType.builder(() -> StormDisaster.CLEAR)
                     .sync((holder, player) -> holder == player,
@@ -788,6 +794,14 @@ public final class Spd {
             "purifying_water",
             PurifyingWaterItem::new,
             new Item.Properties().stacksTo(1));
+    public static final DeferredHolder<EntityType<?>, EntityType<CloningChamber>> CLONING_CHAMBER =
+            ENTITY_TYPES.register("cloning_chamber", () -> EntityType.Builder.of(CloningChamber::new, MobCategory.MISC)
+                    .sized(1, 3).eyeHeight(1.5F).clientTrackingRange(8).build("cloning_chamber"));
+    public static final DeferredItem<CloningChamberItem> CLONING_CHAMBER_ITEM =
+            ITEMS.registerItem("cloning_chamber", CloningChamberItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredHolder<EntityType<?>, EntityType<CloneEnergy>> CLONE_ENERGY =
+            ENTITY_TYPES.register("clone_energy", () -> EntityType.Builder.of(CloneEnergy::new, MobCategory.MISC)
+                    .sized(.25F, .25F).eyeHeight(0).updateInterval(1).clientTrackingRange(8).build("clone_energy"));
     public static final DeferredHolder<EntityType<?>, EntityType<MoldZombieEntity>> MOLD_ZOMBIE = ENTITY_TYPES.register(
             "mold_zombie",
             () -> EntityType.Builder.of(MoldZombieEntity::new, MobCategory.MONSTER)
@@ -1370,6 +1384,7 @@ public final class Spd {
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
                         output.accept(GRUDGE_THORNS_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
+                        output.accept(CLONING_CHAMBER_ITEM);
                         output.accept(GENERATOR_ITEM);
                         output.accept(BATTERY_PACK);
                         output.accept(NUT_BOLT);
@@ -1440,6 +1455,7 @@ public final class Spd {
     }
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(CLONING_CHAMBER.get(), CloningChamber.createAttributes().build());
         event.put(MOLD_ZOMBIE.get(), MoldZombieEntity.createAttributes().build());
         event.put(MOLD_HUSK.get(), MoldHuskEntity.createAttributes().build());
         event.put(GRUDGE_GUARDIAN.get(), GrudgeGuardianEntity.createAttributes().build());

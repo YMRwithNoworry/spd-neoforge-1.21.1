@@ -76,7 +76,8 @@ public final class SaltSkeletonEntity extends Monster implements GeoEntity {
             }
         });
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true, SaltSkeletonEntity::isEnemyMob));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true,
+                other -> !CloneEnergy.friendly(this, other) && isEnemyMob(other)));
     }
 
     private static boolean isEnemyMob(LivingEntity other) {

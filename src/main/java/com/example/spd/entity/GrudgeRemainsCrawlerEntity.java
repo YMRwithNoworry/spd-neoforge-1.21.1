@@ -243,6 +243,8 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
 
     private boolean canBeginFusionWith(GrudgeRemainsCrawlerEntity partner) {
         return partner != this
+                && hasData(Spd.CLONE_SOURCE) == partner.hasData(Spd.CLONE_SOURCE)
+                && (!hasData(Spd.CLONE_SOURCE) || getData(Spd.CLONE_SOURCE).equals(partner.getData(Spd.CLONE_SOURCE)))
                 && partner.isAlive()
                 && partner.level() == this.level()
                 && this.isAlive()
@@ -415,6 +417,7 @@ public final class GrudgeRemainsCrawlerEntity extends Monster implements GeoEnti
             evolved.finalizeSpawn(server, server.getCurrentDifficultyAt(spawnPos), MobSpawnType.TRIGGERED, null);
             if (server.noCollision(evolved)) {
                 NewbornSummons.inheritAllegiance(this, evolved);
+                if (hasData(Spd.CLONE_SOURCE)) evolved.setData(Spd.CLONE_SOURCE, getData(Spd.CLONE_SOURCE));
                 if (server.addFreshEntity(evolved)) {
                     server.sendParticles(
                             ParticleTypes.SCULK_SOUL, origin.x, origin.y + 0.5D, origin.z,

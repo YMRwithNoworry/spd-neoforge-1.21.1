@@ -180,7 +180,7 @@ public final class SoldierEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean canAttack(LivingEntity other) {
-        return !(other instanceof SoldierEntity) && super.canAttack(other);
+        return !CloneEnergy.friendly(this, other) && !(other instanceof SoldierEntity) && super.canAttack(other);
     }
 
     private boolean enemy(LivingEntity other) {

@@ -1,6 +1,7 @@
 package com.example.spd.infection;
 
 import com.example.spd.Spd;
+import com.example.spd.entity.CloningChamber;
 import com.example.spd.entity.ai.SpdPrey;
 import java.util.Collections;
 import java.util.List;
@@ -92,7 +93,7 @@ public final class SpdEvolution {
         if (killer instanceof Projectile projectile) killer = projectile.getOwner();
         if (killer == null) killer = victim.getKillCredit();
 
-        int earned = SpdPrey.isSpdEntity(victim) ? 1 : 0;
+        int earned = !(victim instanceof CloningChamber) && SpdPrey.isSpdEntity(victim) ? 1 : 0;
         if (killer instanceof LivingEntity && killer != victim && SpdPrey.isSpdEntity(killer)) earned += 5;
         if (earned == 0) return;
 
@@ -112,7 +113,7 @@ public final class SpdEvolution {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof Mob mob
-                && SpdPrey.isSpdEntity(mob)) {
+                && !(mob instanceof CloningChamber) && SpdPrey.isSpdEntity(mob)) {
             LOADED.add(mob);
             apply(mob, stage(WorldInfectionData.get(level).evolutionPoints()));
         }

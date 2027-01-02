@@ -7,6 +7,8 @@ import com.example.spd.client.renderer.BloodHandRenderer;
 import com.example.spd.client.renderer.BloodthirstSickleRenderer;
 import com.example.spd.client.renderer.SaltNunchakuRenderer;
 import com.example.spd.client.renderer.AwakenedGrievewraithRenderer;
+import com.example.spd.client.renderer.CloningChamberRenderer;
+import com.example.spd.client.renderer.CloneLayer;
 import com.example.spd.client.renderer.CorpseFragmentRenderer;
 import com.example.spd.client.renderer.CrimsonRipperRenderer;
 import com.example.spd.client.renderer.DarkErosionReactionVesselRenderer;
@@ -113,36 +115,38 @@ public final class SpdBlockEntityRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), MoldZombieRenderer::new);
+        event.registerEntityRenderer(Spd.CLONING_CHAMBER.get(), CloningChamberRenderer::new);
+        event.registerEntityRenderer(Spd.CLONE_ENERGY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(Spd.MOLD_ZOMBIE.get(), CloneLayer.wrap(MoldZombieRenderer::new));
         event.registerEntityRenderer(Spd.BLOOD_HAND.get(), BloodHandRenderer::new);
-        event.registerEntityRenderer(Spd.MOLD_HUSK.get(), MoldHuskRenderer::new);
-        event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), AbyssalDrownedRenderer::new);
+        event.registerEntityRenderer(Spd.MOLD_HUSK.get(), CloneLayer.wrap(MoldHuskRenderer::new));
+        event.registerEntityRenderer(Spd.ABYSSAL_DROWNED.get(), CloneLayer.wrap(AbyssalDrownedRenderer::new));
         event.registerEntityRenderer(
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
-                AbyssalErodedSilverfishRenderer::new);
+                CloneLayer.wrap(AbyssalErodedSilverfishRenderer::new));
         event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
         event.registerEntityRenderer(Spd.STRANGE_MOSQUITO.get(), StrangeMosquitoRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
-        event.registerEntityRenderer(Spd.SALT_SKELETON.get(), SaltSkeletonRenderer::new);
+        event.registerEntityRenderer(Spd.SALT_SKELETON.get(), CloneLayer.wrap(SaltSkeletonRenderer::new));
         event.registerEntityRenderer(Spd.SALT_ARROW.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
-        event.registerEntityRenderer(Spd.SOLDIER.get(), SoldierRenderer::new);
+        event.registerEntityRenderer(Spd.SOLDIER.get(), CloneLayer.wrap(SoldierRenderer::new));
         event.registerEntityRenderer(Spd.SOLDIER_BOLT.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
         event.registerEntityRenderer(Spd.FORGING_GAZE.get(), ForgingGazeRenderer::new);
-        event.registerEntityRenderer(Spd.FORGE_SPAWN.get(), ForgeSpawnRenderer::new);
+        event.registerEntityRenderer(Spd.FORGE_SPAWN.get(), CloneLayer.wrap(ForgeSpawnRenderer::new));
         event.registerEntityRenderer(
                 Spd.GRUDGE_REMAINS_CRAWLER.get(),
-                GrudgeRemainsCrawlerRenderer::new);
+                CloneLayer.wrap(GrudgeRemainsCrawlerRenderer::new));
         // 怨骸守卫者：渲染器早就写好了，但这里一直漏登记 —— 结果任何存档里只要有一只守卫者，
         // 客户端渲染它时就会 EntityRenderDispatcher NPE 崩掉（实测：进存档第一帧就崩）。
-        event.registerEntityRenderer(Spd.GRUDGE_GUARDIAN.get(), GrudgeGuardianRenderer::new);
+        event.registerEntityRenderer(Spd.GRUDGE_GUARDIAN.get(), CloneLayer.wrap(GrudgeGuardianRenderer::new));
         event.registerEntityRenderer(
                 Spd.GRUDGE_FLESH_CHUNK.get(),
                 GrudgeFleshChunkRenderer::new);
-        event.registerEntityRenderer(Spd.GRIEVEWRAITH.get(), GrievewraithRenderer::new);
+        event.registerEntityRenderer(Spd.GRIEVEWRAITH.get(), CloneLayer.wrap(GrievewraithRenderer::new));
         event.registerEntityRenderer(
                 Spd.AWAKENED_GRIEVEWRAITH.get(),
-                AwakenedGrievewraithRenderer::new);
-        event.registerEntityRenderer(Spd.CRIMSON_RIPPER.get(), CrimsonRipperRenderer::new);
+                CloneLayer.wrap(AwakenedGrievewraithRenderer::new));
+        event.registerEntityRenderer(Spd.CRIMSON_RIPPER.get(), CloneLayer.wrap(CrimsonRipperRenderer::new));
         event.registerEntityRenderer(Spd.CRIMSON_SPIT.get(), context -> new ThrownItemRenderer<>(context));
         event.registerEntityRenderer(Spd.GRUDGE_FLAME_TORNADO.get(), GrudgeFlameTornadoRenderer::new);
         event.registerEntityRenderer(Spd.NEWBORN.get(), NewbornRenderer::new);
