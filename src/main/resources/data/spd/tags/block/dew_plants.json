@@ -1,0 +1,27 @@
+{
+  "values": [
+    "minecraft:sugar_cane",
+    "minecraft:cactus",
+    "minecraft:bamboo",
+    "minecraft:cocoa",
+    "minecraft:melon",
+    "minecraft:pumpkin",
+    "minecraft:big_dripleaf_stem",
+    "minecraft:spore_blossom",
+    "minecraft:chorus_plant",
+    "minecraft:chorus_flower",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:hanging_roots",
+    "minecraft:mangrove_roots",
+    "minecraft:sea_pickle",
+    "minecraft:glow_lichen",
+    "minecraft:brown_mushroom_block",
+    "minecraft:red_mushroom_block",
+    "minecraft:mushroom_stem",
+    "minecraft:nether_sprouts",
+    "minecraft:warped_wart_block",
+    "minecraft:nether_wart_block",
+    "minecraft:shroomlight"
+  ]
+}

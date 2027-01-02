@@ -72,11 +72,16 @@ public final class SpdSpawnRules {
         if (level.getBlockState(pos.below()).is(INFECTED_TERRAIN)) {
             return true;
         }
-        return level.getBiome(pos).is(SpdBiomes.GRUDGE_GROVE)
-                || level.getBiome(pos).is(SpdBiomes.ABYSSAL_GRUDGE_SEA)
-                || level.getBiome(pos).is(SpdBiomes.GRUDGE_CINDER_WASTE)
-                || level.getBiome(pos).is(SpdBiomes.BLOODMARROW_MIRE)
-                || level.getBiome(pos).is(SpdBiomes.INVERSE_GRUDGE_RIFT)
-                || level.getBiome(pos).is(SpdBiomes.CYST_HIGHLANDS);
+        return isInfectedBiome(level, pos);
+    }
+
+    public static boolean isInfectedBiome(LevelReader level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        return biome.is(SpdBiomes.GRUDGE_GROVE)
+                || biome.is(SpdBiomes.ABYSSAL_GRUDGE_SEA)
+                || biome.is(SpdBiomes.GRUDGE_CINDER_WASTE)
+                || biome.is(SpdBiomes.BLOODMARROW_MIRE)
+                || biome.is(SpdBiomes.INVERSE_GRUDGE_RIFT)
+                || biome.is(SpdBiomes.CYST_HIGHLANDS);
     }
 }

@@ -62,6 +62,7 @@ import com.example.spd.entity.GrudgeGuardianEntity;
 import com.example.spd.entity.CorpseFragmentEntity;
 import com.example.spd.entity.GrudgeFleshChunkEntity;
 import com.example.spd.entity.SpiritEntity;
+import com.example.spd.entity.StrangeMosquitoEntity;
 import com.example.spd.entity.SoldierEntity;
 import com.example.spd.entity.SaltSkeletonEntity;
 import com.example.spd.entity.SoldierBolt;
@@ -794,6 +795,14 @@ public final class Spd {
                     0x241D32,
                     0x6E385E,
                     new Item.Properties()));
+    public static final DeferredItem<Item> PLANT_DEW =
+            ITEMS.registerSimpleItem("plant_dew", new Item.Properties().stacksTo(16));
+    public static final DeferredHolder<EntityType<?>, EntityType<StrangeMosquitoEntity>> STRANGE_MOSQUITO =
+            ENTITY_TYPES.register("strange_mosquito", () -> EntityType.Builder.of(StrangeMosquitoEntity::new, MobCategory.CREATURE)
+                    .sized(.6F, .65F).eyeHeight(.42F).clientTrackingRange(8).updateInterval(2).build("strange_mosquito"));
+    public static final DeferredItem<DeferredSpawnEggItem> STRANGE_MOSQUITO_SPAWN_EGG = ITEMS.register(
+            "strange_mosquito_spawn_egg",
+            () -> new DeferredSpawnEggItem(STRANGE_MOSQUITO, 0x33243D, 0xBE86FA, new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<SpiritEntity>> SPIRIT = ENTITY_TYPES.register(
             "spirit", () -> EntityType.Builder.of(SpiritEntity::new, MobCategory.CREATURE)
                     .sized(0.55F, 0.68F).eyeHeight(0.42F).clientTrackingRange(8).updateInterval(1).build("spirit"));
@@ -1272,6 +1281,8 @@ public final class Spd {
                         output.accept(MOLD_HUSK_SPAWN_EGG);
                         output.accept(ABYSSAL_DROWNED_SPAWN_EGG);
                         output.accept(ABYSSAL_ERODED_SILVERFISH_SPAWN_EGG);
+                        output.accept(PLANT_DEW);
+                        output.accept(STRANGE_MOSQUITO_SPAWN_EGG);
                         output.accept(SPIRIT_SPAWN_EGG);
                         output.accept(SOLDIER_SPAWN_EGG);
                         output.accept(SALT_SKELETON_SPAWN_EGG);
@@ -1360,6 +1371,7 @@ public final class Spd {
         event.put(
                 ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishEntity.createAttributes().build());
+        event.put(STRANGE_MOSQUITO.get(), StrangeMosquitoEntity.createAttributes().build());
         event.put(SPIRIT.get(), SpiritEntity.createAttributes().build());
         event.put(SALT_SKELETON.get(), SaltSkeletonEntity.createAttributes().build());
         event.put(SOLDIER.get(), SoldierEntity.createAttributes().build());

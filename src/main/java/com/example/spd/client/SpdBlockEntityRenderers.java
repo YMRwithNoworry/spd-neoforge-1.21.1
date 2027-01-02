@@ -17,6 +17,7 @@ import com.example.spd.client.renderer.GrudgeFleshChunkRenderer;
 import com.example.spd.client.renderer.GrudgeGuardianRenderer;
 import com.example.spd.client.renderer.GrudgeFlameTornadoRenderer;
 import com.example.spd.client.renderer.SpiritRenderer;
+import com.example.spd.client.renderer.StrangeMosquitoRenderer;
 import com.example.spd.client.renderer.SaltSkeletonRenderer;
 import com.example.spd.client.renderer.SoldierRenderer;
 import com.example.spd.client.renderer.ForgingGazeRenderer;
@@ -119,6 +120,7 @@ public final class SpdBlockEntityRenderers {
                 Spd.ABYSSAL_ERODED_SILVERFISH.get(),
                 AbyssalErodedSilverfishRenderer::new);
         event.registerEntityRenderer(Spd.CORPSE_FRAGMENT.get(), CorpseFragmentRenderer::new);
+        event.registerEntityRenderer(Spd.STRANGE_MOSQUITO.get(), StrangeMosquitoRenderer::new);
         event.registerEntityRenderer(Spd.SPIRIT.get(), SpiritRenderer::new);
         event.registerEntityRenderer(Spd.SALT_SKELETON.get(), SaltSkeletonRenderer::new);
         event.registerEntityRenderer(Spd.SALT_ARROW.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
