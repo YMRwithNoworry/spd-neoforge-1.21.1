@@ -6,6 +6,7 @@
   "client": [
     "AcidWeatherMixin",
     "NunchakuArmMixin",
+    "GeneratorHandsMixin",
     "CreateWorldScreenGameTabMixin"
   ],
   "injectors": {

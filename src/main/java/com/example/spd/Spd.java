@@ -8,6 +8,8 @@ import com.example.spd.block.DarkErodedLiquidGoldBlock;
 import com.example.spd.block.DarkErodedSeaCrystalBlock;
 import com.example.spd.block.DarkGoldSiltBlock;
 import com.example.spd.block.DarkErosionReactionVesselBlock;
+import com.example.spd.block.GeneratorBlock;
+import com.example.spd.block.entity.GeneratorBlockEntity;
 import com.example.spd.block.LiquidStorageTankBlock;
 import com.example.spd.block.RubyClusterBlock;
 import com.example.spd.block.LiquidPipeBlock;
@@ -1049,6 +1051,14 @@ public final class Spd {
             () -> new GrudgeShrineBricksBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SANDSTONE)));
     public static final DeferredItem<BlockItem> GRUDGE_SHRINE_BRICKS_ITEM =
             ITEMS.registerSimpleBlockItem("grudge_shrine_bricks", GRUDGE_SHRINE_BRICKS);
+    public static final DeferredItem<Item> BATTERY_PACK = ITEMS.registerSimpleItem("battery_pack");
+    public static final DeferredItem<Item> NUT_BOLT = ITEMS.registerSimpleItem("nut_bolt");
+    public static final DeferredItem<Item> STEEL_PLATE = ITEMS.registerSimpleItem("steel_plate");
+    public static final DeferredItem<Item> WIRE = ITEMS.registerSimpleItem("wire");
+    public static final DeferredBlock<GeneratorBlock> GENERATOR = BLOCKS.register("generator",
+            () -> new GeneratorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    public static final DeferredItem<BlockItem> GENERATOR_ITEM =
+            ITEMS.registerSimpleBlockItem("generator", GENERATOR);
     public static final DeferredBlock<DarkErosionReactionVesselBlock> DARK_EROSION_REACTION_VESSEL = BLOCKS.register(
             "dark_erosion_reaction_vessel",
             () -> new DarkErosionReactionVesselBlock(
@@ -1183,6 +1193,9 @@ public final class Spd {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubyClusterBlockEntity>> RUBY_CLUSTER_BE =
             BLOCK_ENTITY_TYPES.register("ruby_cluster",
                     () -> BlockEntityType.Builder.of(RubyClusterBlockEntity::new, RUBY_CLUSTER.get(), PURE_CLUSTER_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE =
+            BLOCK_ENTITY_TYPES.register("generator",
+                    () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DarkErosionReactionVesselBlockEntity>>
             DARK_EROSION_REACTION_VESSEL_BE = BLOCK_ENTITY_TYPES.register(
                     "dark_erosion_reaction_vessel",
@@ -1332,6 +1345,11 @@ public final class Spd {
                         output.accept(GRUDGE_SHORT_GRASS_ITEM);
                         output.accept(GRUDGE_THORNS_ITEM);
                         output.accept(GRUDGE_SHRINE_BRICKS_ITEM);
+                        output.accept(GENERATOR_ITEM);
+                        output.accept(BATTERY_PACK);
+                        output.accept(NUT_BOLT);
+                        output.accept(STEEL_PLATE);
+                        output.accept(WIRE);
                         output.accept(DARK_EROSION_REACTION_VESSEL_ITEM);
                         output.accept(LIQUID_STORAGE_TANK_ITEM);
                         output.accept(LIQUID_PIPE_ITEM);
