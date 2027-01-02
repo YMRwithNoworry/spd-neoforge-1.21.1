@@ -152,6 +152,7 @@ import net.minecraft.world.level.block.BaseCoralPlantBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FenceBlock;
@@ -487,6 +488,11 @@ public final class Spd {
             ITEMS.registerItem("lightning_salt_crystal", LightningSaltCrystalItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
+    public static final DeferredBlock<CarpetBlock> TORN_DOCUMENT = BLOCKS.register(
+            "torn_document", () -> new CarpetBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET)
+                    .noCollission()));
+    public static final DeferredItem<BlockItem> TORN_DOCUMENT_ITEM =
+            ITEMS.registerSimpleBlockItem("torn_document", TORN_DOCUMENT);
     public static final DeferredBlock<GlowLichenBlock> NEWBORN_MOLD = BLOCKS.register(
             "newborn_mold", () -> new GlowLichenBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLOW_LICHEN)));
     public static final DeferredItem<BlockItem> NEWBORN_MOLD_ITEM =
@@ -1252,6 +1258,7 @@ public final class Spd {
                         output.accept(HAZARD_BLOCK_ITEM);
                         output.accept(MILITARY_WIRE_ITEM);
                         output.accept(NEWBORN_MOLD_ITEM);
+                        output.accept(TORN_DOCUMENT_ITEM);
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);
                         output.accept(LAB_DOOR_ITEM);

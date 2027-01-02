@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "spd:block/torn_document",
+        "y": 0
+      },
+      {
+        "model": "spd:block/torn_document",
+        "y": 90
+      },
+      {
+        "model": "spd:block/torn_document",
+        "y": 180
+      },
+      {
+        "model": "spd:block/torn_document",
+        "y": 270
+      }
+    ]
+  }
+}
