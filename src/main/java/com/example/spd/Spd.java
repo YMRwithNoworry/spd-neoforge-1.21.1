@@ -156,6 +156,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.GlowLichenBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
@@ -485,6 +486,10 @@ public final class Spd {
             ITEMS.registerItem("lightning_salt_crystal", LightningSaltCrystalItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> SALT_CRYSTAL_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("salt_crystal_block", SALT_CRYSTAL_BLOCK);
+    public static final DeferredBlock<GlowLichenBlock> NEWBORN_MOLD = BLOCKS.register(
+            "newborn_mold", () -> new GlowLichenBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLOW_LICHEN)));
+    public static final DeferredItem<BlockItem> NEWBORN_MOLD_ITEM =
+            ITEMS.registerSimpleBlockItem("newborn_mold", NEWBORN_MOLD);
     public static final DeferredBlock<Block> LABORATORY_BLOCK = BLOCKS.register(
             "laboratory_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
@@ -1228,6 +1233,7 @@ public final class Spd {
                         output.accept(PURE_CLUSTER);
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
+                        output.accept(NEWBORN_MOLD_ITEM);
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);
                         output.accept(LAB_DOOR_ITEM);

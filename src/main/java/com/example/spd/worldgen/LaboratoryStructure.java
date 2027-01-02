@@ -4,10 +4,18 @@ import com.example.spd.Spd;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -70,6 +78,24 @@ public final class LaboratoryStructure extends Structure {
         private static StructurePlaceSettings settings() {
             return new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true)
                     .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
+        }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
+                                RandomSource random, BoundingBox bounds, ChunkPos chunk, BlockPos origin) {
+            super.postProcess(level, manager, generator, random, bounds, chunk, origin);
+
+            // Underground templates share a floor at local y=3.
+            int y = templatePosition.getY() + 4;
+            BlockState mold = Spd.NEWBORN_MOLD.get().defaultBlockState()
+                    .setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+            for (BlockPos pos : BlockPos.betweenClosed(boundingBox.minX(), y, boundingBox.minZ(),
+                    boundingBox.maxX(), y, boundingBox.maxZ())) {
+                if (bounds.isInside(pos) && random.nextInt(16) == 0 && level.isEmptyBlock(pos)
+                        && level.getBlockState(pos.below()).is(Spd.LABORATORY_BLOCK.get())) {
+                    level.setBlock(pos, mold, Block.UPDATE_CLIENTS);
+                }
+            }
         }
 
         @Override
