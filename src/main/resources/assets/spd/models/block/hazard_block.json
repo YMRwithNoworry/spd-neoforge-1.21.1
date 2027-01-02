@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#north",
+    "north": "spd:block/hazard_block_front",
+    "south": "spd:block/hazard_block_front",
+    "east": "spd:block/hazard_block_side",
+    "west": "spd:block/hazard_block_side",
+    "up": "spd:block/hazard_block_top",
+    "down": "spd:block/hazard_block_top"
+  }
+}

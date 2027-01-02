@@ -495,6 +495,10 @@ public final class Spd {
                     .noLootTable()));
     public static final DeferredItem<BlockItem> RUSTED_WALL_ITEM =
             ITEMS.registerSimpleBlockItem("rusted_wall", RUSTED_WALL);
+    public static final DeferredBlock<Block> HAZARD_BLOCK = BLOCKS.register(
+            "hazard_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
+    public static final DeferredItem<BlockItem> HAZARD_BLOCK_ITEM =
+            ITEMS.registerSimpleBlockItem("hazard_block", HAZARD_BLOCK);
     public static final DeferredBlock<Block> LABORATORY_BLOCK = BLOCKS.register(
             "laboratory_block", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .explosionResistance(Blocks.OBSIDIAN.getExplosionResistance())));
@@ -1239,6 +1243,7 @@ public final class Spd {
                         output.accept(SALT_CRYSTAL_BLOCK_ITEM);
                         output.accept(LABORATORY_BLOCK_ITEM);
                         output.accept(RUSTED_WALL_ITEM);
+                        output.accept(HAZARD_BLOCK_ITEM);
                         output.accept(NEWBORN_MOLD_ITEM);
                         output.accept(LAB_STAIRS_ITEM);
                         output.accept(LAB_SLAB_ITEM);
