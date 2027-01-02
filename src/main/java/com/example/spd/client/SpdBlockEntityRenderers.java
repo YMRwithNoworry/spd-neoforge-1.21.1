@@ -106,6 +106,7 @@ public final class SpdBlockEntityRenderers {
 
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        LiftGateRenderer.registerModels(event);
         event.register(ModelResourceLocation.standalone(BloodthirstSickleRenderer.ICON_MODEL));
         event.register(ModelResourceLocation.standalone(SaltNunchakuRenderer.ICON_MODEL));
     }
@@ -154,6 +155,7 @@ public final class SpdBlockEntityRenderers {
         event.registerEntityRenderer(Spd.GRUDGE_REMAINS_SPEAR_PROJECTILE.get(), GrudgeRemainsSpearRenderer::new);
         event.registerEntityRenderer(Spd.BLOODTHIRST_SICKLE_PROJECTILE.get(), BloodthirstSickleRenderer::new);
         event.registerBlockEntityRenderer(Spd.GENERATOR_BE.get(), context -> new GeneratorRenderer());
+        event.registerBlockEntityRenderer(Spd.BUNKER_CONTROL_BE.get(), context -> new LiftGateRenderer());
         event.registerBlockEntityRenderer(Spd.RUBY_CLUSTER_BE.get(), RubyClusterRenderer::new);
         event.registerBlockEntityRenderer(
                 Spd.DARK_EROSION_REACTION_VESSEL_BE.get(),

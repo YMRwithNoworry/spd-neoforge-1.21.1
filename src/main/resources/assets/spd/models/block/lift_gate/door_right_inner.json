@@ -1,0 +1,17 @@
+{
+  "ambientocclusion": false,
+  "textures": {"particle": "spd:block/lift_gate", "door": "spd:block/lift_gate", "wall": "spd:block/rusted_wall"},
+  "elements": [
+    {
+      "name": "door_right_skin",
+      "from": [9.7152, -16.0, 6.08],
+      "to": [12.5568, 24.96, 9.8176],
+      "faces": {
+        "up": {"uv": [5.40625, 8.375, 5.59375, 8.875], "texture": "#door"},
+        "down": {"uv": [5.65625, 8.375, 5.84375, 8.875], "texture": "#door"},
+        "south": {"uv": [5.25, 0.0625, 5.5625, 7.375], "texture": "#door"},
+        "north": {"uv": [6.875, 0.0625, 7.1875, 7.375], "texture": "#door"}
+      }
+    }
+  ]
+}

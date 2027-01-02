@@ -1,0 +1,31 @@
+{
+  "ambientocclusion": false,
+  "textures": {"particle": "spd:block/lift_gate", "door": "spd:block/lift_gate", "wall": "spd:block/rusted_wall"},
+  "elements": [
+    {
+      "name": "door_right_edge",
+      "from": [8.8576, -16.0, 6.08],
+      "to": [9.7152, 24.96, 9.92],
+      "faces": {
+        "east": {"uv": [14.625, 0.0625, 14.875, 5.4375], "texture": "#door"},
+        "west": {"uv": [14.9375, 0.0625, 15.1875, 5.4375], "texture": "#door"},
+        "up": {"uv": [7.28125, 8.375, 7.34375, 8.875], "texture": "#door"},
+        "down": {"uv": [7.40625, 8.375, 7.46875, 8.875], "texture": "#door"},
+        "south": {"uv": [8.1875, 0.0625, 8.28125, 7.375], "texture": "#door"},
+        "north": {"uv": [8.34375, 0.0625, 8.4375, 7.375], "texture": "#door"}
+      }
+    },
+    {
+      "name": "door_right_seal",
+      "from": [8.0, -16.0, 6.08],
+      "to": [8.8576, 24.96, 9.6512],
+      "faces": {
+        "west": {"uv": [15.25, 0.0625, 15.5, 5.4375], "texture": "#door"},
+        "up": {"uv": [7.53125, 8.375, 7.59375, 8.875], "texture": "#door"},
+        "down": {"uv": [7.65625, 8.375, 7.71875, 8.875], "texture": "#door"},
+        "south": {"uv": [8.5, 0.0625, 8.59375, 7.375], "texture": "#door"},
+        "north": {"uv": [8.65625, 0.0625, 8.75, 7.375], "texture": "#door"}
+      }
+    }
+  ]
+}

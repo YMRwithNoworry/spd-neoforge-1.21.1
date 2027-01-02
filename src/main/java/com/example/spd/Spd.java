@@ -102,6 +102,7 @@ import com.example.spd.worldgen.CystHighlandsFeature;
 import com.example.spd.worldgen.RuinedArenaStructure;
 import com.example.spd.bunker.BunkerControlBlock;
 import com.example.spd.bunker.BunkerControlEntity;
+import com.example.spd.bunker.LiftGateBlock;
 import com.example.spd.worldgen.BunkerStructure;
 import com.example.spd.worldgen.LaboratoryStructure;
 import com.example.spd.block.LaboratoryDoorBlock;
@@ -513,8 +514,8 @@ public final class Spd {
             ITEMS.registerSimpleBlockItem("rusted_wall", RUSTED_WALL);
     public static final DeferredBlock<BunkerControlBlock> BUNKER_CONTROL = BLOCKS.register("bunker_control",
             () -> new BunkerControlBlock(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get()).lightLevel(state -> 7)));
-    public static final DeferredBlock<Block> LIFT_GATE = BLOCKS.register("lift_gate",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
+    public static final DeferredBlock<LiftGateBlock> LIFT_GATE = BLOCKS.register("lift_gate",
+            () -> new LiftGateBlock(BlockBehaviour.Properties.ofFullCopy(RUSTED_WALL.get())));
     public static final DeferredBlock<BarrelBlock> SUPPLY_CRATE = BLOCKS.register("supply_crate",
             () -> new BarrelBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL).noLootTable()));
     public static final DeferredBlock<Block> CONVEYOR = BLOCKS.register("conveyor",

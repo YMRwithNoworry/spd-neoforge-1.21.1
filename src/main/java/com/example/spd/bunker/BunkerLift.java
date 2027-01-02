@@ -29,6 +29,9 @@ public final class BunkerLift {
     private final BunkerControlEntity control;
     private final BlockPos panel;
     private final AABB cabin;
+    private final AABB threshold;
+    final LiftGateMotion motion = new LiftGateMotion();
+    private boolean gateReady;
     private final Set<UUID> prompted = new HashSet<>();
     private UUID passenger;
     private int travel;
@@ -39,6 +42,7 @@ public final class BunkerLift {
         this.control = control;
         panel = control.getBlockPos();
         cabin = new AABB(panel.offset(-1, -1, 1)).expandTowards(2, 2, 2);
+        threshold = new AABB(panel.offset(-1, -1, 4)).expandTowards(2, 2, 0);
     }
 
     boolean available(Player player) {
@@ -52,6 +56,7 @@ public final class BunkerLift {
     }
 
     void tick(ServerLevel world) {
+        if (!gateReady) restoreGate(world);
         if (travel > 0) {
             var rider = world.getPlayerByUUID(passenger);
             if (!(rider instanceof ServerPlayer player) || !player.isAlive() || !cabin.contains(player.position())) {
@@ -59,8 +64,9 @@ public final class BunkerLift {
                 prompted.clear();
                 return;
             }
-            if (travel == 60 && !gate(world, false)) {
+            if (!gate(world, false)) {
                 travel = 0;
+                gate(world, true);
                 player.displayClientMessage(Component.translatable("gui.spd.unavailable"), true);
                 return;
             }
@@ -115,34 +121,27 @@ public final class BunkerLift {
         return true;
     }
 
-    private boolean gate(ServerLevel world, boolean open) {
-        var bottom = panel.offset(-1, -1, 4);
-        var top = bottom.offset(2, 2, 0);
-        if (!open) {
-            if (world.getBlockState(bottom).is(Spd.LIFT_GATE.get())) return true;
-            if (!world.getEntitiesOfClass(Player.class, new AABB(bottom).expandTowards(2, 2, 0)).isEmpty()) return false;
-        } else {
-            // Raise one row per proximity check, starting at the threshold.
-            while (bottom.getY() <= top.getY() && !world.getBlockState(bottom).is(Spd.LIFT_GATE.get())) {
-                bottom = bottom.above();
-            }
-            if (bottom.getY() > top.getY()) return true;
-            top = top.atY(bottom.getY());
-        }
-        boolean changed = false;
-        for (var pos : BlockPos.betweenClosed(bottom, top)) {
+    // Earlier saves have a grid of identical blocks, or air where the door was open.
+    private void restoreGate(ServerLevel world) {
+        for (int part = 0; part < 9; part++) {
+            var pos = panel.offset(part % 3 - 1, part / 3 - 1, 4);
             var state = world.getBlockState(pos);
-            if (open && state.is(Spd.LIFT_GATE.get())) {
-                world.removeBlock(pos, false);
-                changed = true;
-            } else if (!open && state.isAir()) {
-                world.setBlockAndUpdate(pos, Spd.LIFT_GATE.get().defaultBlockState());
-                changed = true;
+            var expected = Spd.LIFT_GATE.get().defaultBlockState().setValue(LiftGateBlock.PART, part);
+            if (state != expected && (state.isAir() || state.is(Spd.LIFT_GATE.get()))) {
+                world.setBlockAndUpdate(pos, expected);
             }
         }
-        if (changed && bottom.getY() == panel.getY() - 1) {
-            sound(world, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, 0.65f);
-        }
+        gateReady = true;
+    }
+
+    private boolean gate(ServerLevel world, boolean open) {
+        if (!open && !world.getEntitiesOfClass(Player.class, threshold, p -> !p.isSpectator()).isEmpty()) return false;
+        if (open == motion.opening()) return true;
+        motion.move(open, world.getGameTime());
+        control.setChanged();
+        var state = control.getBlockState();
+        world.sendBlockUpdated(panel, state, state, Block.UPDATE_CLIENTS);
+        sound(world, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, 0.65f);
         return true;
     }
 

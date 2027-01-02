@@ -17,6 +17,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,6 +55,22 @@ public final class BunkerControlEntity extends BlockEntity {
         line = state.getValue(BunkerControlBlock.LINE);
         lift = line == 0 ? new BunkerLift(this) : null;
         slot.addListener(container -> setChanged());
+    }
+
+    public LiftGateMotion gateMotion() {
+        return lift == null ? null : lift.motion;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = new CompoundTag();
+        if (lift != null) lift.motion.write(tag);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return lift == null ? null : ClientboundBlockEntityDataPacket.create(this);
     }
 
     boolean canUse(Player player) {
@@ -180,6 +197,7 @@ public final class BunkerControlEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (lift != null) {
             tag.putInt("SurfaceY", lift.surfaceY);
+            lift.motion.write(tag);
         } else {
             ContainerHelper.saveAllItems(tag, slot.getItems(), registries);
             tag.putInt("Remaining", remaining);
@@ -192,6 +210,7 @@ public final class BunkerControlEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (lift != null) {
             lift.surfaceY = tag.getInt("SurfaceY");
+            if (tag.contains("GateStart")) lift.motion.read(tag);
         } else {
             ContainerHelper.loadAllItems(tag, slot.getItems(), registries);
             remaining = tag.getInt("Remaining");
